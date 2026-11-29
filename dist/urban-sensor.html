@@ -14512,11 +14512,44 @@ return a / b;`,fee=`
     return P;
   }
 
+  // Tiang lampu tidak boleh berdiri di badan jalan. Titik lampu hasil georeferensi/OSM bisa meleset beberapa meter
+  // sehingga jatuh di jalur kendaraan; tiang (kepala lampu ≥ 3 m, dikelompokkan per tiang ≤ 1,5 m) yang berada di dalam
+  // badan jalan digeser tegak lurus ke tepi jalan terdekat + 0,8 m (di trotoar), di sisi tempat titik semula berada.
+  // roads: [{ line: [[u, v], …], w: lebar badan jalan (m), hw }] dalam koordinat lokal proyek. Mengembalikan jumlah tiang digeser.
+  const NOT_CARRIAGEWAY = /footway|path|pedestrian|steps|cycleway|corridor|bridleway|platform|track/;
+  function keepPolesOffRoad(P, roads, opt) {
+    opt = opt || {}; const E = root.US || (typeof require !== 'undefined' ? require('./engine.js') : null);
+    const R = (roads || []).filter(r => r && (r.line || []).length > 1 && +r.w > 0 && !NOT_CARRIAGEWAY.test(r.hw || ''));
+    if (!R.length || !P || !(P.lums || []).length) return 0;
+    const geo = P.calc && P.calc.posMode === 'geotag';
+    const pos = l => geo && isFinite(+l.lat) && isFinite(+l.lng) && E ? E.geoToLocal(+l.lat, +l.lng, P.origin) : { u: +l.u, v: +l.v };
+    const cand = P.lums.filter(l => +l.h >= 3).map(l => ({ l, p: pos(l) })).filter(x => isFinite(x.p.u) && isFinite(x.p.v));
+    const groups = []; cand.forEach(x => { const g = groups.find(g => Math.hypot(g.u - x.p.u, g.v - x.p.v) <= 1.5); if (g) g.m.push(x); else groups.push({ u: x.p.u, v: x.p.v, m: [x] }); });
+    const near = (u, v) => { let best = null; R.forEach(r => { const L = r.line, half = +r.w / 2; for (let i = 1; i < L.length; i++) {
+      const [ax, ay] = L[i - 1], [bx, by] = L[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy; if (!l2) continue;
+      const t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / l2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(u - px, v - py);
+      if (d < half + 0.5 && (!best || half + 0.5 - d > best.pen)) { const len = Math.sqrt(l2); let nx = -dy / len, ny = dx / len; const sd = (u - px) * nx + (v - py) * ny;
+        if (Math.abs(sd) > 1e-6) { if (sd < 0) { nx = -nx; ny = -ny; } } else if (ny * (v - 0) < 0 || (Math.abs(ny) < 1e-9 && nx < 0)) { nx = -nx; ny = -ny; }
+        best = { pen: half + 0.5 - d, px, py, nx, ny, half }; } } }); return best; };
+    let moved = 0;
+    groups.forEach(g => {
+      let u = g.u, v = g.v, hit = near(u, v), k = 0; if (!hit) return;
+      while (hit && k++ < 6) { u = hit.px + hit.nx * (hit.half + 0.8); v = hit.py + hit.ny * (hit.half + 0.8); hit = near(u, v); }
+      const du = u - g.u, dv = v - g.v; if (Math.hypot(du, dv) < 0.05) return; moved++;
+      g.m.forEach(({ l }) => {
+        l.u = +(+l.u + du).toFixed(2); l.v = +(+l.v + dv).toFixed(2);
+        if (isFinite(+l.lat) && isFinite(+l.lng) && E && l.lat != null) { const q = E.geoToLocal(+l.lat, +l.lng, P.origin), gg = E.localToGeo(q.u + du, q.v + dv, P.origin); l.lat = +gg.lat.toFixed(7); l.lng = +gg.lng.toFixed(7); }
+        l.offRoad = { du: +du.toFixed(2), dv: +dv.toFixed(2) };
+      });
+    });
+    return moved;
+  }
+
   function blank() {
     const P = samplePLN(); P.name = 'Proyek baru'; P.lums = []; P.note = ''; return P;
   }
 
-  const D = { corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
+  const D = { keepPolesOffRoad, corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.USD = D;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -20379,7 +20412,8 @@ window.US_EN = {
   "Batas konsentrasi pencemar di udara terbuka: NO₂ 1 jam 200 µg/m³, CO 1 jam 10.000 µg/m³, PM10 24 jam 75 µg/m³, PM2.5 24 jam 55 µg/m³, SO₂ 1 jam 150 µg/m³.": "Concentration limits in outdoor air: NO₂ 1 h 200 µg/m³, CO 1 h 10,000 µg/m³, PM10 24 h 75 µg/m³, PM2.5 24 h 55 µg/m³, SO₂ 1 h 150 µg/m³.",
   "GPS perangkat": "Device GPS",
   "CFD impor": "imported CFD",
-  "intervensi biru-hijau": "blue-green interventions"
+  "intervensi biru-hijau": "blue-green interventions",
+  "tiang lampu digeser keluar dari badan jalan": "lamp poles moved off the carriageway"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -22154,13 +22188,37 @@ window.US_EN_FRAG = {
     st.viz.onPick(p => { if (p.type === 'pole') selectPole(p.id); });
   }
   const loc = (p, lat, lng) => US.geoToLocal(lat, lng, p.origin);
+  // badan jalan dalam koordinat lokal: ruas OSM, garis jalan koridor, atau (tanpa data jalan) jalan perkiraan
+  // yang diletakkan di celah antara deret tiang lampu sehingga tidak ada tiang yang berdiri di badan jalan
+  function roadsLocal(p) {
+    const L2 = g => g.map(q => { const l = loc(p, q[0], q[1]); return [l.u, l.v]; });
+    let roads = (p.site.roads || []).map(x => ({ line: L2(x.line), w: x.w, lanes: x.lanes, oneway: x.oneway, hw: x.hw }));
+    if (!roads.length) roads = (p.site.roadGeo || []).map(g => ({ line: L2(g), w: (p.site.roadHalf || 6) * 2, lanes: (p.mob && p.mob.lanes) || 4, oneway: true }));
+    if (roads.length) return roads;
+    const B = p.building || {}, z = p.zones.find(q => q.kind === 'ground'), half0 = p.site.roadHalf || 6.5;
+    const u0 = isFinite(+B.gu0) ? +B.gu0 - 20 : z ? +z.u0 - 20 : -60, u1 = isFinite(+B.gu1) ? +B.gu1 + 20 : z ? +z.u1 + 20 : 60;
+    if (!/^osm/.test(p.site.mode || '') && isFinite(+B.yard)) { // bangunan parametrik: jalan di depan halaman + trotoar
+      const v0 = +B.yard + (+B.ped || 0), far = (p.lums || []).filter(l => +l.h >= 3 && +l.v > v0 + 2).map(l => +l.v), vf = far.length ? Math.min(...far) - 1 : Infinity;
+      const w = vf - v0 >= 6 ? Math.min(2 * half0, vf - v0) : 2 * half0; // tiang di seberang jalan menandai tepi jauh badan jalan
+      return [{ line: [[u0, v0 + w / 2], [u1, v0 + w / 2]], w, lanes: 4, oneway: false }];
+    }
+    if (!z) return [];
+    // koridor tanpa data jalan: dua deret tiang (k-means 1D pada v); jalan di antara keduanya
+    const vs = (p.lums || []).filter(l => +l.h >= 3 && l.on !== false && +l.u >= +z.u0 - 5 && +l.u <= +z.u1 + 5).map(l => +l.v).filter(isFinite).sort((a, b) => a - b);
+    let vm = (+z.a0 + +z.a1) / 2, w = Math.max(8, (+z.a1 - +z.a0) - 8);
+    if (vs.length >= 2) {
+      let c1 = vs[0], c2 = vs[vs.length - 1];
+      for (let it = 0; it < 20; it++) { const A1 = vs.filter(v => Math.abs(v - c1) <= Math.abs(v - c2)), A2 = vs.filter(v => Math.abs(v - c1) > Math.abs(v - c2)); if (!A1.length || !A2.length) break; c1 = A1.reduce((a, b) => a + b, 0) / A1.length; c2 = A2.reduce((a, b) => a + b, 0) / A2.length; }
+      const sep = c2 - c1; if (sep >= 8) { vm = (c1 + c2) / 2; w = Math.max(6, Math.min(2 * half0, sep - 4)); } else { vm = c2 + 1.3 + half0; w = 2 * half0; }
+    }
+    return [{ line: [[+z.u0 - 20, vm], [+z.u1 + 20, vm]], w, lanes: 4, oneway: true }];
+  }
+  function fixPoles(p) { try { return USD.keepPolesOffRoad(p, roadsLocal(p)); } catch (e) { return 0; } }
   function sceneData() {
     const p = P(), r = R(), Rb = r.boxes || US.prisms(p), bmap = new Map((p.site.buildings || []).map(b => [b.id, b]));
     const buildings = Rb.map(k => ({ id: k.id, poly: k.poly, h0: k.h0, h1: k.h1, subject: !!k.subject, heritage: !!(bmap.get(k.id) && bmap.get(k.id).heritage) || /heritage|cagar/i.test(k.name || ''), name: k.name || '' }));
     const L2 = g => g.map(q => { const l = loc(p, q[0], q[1]); return [l.u, l.v]; });
-    let roads = (p.site.roads || []).map(x => ({ line: L2(x.line), w: x.w, lanes: x.lanes, oneway: x.oneway }));
-    if (!roads.length) roads = (p.site.roadGeo || []).map(g => ({ line: L2(g), w: (p.site.roadHalf || 6) * 2, lanes: (p.mob && p.mob.lanes) || 4, oneway: true }));
-    if (!roads.length) { const z = p.zones.find(q => q.kind === 'ground'); if (z) { const vm = (+z.a0 + +z.a1) / 2; roads = [{ line: [[+z.u0, vm], [+z.u1, vm]], w: Math.max(8, (+z.a1 - +z.a0) - 8), lanes: 4, oneway: true }]; } }
+    let roads = roadsLocal(p);
     let walks = (p.site.walks || []).map(w => ({ line: L2(w.line), w: w.w || 2 }));
     if (!walks.length) roads.forEach(rd => { const off = rd.w / 2 + 1.9; [off, -off].forEach(o => walks.push({ line: offsetLine(rd.line, o), w: (p.mob && p.mob.walkWidth) || 3.5 })); });
     const trees = (r.trees || []).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })).concat(USIM.bgiTrees(p).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })));
@@ -22498,10 +22556,10 @@ window.US_EN_FRAG = {
       const np = USD.sampleCorridor('Zona 2'), L = (np.uhi.pts || []).map(q => US.geoToLocal(q.lat, q.lng, np.origin));
       if (L.length) { const m = 40; np.simArea = { mode: 'custom', u0: +(Math.min(...L.map(q => q.u)) - m).toFixed(1), u1: +(Math.max(...L.map(q => q.u)) + m).toFixed(1), v0: +(Math.min(...L.map(q => q.v)) - m).toFixed(1), v1: +(Math.max(...L.map(q => q.v)) + m).toFixed(1), rot: 0 }; }
       np.name = 'Zona penyangga Brantas–Kayutangan (40 titik CFD)'; st.sim = null; st.camSet = false; st.sel = null; st.field = 'LST';
-      A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true); if (navigator.onLine && !(P().site.buildings || []).length) fetchOsm(true); return;
+      fixPoles(np); A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true); if (navigator.onLine && !(P().site.buildings || []).length) fetchOsm(true); return;
     }
     const np = v === 'pln' ? USD.samplePLNDialux() : USD.sampleCorridor(v); st.sim = null; st.camSet = false; st.sel = null;
-    A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true);
+    fixPoles(np); A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true);
     if (navigator.onLine && !(P().site.buildings || []).length) fetchOsm(true);
   }
   // Kawasan Pasar Besar Malang: koridor dari jalan OSM terdekat (butuh internet), tanpa titik CFD (impor hasil ENVI-met untuk LST/kenyamanan)
@@ -22513,7 +22571,7 @@ window.US_EN_FRAG = {
       const best = roads.map(r => ({ r, s: USITE.roadSamples(r, 10) })).map(o => { let d = 1e9, pt = null; o.s.forEach(q => { const x = US.haversine(q.lat, q.lng, c.lat, c.lng); if (x < d) { d = x; pt = q; } }); return Object.assign(o, { d, pt }); }).sort((a, b) => (a.d - (/pasar/i.test(a.r.name) ? 80 : 0)) - (b.d - (/pasar/i.test(b.r.name) ? 80 : 0)))[0];
       let lamps = []; try { lamps = (await USITE.corridorExtras(best.pt.lat, best.pt.lng, 350)).lamps; } catch (e) { }
       const np = USD.corridorFromRoad(best.r, best.pt, 600, lamps); np.uhi = { pts: [] }; np.name = 'Kawasan Pasar Besar Malang — ' + (best.r.name || '');
-      st.sim = null; st.camSet = false; A().loadProject(np, tr('Kasus dimuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
+      st.sim = null; st.camSet = false; fixPoles(np); A().loadProject(np, tr('Kasus dimuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
       A().toast(tr('Impor hasil ENVI-met (CSV/NetCDF) lewat Impor data untuk LST dan kenyamanan termal kawasan ini.'));
     } catch (e) { A().toast(tr('Gagal memuat Pasar Besar (butuh internet)') + ': ' + e.message); $('#sCase').value = 'cur'; }
   }
@@ -22532,6 +22590,7 @@ window.US_EN_FRAG = {
       if (X.roads.length) { p.site.roads = X.roads; p.site.roadGeo = X.roads.filter(r => /trunk|primary|secondary|tertiary/.test(r.hw)).map(r => r.line); if (!p.site.roadGeo.length) p.site.roadGeo = X.roads.map(r => r.line); } const main = X.roads.find(r => /trunk|primary|secondary/.test(r.hw)); if (main) p.site.roadHalf = main.w / 2;
       if (rx.status === 'fulfilled') { p.site.pois = X.pois; p.site.osmLamps = X.lamps; } if (p.site.mode === 'param') p.site.mode = 'param+ctx'; p.site.fetched = new Date().toISOString();
       $('#sOsmNote').textContent = `${flat.filter(b => !b.hidden).length} ${tr('bangunan')}, ${X.roads.length} ${tr('ruas jalan')}, ${B.trees.length} ${tr('pohon')}, ${X.pois.length} POI · © OpenStreetMap`;
+      const nMv = fixPoles(p); if (nMv) $('#sOsmNote').textContent += ' · ' + nMv + ' ' + tr('tiang lampu digeser keluar dari badan jalan');
       st.sim = null; A().run(true); syncScene(true); paintHour(true);
     } catch (e) { if (seq !== st.osmSeq) return; $('#sOsmNote').textContent = (auto ? tr('Data OSM belum diambil') : tr('Gagal mengambil OSM')) + ' (' + tr('butuh internet') + '). ' + tr('Bisa impor data GIS/CAD sendiri.'); }
   }
@@ -22591,7 +22650,7 @@ window.US_EN_FRAG = {
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, size / 2 + 50); lamps = X.lamps; } catch (e) { }
       const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng); np.calc.tz = tz.tz;
       if (kind === 'kawasan') { np.simArea = areaAround(np, pick.lat, pick.lng, size); np.name = tr('Kawasan') + ' ' + (road.name || '') + ' (' + size + ' × ' + size + ' m)'; }
-      closeModal(); st.sim = null; st.camSet = false; st.sel = null; A().loadProject(np, tr('Lokasi dibuat dari peta')); $('#sCase').value = 'cur'; writeInputs();
+      closeModal(); st.sim = null; st.camSet = false; st.sel = null; fixPoles(np); A().loadProject(np, tr('Lokasi dibuat dari peta')); $('#sCase').value = 'cur'; writeInputs();
       await fetchOsm(false); syncScene(true); show3d(kind === 'kawasan' ? tr('Kawasan 3D dibuat. Tekan Jalankan simulasi untuk peta iklim; Bangunan 3D riil memakai tinggi dari Google 3D bila ada kunci API.') : '');
     };
   }
@@ -22599,7 +22658,7 @@ window.US_EN_FRAG = {
   async function kawasan3d() {
     const np = USD.sampleCorridor('Zona 2'), z = np.zones.find(q => q.kind === 'ground'), c = z ? US.localToGeo((+z.u0 + +z.u1) / 2, (+z.a0 + +z.a1) / 2, np.origin) : np.origin;
     np.simArea = areaAround(np, c.lat, c.lng, 600); np.name = 'Kawasan heritage Kayutangan, Malang — 3D (600 × 600 m)';
-    st.sim = null; st.camSet = false; st.sel = null; A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true);
+    st.sim = null; st.camSet = false; st.sel = null; fixPoles(np); A().loadProject(np, tr('Kasus dimuat')); writeInputs(); syncScene(true); paintHour(true);
     if (navigator.onLine) await fetchOsm(false); syncScene(true); show3d(tr('Kawasan Kayutangan 3D: bangunan, jalan, dan pohon dari OpenStreetMap. Putar/geser/zoom dengan tetikus atau dua jari; tekan Jalankan simulasi untuk peta iklim kawasan.'));
   }
   async function cityDialog() {
@@ -22617,7 +22676,7 @@ window.US_EN_FRAG = {
       $('#sMakeNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, len / 2 + 50); lamps = X.lamps; } catch (e) { }
       const np = USD.corridorFromRoad(road, pt, len, lamps); const tz = USITE.tzFor(city && city.state, pt.lng); np.calc.tz = tz.tz; np.uhi = { pts: [] };
-      closeModal(); st.sim = null; st.camSet = false; A().loadProject(np, tr('Koridor dibuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
+      closeModal(); st.sim = null; st.camSet = false; fixPoles(np); A().loadProject(np, tr('Koridor dibuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
     });
   }
   // ---------------------------------------------------------------- intervensi biru-hijau (BGI): gambar poligon di peta
@@ -23206,7 +23265,7 @@ window.US_EN_FRAG = {
     const p = P(); if (p.sensorKit) st.pendingKit = p.sensorKit;
     A().onRun = () => { if (document.body.classList.contains('mode-adv')) { st.sim = null; return; } syncScene(); };
     setMode(m); if (m !== 'adv' && navigator.onLine && p.site.mode !== 'param' && !(p.site.buildings || []).length) fetchOsm(true);
-    window.US_SIMPLE = { heightTable: () => heightTable(), build3D: () => build3D(), luxAt: h => st.sim ? luxField(st.sim, h) : null, st, runSim, paintHour, selectPole, setMode, fieldAt, sceneData, syncScene, areaBounds, areaCorners, setField: k => { const r = document.querySelector('input[name=sField][value="' + k + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }, bgiDialog: () => bgiDialog(), loadCase: v => { const s = $('#sCase'); if (!s) return; s.value = v; s.dispatchEvent(new Event('change')); }, mapPick: () => mapPick(), kawasan3d: () => kawasan3d(), setScen: v => { const s = $('#sScen'); if (!s) return; s.value = v; s.dispatchEvent(new Event('change')); }, modal, tr, fmt, esc };
+    window.US_SIMPLE = { roadsLocal: p => roadsLocal(p || P()), fixPoles: p => fixPoles(p || P()), heightTable: () => heightTable(), build3D: () => build3D(), luxAt: h => st.sim ? luxField(st.sim, h) : null, st, runSim, paintHour, selectPole, setMode, fieldAt, sceneData, syncScene, areaBounds, areaCorners, setField: k => { const r = document.querySelector('input[name=sField][value="' + k + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }, bgiDialog: () => bgiDialog(), loadCase: v => { const s = $('#sCase'); if (!s) return; s.value = v; s.dispatchEvent(new Event('change')); }, mapPick: () => mapPick(), kawasan3d: () => kawasan3d(), setScen: v => { const s = $('#sScen'); if (!s) return; s.value = v; s.dispatchEvent(new Event('change')); }, modal, tr, fmt, esc };
   }
   if (window.US_APP && window.US_APP.loadProject) start(); else { window.US_APP = window.US_APP || {}; window.US_APP.ready = start; }
 })();
