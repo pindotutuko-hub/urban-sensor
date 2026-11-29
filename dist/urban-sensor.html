@@ -18006,8 +18006,27 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
       const CAP = 1500; let total = 0;
       const rng = mulberry32(12345);
       // jaringan: ruas bersambung di ujung yang sama (dibulatkan 0,5 m) → agen berpindah ruas di simpang, tidak lenyap di ujung ruas
-      const net = (list, wfn) => { const E = [], nodes = new Map(), key = (q) => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2);
-        list.forEach((g) => { const pts = cleanLine(g.line); if (pts.length < 2) return; const li = lineInfo(pts); if (li.L < 2) return; const e = Object.assign({ li, g, k0: key(pts[0]), k1: key(pts[pts.length - 1]) }, wfn(g, pts)); e.i = E.length; E.push(e);
+      // Graf jalan: ruas OSM dipecah di setiap titik temu (simpul bersama ≤ 1 m, atau ujung ruas yang menyentuh badan ruas lain ≤ 2,5 m),
+      // sehingga simpang-T dan simpang tengah ruas tersambung. Ujung buntu di dalam peta → berbalik; di tepi data → keluar & muncul lagi.
+      const net = (list, wfn) => {
+        const L0 = list.map((g) => ({ g, pts: cleanLine(g.line) })).filter((x) => x.pts.length >= 2);
+        const TOL = 1.0, cell = (q) => Math.round(q[0] / TOL) + ',' + Math.round(q[1] / TOL);
+        const vkey = new Map(); // grid → titik kanonik
+        const canon = (q) => { const cx = Math.round(q[0] / TOL), cz = Math.round(q[1] / TOL); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = vkey.get((cx + dx) + ',' + (cz + dz)); if (c && Math.hypot(c[0] - q[0], c[1] - q[1]) <= TOL) return c; } const c = [q[0], q[1]]; vkey.set(cx + ',' + cz, c); return c; };
+        // sisipkan titik di badan ruas bila ujung ruas lain menyentuhnya (simpang-T tanpa simpul bersama)
+        const ends = []; L0.forEach((x) => { ends.push(x.pts[0], x.pts[x.pts.length - 1]); });
+        L0.forEach((x) => { const P = x.pts; for (const q of ends) { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; if (!l2) continue;
+          const t = ((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / l2; if (t <= 0.02 || t >= 0.98) continue; const px = a[0] + t * dx, pz = a[1] + t * dz; if (Math.hypot(px - q[0], pz - q[1]) <= 2.5) { P.splice(i, 0, [q[0], q[1]]); break; } } } });
+        L0.forEach((x) => { x.pts = x.pts.map(canon); });
+        const deg = new Map(); L0.forEach((x) => x.pts.forEach((q, i) => { const k = cell(q); deg.set(k, (deg.get(k) || 0) + (i === 0 || i === x.pts.length - 1 ? 1 : 2)); }));
+        const pieces = []; L0.forEach((x) => { const P = x.pts, tot = lineInfo(P).L || 1; let cur = [P[0]];
+          for (let i = 1; i < P.length; i++) { cur.push(P[i]); const k = cell(P[i]); if (i < P.length - 1 && deg.get(k) > 2) { pieces.push({ g: x.g, pts: cur, f: lineInfo(cur).L / tot }); cur = [P[i]]; } }
+          pieces.push({ g: x.g, pts: cur, f: lineInfo(cur).L / tot }); });
+        let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity; pieces.forEach((pc) => pc.pts.forEach((q) => { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); bz0 = Math.min(bz0, q[1]); bz1 = Math.max(bz1, q[1]); }));
+        const edgeOfMap = (q) => Math.min(q[0] - bx0, bx1 - q[0], q[1] - bz0, bz1 - q[1]) < 12;
+        const E = [], nodes = new Map();
+        pieces.forEach((pc) => { const li = lineInfo(pc.pts); if (li.L < 0.5) return; const g = Object.assign({}, pc.g, { count: Math.round((+pc.g.count || 0) * pc.f) });
+          const e = Object.assign({ li, g, k0: cell(pc.pts[0]), k1: cell(pc.pts[pc.pts.length - 1]), b0: edgeOfMap(pc.pts[0]), b1: edgeOfMap(pc.pts[pc.pts.length - 1]) }, wfn(g, pc.pts)); e.i = E.length; E.push(e);
           for (const k of [e.k0, e.k1]) { if (!nodes.has(k)) nodes.set(k, []); nodes.get(k).push(e.i); } });
         E.forEach((e) => { e.d0 = nodes.get(e.k0).length; e.d1 = nodes.get(e.k1).length; }); return { E, nodes }; };
       AG.pnet = net(A.peds || [], (g, pts) => ({ w: nearestWidth(S.walks, pts, 2.6), sp: +g.speed || 1.3 }));
@@ -18071,10 +18090,11 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
       for (const j of cand) { const f = E[j], fromStart = f.k0 === k, ndir = fromStart ? 1 : -1; if (f.oneway && ndir < 0) continue;
         const q = f.li.pts, m = q.length, c0 = fromStart ? q[0] : q[m - 1], c1 = fromStart ? q[1] : q[m - 2], dx = c1[0] - c0[0], dz = c1[1] - c0[1], cos = (hx * dx + hz * dz) / (hl * (Math.hypot(dx, dz) || 1));
         opts.push({ j, ndir, s: fromStart ? 0 : f.li.L, w: Math.max(0.05, 1 + cos) ** 2 }); }
+      if (!opts.length) for (const j of cand) { const f = E[j], fromStart = f.k0 === k; opts.push({ j, ndir: fromStart ? 1 : -1, s: fromStart ? 0 : f.li.L, w: 1 }); } // tidak ada pilihan sah: tetap lanjut (visual)
       if (!opts.length) return null;
       let r = rnd() * opts.reduce((x, o) => x + o.w, 0); for (const o of opts) { r -= o.w; if (r <= 0) return o; } return opts[opts.length - 1];
     }
-    function respawnVeh(v, rnd) { const E = AG.vnet.E, ends = []; E.forEach((e) => { if (e.d0 === 1) ends.push([e.i, 1, 0]); if (e.d1 === 1 && !e.oneway) ends.push([e.i, -1, e.li.L]); });
+    function respawnVeh(v, rnd) { const E = AG.vnet.E, ends = []; E.forEach((e) => { if (e.d0 === 1 && e.b0) ends.push([e.i, 1, 0]); if (e.d1 === 1 && e.b1 && !e.oneway) ends.push([e.i, -1, e.li.L]); }); if (!ends.length) E.forEach((e) => { if (e.d0 === 1) ends.push([e.i, 1, 0]); });
       const pick = ends.length ? ends[Math.floor(rnd() * ends.length)] : [Math.floor(rnd() * E.length), 1, 0]; v.e = pick[0]; v.dir = pick[1]; v.s = pick[2]; v.fade = 0; v.wait = rnd() * 3; }
     const _rnd = mulberry32(777);
     function stepAgent(netw, ag, d, isVeh) {
@@ -18083,11 +18103,11 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
         if (ag.s >= 0 && ag.s <= e.li.L) break;
         const atEnd = ag.s > e.li.L, over = atEnd ? ag.s - e.li.L : -ag.s, nx = nextEdge(netw, ag, atEnd, _rnd);
         if (nx) { ag.e = nx.j; ag.dir = nx.ndir; ag.s = nx.s; d = over; continue; }
-        if (isVeh) { respawnVeh(ag, _rnd); break; }
+        if (isVeh && (atEnd ? e.b1 : e.b0)) { respawnVeh(ag, _rnd); break; }
         ag.dir = -ag.dir; ag.s = atEnd ? e.li.L - over : over; break; }
     }
     // pudar hanya di ujung buntu (derajat simpul 1), bukan di simpang
-    const deadFade = (e, s, dir, len) => { const toEnd = dir > 0 ? (e.d1 === 1 ? e.li.L - s : 1e9) : (e.d0 === 1 ? s : 1e9); return clamp(toEnd / len, 0.001, 1); };
+    const deadFade = (e, s, dir, len) => { const toEnd = dir > 0 ? (e.d1 === 1 && e.b1 ? e.li.L - s : 1e9) : (e.d0 === 1 && e.b0 ? s : 1e9); return clamp(toEnd / len, 0.001, 1); }; // pudar hanya saat keluar dari tepi peta
     function updateAgents(t) {
       const ms = AG.meshes; if (!ms) return;
       let dt = AG.lastT == null ? 0 : t - AG.lastT; AG.lastT = t; if (!(dt > 0) || dt > 0.5) dt = Math.min(Math.max(dt, 0), 0.05);
@@ -18445,6 +18465,31 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
     const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((en) => { visible = en.some((e) => e.isIntersecting); }) : null;
     if (io) io.observe(container);
     controls.addEventListener('change', requestRender);
+    // ------------------------------------------------------------ navigasi: geser (pan), putar, zoom — tombol + mode geser
+    // Mode "Geser": seret satu jari / klik kiri menggeser peta; mode "Putar": seret memutar (seret kanan / Shift+seret tetap menggeser).
+    const nav = document.createElement('div'); nav.className = 'uv-nav';
+    nav.style.cssText = 'position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,30px);gap:3px;pointer-events:auto;z-index:3;user-select:none';
+    const NB = [['zi', '＋', 'Perbesar'], ['up', '▲', 'Geser ke depan'], ['zo', '－', 'Perkecil'], ['lt', '◀', 'Geser ke kiri'], ['mode', '✋', 'Mode seret: geser / putar'], ['rt', '▶', 'Geser ke kanan'], ['rl', '⟲', 'Putar ke kiri'], ['dn', '▼', 'Geser ke belakang'], ['rr', '⟳', 'Putar ke kanan']];
+    const tt = (s) => (window.I18N ? window.I18N.t(s) : s);
+    nav.innerHTML = NB.map(([k, t, h]) => `<button type="button" data-nv="${k}" title="${tt(h)}" aria-label="${tt(h)}" style="width:30px;height:30px;border:1px solid rgba(22,33,28,.18);border-radius:7px;background:rgba(255,255,255,.92);color:#16211C;font:600 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:0">${t}</button>`).join('');
+    container.appendChild(nav);
+    let panMode = false;
+    const setPanMode = (on) => { panMode = on; controls.mouseButtons = { LEFT: on ? T.MOUSE.PAN : T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: on ? T.MOUSE.ROTATE : T.MOUSE.PAN };
+      controls.touches = { ONE: on ? T.TOUCH.PAN : T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN }; const b = nav.querySelector('[data-nv="mode"]'); b.textContent = on ? '✋' : '⟳'; b.style.background = on ? '#0f766e' : 'rgba(255,255,255,.92)'; b.style.color = on ? '#fff' : '#16211C';
+      b.title = tt(on ? 'Mode seret: geser (klik untuk ganti ke putar)' : 'Mode seret: putar (klik untuk ganti ke geser)'); };
+    controls.screenSpacePanning = false; setPanMode(true); // bawaan: seret = geser peta
+    const _v1 = new T.Vector3(), _v2 = new T.Vector3();
+    const navStep = (k) => {
+      const off = _v1.copy(camera.position).sub(controls.target), dist = off.length();
+      if (k === 'zi' || k === 'zo') { off.multiplyScalar(k === 'zi' ? 0.8 : 1.25); const L = off.length(); if (L < controls.minDistance || L > controls.maxDistance) return; camera.position.copy(controls.target).add(off); }
+      else if (k === 'rl' || k === 'rr') { off.applyAxisAngle(_v2.set(0, 1, 0), (k === 'rl' ? 1 : -1) * Math.PI / 12); camera.position.copy(controls.target).add(off); }
+      else { const fw = _v2.copy(controls.target).sub(camera.position); fw.y = 0; if (fw.lengthSq() < 1e-6) fw.set(0, 0, -1); fw.normalize(); const rt = new T.Vector3(-fw.z, 0, fw.x), d = Math.max(5, dist * 0.18);
+        const mv = k === 'up' ? fw.multiplyScalar(d) : k === 'dn' ? fw.multiplyScalar(-d) : k === 'rt' ? rt.multiplyScalar(d) : rt.multiplyScalar(-d); camera.position.add(mv); controls.target.add(mv); }
+      controls.update(); requestRender(); };
+    nav.addEventListener('pointerdown', (e) => e.stopPropagation());
+    nav.addEventListener('click', (e) => { const b = e.target.closest('[data-nv]'); if (!b) return; e.preventDefault(); if (b.dataset.nv === 'mode') setPanMode(!panMode); else navStep(b.dataset.nv); });
+    // tombol panah keyboard menggeser saat kanvas aktif
+    cvs.tabIndex = 0; cvs.addEventListener('keydown', (e) => { const m = { ArrowUp: 'up', ArrowDown: 'dn', ArrowLeft: 'lt', ArrowRight: 'rt', '+': 'zi', '=': 'zi', '-': 'zo', q: 'rl', e: 'rr' }[e.key]; if (m) { e.preventDefault(); navStep(m); } });
 
     function snapshot() {
       renderFrame(0);
@@ -20547,7 +20592,18 @@ window.US_EN = {
   "Lampu data asli": "Lamps in source data",
   "sekarang": "now",
   "ditambah": "added",
-  "lampu menempel bangunan & taman tidak diubah": "wall-mounted & garden lamps unchanged"
+  "lampu menempel bangunan & taman tidak diubah": "wall-mounted & garden lamps unchanged",
+  "Perbesar": "Zoom in",
+  "Perkecil": "Zoom out",
+  "Geser ke depan": "Pan forward",
+  "Geser ke belakang": "Pan back",
+  "Geser ke kiri": "Pan left",
+  "Geser ke kanan": "Pan right",
+  "Putar ke kiri": "Rotate left",
+  "Putar ke kanan": "Rotate right",
+  "Mode seret: geser / putar": "Drag mode: pan / rotate",
+  "Mode seret: geser (klik untuk ganti ke putar)": "Drag mode: pan (click to switch to rotate)",
+  "Mode seret: putar (klik untuk ganti ke geser)": "Drag mode: rotate (click to switch to pan)"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
