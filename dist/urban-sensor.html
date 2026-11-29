@@ -1140,6 +1140,8 @@ body[data-view="indikator"] #vInd{display:block}
 .ix-spin{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#0f766e;vertical-align:-2px;animation:usBusySpin .8s linear infinite}
 @keyframes usBusySpin{to{transform:rotate(360deg)}}
 
+.s-chk{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:8px 0 2px;cursor:pointer}.s-chk input{margin-top:2px}
+
 </style>
 </head>
 <body>
@@ -14572,19 +14574,20 @@ return a / b;`,fee=`
     let moved = 0;
     groups.forEach(g => {
       const n0 = nearest(g.u, g.v); if (!n0) return;
-      if (n0.k.e >= 0 && onSidewalk(R, g.u, g.v, walk)) { taken.push([g.u, g.v]); return; } // sudah di trotoar sah
-      if (n0.k.e > walk + reach) return; // jauh dari jalan: lampu taman/halaman
+      if (n0.k.e >= 0 && onSidewalk(R, g.u, g.v, walk) && !(opt.nearBuilding && opt.nearBuilding(g.u, g.v, 1.5))) { taken.push([g.u, g.v]); return; } // sudah di trotoar sah
+      const hMax = Math.max(...g.m.map(x => +x.l.h || 0)), rch = hMax >= 6 ? 15 : reach; // tiang lampu jalan tinggi (≥ 6 m) ditarik dari jarak lebih jauh
+      if (n0.k.e > walk + rch) return; // jauh dari jalan: lampu taman/halaman
       // kandidat: titik trotoar sah di sepanjang jalan-jalan terdekat, sisi semula diutamakan
       let best = null; const sideOf = (r, k, u, v) => ((u - k.px) * k.nx + (v - k.py) * k.ny);
-      R.forEach(r => { const k = edgeInfo(r, g.u, g.v, walk + reach + 1); if (!k) return; const L = r.line;
+      R.forEach(r => { const k = edgeInfo(r, g.u, g.v, walk + rch + 1); if (!k) return; const L = r.line;
         for (let i = 1; i < L.length; i++) { const ax = L[i - 1][0], ay = L[i - 1][1], dx = L[i][0] - ax, dy = L[i][1] - ay, len = Math.hypot(dx, dy); if (!len) continue;
           const tx = dx / len, ty = dy / len, nx = -ty, ny = tx, sgn = ((g.u - ax) * nx + (g.v - ay) * ny) >= 0 ? 1 : -1;
           for (let s2 = 0; s2 <= len; s2 += 1) { const cx = ax + tx * s2, cy = ay + ty * s2; if (Math.hypot(cx - g.u, cy - g.v) > SLIDE + r.half + walk) continue;
             for (const side of [sgn, -sgn]) for (const off of [0.8, walk / 2, walk - 0.6]) {
               const u = cx + nx * side * (r.half + off), v = cy + ny * side * (r.half + off), dist = Math.hypot(u - g.u, v - g.v) + (side === sgn ? 0 : 8); // sisi lain dikenai penalti
-              if (dist > SLIDE + 8 || (best && dist >= best.dist)) continue;
+              if (dist > SLIDE + rch + 8 || (best && dist >= best.dist)) continue;
               if (taken.some(t => Math.hypot(t[0] - u, t[1] - v) < 1.5)) continue;
-              if (onSidewalk(R, u, v, walk)) best = { u, v, dist };
+              if (onSidewalk(R, u, v, walk) && !(opt.nearBuilding && opt.nearBuilding(u, v, 1.5))) best = { u, v, dist };
             } } } });
       if (!best) return;
       const du = best.u - g.u, dv = best.v - g.v; taken.push([best.u, best.v]); if (Math.hypot(du, dv) < 0.05) return; moved++;
@@ -14597,11 +14600,61 @@ return a / b;`,fee=`
     return moved;
   }
 
+  // Rapikan lampu jalan di sepanjang trotoar: per sisi jalan, tiang diurutkan menurut jarak di sepanjang jalan, tiang dobel/rapat
+  // digabung, lalu tiang ditata berjarak sama (jarak acuan menurut tinggi tiang: ≤ 5 m → 15 m, ≤ 8 m → 25 m, lebih tinggi → 30 m),
+  // jumlahnya disesuaikan dengan panjang deret (tiang ditambah dengan spesifikasi tiang terdekat atau dikurangi). Deret dipisah di
+  // persimpangan dan bila celah > 2,5 × jarak acuan. Lampu yang menempel di bangunan dan lampu taman tidak disentuh.
+  function tidyStreetLamps(P, roads, opt) {
+    opt = opt || {}; const R = carriageways(roads); const res = { poles: 0, removed: 0, added: 0 }; if (!R.length || !P || !(P.lums || []).length) return res;
+    const walk = Math.max(1.5, +opt.walk || (P.mob && +P.mob.walkWidth) || 3.5);
+    R.forEach(r => { r.cum = [0]; for (let i = 1; i < r.line.length; i++) r.cum.push(r.cum[i - 1] + Math.hypot(r.line[i][0] - r.line[i - 1][0], r.line[i][1] - r.line[i - 1][1])); r.len = r.cum[r.cum.length - 1]; });
+    const at = (r, sv) => { sv = Math.max(0, Math.min(r.len, sv)); let i = 1; while (i < r.cum.length - 1 && r.cum[i] < sv) i++; const a = r.line[i - 1], b = r.line[i], L = r.cum[i] - r.cum[i - 1] || 1, f = (sv - r.cum[i - 1]) / L;
+      const tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, nx: -ty, ny: tx }; };
+    const street = P.lums.filter(l => +l.h >= 3 && !(opt.skip && opt.skip(l)) && !(opt.nearBuilding && opt.nearBuilding(+l.u, +l.v, 1.5)));
+    const poles = []; street.forEach(l => { const g = poles.find(g => Math.hypot(g.u - l.u, g.v - l.v) <= 1.5); if (g) g.m.push(l); else poles.push({ u: +l.u, v: +l.v, m: [l] }); });
+    const buckets = new Map();
+    poles.forEach(g => { let best = null; R.forEach((r, ri) => { const k = edgeInfo(r, g.u, g.v, walk + 1); if (k && k.e >= 0 && k.e <= walk + 0.5 && (!best || k.e < best.k.e)) best = { r, ri, k }; }); if (!best) return;
+      const { r, ri, k } = best, sv = r.cum[k.seg - 1] + Math.hypot(k.px - r.line[k.seg - 1][0], k.py - r.line[k.seg - 1][1]); const a = r.line[k.seg - 1], b = r.line[k.seg];
+      const side = ((g.u - k.px) * -(b[1] - a[1]) + (g.v - k.py) * (b[0] - a[0])) >= 0 ? 1 : -1; const key = ri + ':' + side;
+      if (!buckets.has(key)) buckets.set(key, { r, side, list: [] }); buckets.get(key).list.push(Object.assign(g, { s: sv })); });
+    const removeIds = new Set(), addLums = [];
+    // tiang lampu jalan hasil georeferensi/OSM (ber-lat/lng) yang tidak berada di trotoar mana pun: dibuang (fokus ke trotoar)
+    if (opt.dropOff) poles.forEach(g => { if (![...buckets.values()].some(B => B.list.includes(g)) && g.m.every(l => l.lat != null)) { g.m.forEach(l => removeIds.add(l.id)); res.removed++; } });
+    const okAt = (B, sv) => { const p = at(B.r, sv), off = B.r.half + 0.8, u = p.x + p.nx * B.side * off, v = p.y + p.ny * B.side * off; return onSidewalk(R, u, v, walk) && !(opt.nearBuilding && opt.nearBuilding(u, v, 1.5)) ? { u, v } : null; };
+    buckets.forEach(B => {
+      const L = B.list.sort((a, b) => a.s - b.s), hs = L.map(g => Math.max(...g.m.map(l => +l.h))).sort((a, b) => a - b), hm = hs[hs.length >> 1];
+      const S = +opt.spacing || (hm <= 5 ? 15 : hm <= 8 ? 25 : 30);
+      const runs = []; let cur = [L[0]];
+      for (let i = 1; i < L.length; i++) { const gap = L[i].s - L[i - 1].s, mid = okAt(B, (L[i].s + L[i - 1].s) / 2); if (gap > 2.5 * S || (gap > 4 && !mid)) { runs.push(cur); cur = []; } cur.push(L[i]); }
+      runs.push(cur);
+      runs.forEach(run => {
+        const s0 = run[0].s, s1 = run[run.length - 1].s, n = Math.max(1, Math.round((s1 - s0) / S) + 1);
+        const tgt = n === 1 ? [(s0 + s1) / 2] : Array.from({ length: n }, (_, i) => s0 + i * (s1 - s0) / (n - 1));
+        const used = new Set();
+        tgt.forEach((t, i) => {
+          let pos = null; for (const d of [0, 1, -1, 2, -2, 3, -3, 5, -5, 8, -8]) { pos = okAt(B, t + d); if (pos) break; } if (!pos) return;
+          let src = null, best = Infinity; run.forEach((g, j) => { if (used.has(j)) return; const d = Math.abs(g.s - t); if (d < best) { best = d; src = j; } });
+          if (src != null && (run.length >= n || best < S / 2)) { used.add(src); const g = run[src], du = pos.u - g.u, dv = pos.v - g.v;
+            g.m.forEach(l => { l.u = +(+l.u + du).toFixed(2); l.v = +(+l.v + dv).toFixed(2); l.tidy = 'ditata'; }); res.poles++; }
+          else { // tambah tiang: salin spesifikasi tiang terdekat
+            let nb = run[0], bd = Infinity; run.forEach(g => { const d = Math.abs(g.s - t); if (d < bd) { bd = d; nb = g; } });
+            nb.m.forEach((l, k) => addLums.push(Object.assign({}, l, { id: uid(), code: String(l.code || 'L') + '+' + (i + 1) + (k ? String.fromCharCode(97 + k) : ''), u: +(pos.u + (+l.u - nb.u)).toFixed(2), v: +(pos.v + (+l.v - nb.v)).toFixed(2), lat: null, lng: null, tidy: 'ditambah', offRoad: undefined })));
+            res.added++; res.poles++;
+          }
+        });
+        run.forEach((g, j) => { if (!used.has(j)) { g.m.forEach(l => removeIds.add(l.id)); res.removed++; } });
+      });
+    });
+    if (removeIds.size || addLums.length) P.lums = P.lums.filter(l => !removeIds.has(l.id)).concat(addLums);
+    P.lums.forEach(l => { if (l.tidy === 'ditata' && l.lat != null && root.US && P.calc && P.calc.posMode !== 'geotag') { const gg = root.US.localToGeo(+l.u, +l.v, P.origin); l.lat = +gg.lat.toFixed(7); l.lng = +gg.lng.toFixed(7); } });
+    return res;
+  }
+
   function blank() {
     const P = samplePLN(); P.name = 'Proyek baru'; P.lums = []; P.note = ''; return P;
   }
 
-  const D = { keepPolesOffRoad, sidewalkRuns, onSidewalk, carriageways, corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
+  const D = { tidyStreetLamps, keepPolesOffRoad, sidewalkRuns, onSidewalk, carriageways, corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.USD = D;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -17436,7 +17489,7 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
       S.lamps = []; S.lampById = new Map(); S.poleById = new Map(); S.poles = [];
       const lamps = [], arms = [], sensors = [];
       for (const p of poles) {
-        const pole = { id: p.id, x: +p.u, z: +p.v, h: Math.max(1, +p.h || 4), sensors: p.sensors || [], lamps: [] };
+        const pole = { id: p.id, x: +p.u, z: +p.v, h: Math.max(1, +p.h || 4), wall: !!p.wall, sensors: p.sensors || [], lamps: [] };
         S.poles.push(pole); S.poleById.set(String(p.id), pole);
         (p.lamps || []).forEach((l, k) => {
           const type = l.type || 'omni';
@@ -17452,7 +17505,7 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
           if (st.levels.has(lamp.id)) lamp.level = st.levels.get(lamp.id);
           lamps.push(lamp); pole.lamps.push(lamp); S.lampById.set(lamp.id, lamp);
           const off = Math.hypot(lx - pole.x, lz - pole.z);
-          if (off > 0.25) arms.push({ x: pole.x, z: pole.z, y: Math.min(ly + (type === 'omni' ? -0.33 : 0.1), pole.h), len: off, yaw: Math.atan2(-(lz - pole.z), lx - pole.x) });
+          if (off > 0.25 && !pole.wall) arms.push({ x: pole.x, z: pole.z, y: Math.min(ly + (type === 'omni' ? -0.33 : 0.1), pole.h), len: off, yaw: Math.atan2(-(lz - pole.z), lx - pole.x) });
         });
         pole.sensors.forEach((s, k) => sensors.push({ pole, k, type: s }));
       }
@@ -17461,8 +17514,9 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
       const mk = (geo, mat, n, cast) => { const im = new T.InstancedMesh(geo, mat, Math.max(1, n)); im.count = n; im.castShadow = !!cast; im.receiveShadow = true; G.poles.add(im); return im; };
       const shaft = mk(LG.shaft, M.pole, S.poles.length, true), base = mk(LG.base, M.pole, S.poles.length, true);
       S.poles.forEach((p, i) => {
-        m4.compose(pv.set(p.x, 0, p.z), q.identity(), sc.set(1, p.h, 1)); shaft.setMatrixAt(i, m4);
-        m4.compose(pv.set(p.x, 0, p.z), q.identity(), sc.set(1, 1, 1)); base.setMatrixAt(i, m4);
+        const k = p.wall ? 1e-4 : 1; // lampu dinding: tanpa tiang
+        m4.compose(pv.set(p.x, 0, p.z), q.identity(), sc.set(k, p.wall ? k : p.h, k)); shaft.setMatrixAt(i, m4);
+        m4.compose(pv.set(p.x, 0, p.z), q.identity(), sc.set(k, k, k)); base.setMatrixAt(i, m4);
       });
       const armM = mk(LG.arm, M.pole, arms.length, true);
       arms.forEach((a, i) => { q.setFromAxisAngle(yAx, a.yaw); m4.compose(pv.set(a.x, a.y, a.z), q, sc.set(a.len, 1, 1)); armM.setMatrixAt(i, m4); });
@@ -20488,7 +20542,12 @@ window.US_EN = {
   "Menghitung indikator (SVF, morfologi, aksesibilitas)…": "Computing indicators (SVF, morphology, accessibility)…",
   "Membaca berkas": "Reading files",
   "Memeriksa & mengunduh pembaruan…": "Checking & downloading updates…",
-  "Memuat model deteksi YOLOX…": "Loading the YOLOX detection model…"
+  "Memuat model deteksi YOLOX…": "Loading the YOLOX detection model…",
+  "Rapikan lampu jalan: hanya di trotoar, jarak sama, tanpa tiang dobel": "Tidy street lamps: sidewalks only, even spacing, no double poles",
+  "Lampu data asli": "Lamps in source data",
+  "sekarang": "now",
+  "ditambah": "added",
+  "lampu menempel bangunan & taman tidak diubah": "wall-mounted & garden lamps unchanged"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -22281,7 +22340,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
           <div class="adv-only"><div class="s-row"><button class="btn ghost sm" id="sVal">📏 ${tr('Validasi & kalibrasi')}</button><span class="s-note" id="sValNote"></span></div></div></section>
       <section class="s-sec" data-cat="cahaya"><h4>${tr('Pola lampu')}</h4>
           <label class="s-fld">${tr('Lampu')}<select id="sDim"><option value="penuh">${tr('Menyala penuh')}</option><option value="jadwal" selected>${tr('Redup terjadwal')}</option><option value="adaptif">${tr('Adaptif (sensor pejalan kaki)')}</option></select></label>
-          <p class="s-note">${tr('Pilih peta warna “Pencahayaan lampu” dan geser jam ke malam hari. Detail luminer, standar, dan silau ada di Opsi lanjutan → Mode ahli.')}</p></section>
+          <p class="s-note">${tr('Pilih peta warna “Pencahayaan lampu” dan geser jam ke malam hari. Detail luminer, standar, dan silau ada di Opsi lanjutan → Mode ahli.')}</p>
+          <label class="s-chk"><input type="checkbox" id="sTidy" checked> ${tr('Rapikan lampu jalan: hanya di trotoar, jarak sama, tanpa tiang dobel')}</label><p class="s-note" id="sTidyNote"></p></section>
       <section class="s-sec" data-cat="mobilitas"><h4>${tr('Lalu lintas & pejalan kaki')}</h4>
           <label class="s-fld">${tr('Hari')}<select id="sDay"><option value="biasa">${tr('Hari kerja')}</option><option value="libur">${tr('Akhir pekan')}</option><option value="acara">${tr('Acara/keramaian ×2')}</option></select></label>
           <label class="s-fld">${tr('Peruntukan kawasan (baku kebisingan)')}<select id="sLand">${Object.entries(USIM.NOISE_STD).map(([k, v]) => `<option value="${k}">${esc(tr(v[0]))} · ${v[1]} dB(A)</option>`).join('')}</select></label>
@@ -22364,21 +22424,40 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       return [{ line: [[u0, v0 + w / 2], [u1, v0 + w / 2]], w, lanes: 4, oneway: false }];
     }
     if (!z) return [];
-    // koridor tanpa data jalan: dua deret tiang (k-means 1D pada v); jalan di antara keduanya
-    const vs = (p.lums || []).filter(l => +l.h >= 3 && l.on !== false && +l.u >= +z.u0 - 5 && +l.u <= +z.u1 + 5).map(l => +l.v).filter(isFinite).sort((a, b) => a - b);
-    let vm = (+z.a0 + +z.a1) / 2, w = Math.max(8, (+z.a1 - +z.a0) - 8);
-    if (vs.length >= 2) {
-      let c1 = vs[0], c2 = vs[vs.length - 1];
-      for (let it = 0; it < 20; it++) { const A1 = vs.filter(v => Math.abs(v - c1) <= Math.abs(v - c2)), A2 = vs.filter(v => Math.abs(v - c1) > Math.abs(v - c2)); if (!A1.length || !A2.length) break; c1 = A1.reduce((a, b) => a + b, 0) / A1.length; c2 = A2.reduce((a, b) => a + b, 0) / A2.length; }
-      const sep = c2 - c1; if (sep >= 8) { vm = (c1 + c2) / 2; w = Math.max(6, Math.min(2 * half0, sep - 4)); } else { vm = c2 + 1.3 + half0; w = 2 * half0; }
-    }
-    return [{ line: [[+z.u0 - 20, vm], [+z.u1 + 20, vm]], w, lanes: 4, oneway: true }];
+    // koridor tanpa data jalan: as jalan mengikuti celah di antara dua deret tiang, per potongan 25 m sepanjang u (ikut tikungan)
+    const LL = (p.lums || []).filter(l => +l.h >= 3 && l.on !== false && isFinite(+l.u) && isFinite(+l.v));
+    const gapMid = vs => { vs = vs.slice().sort((a, b) => a - b); let g = 0, m = null; for (let i = 1; i < vs.length; i++) if (vs[i] - vs[i - 1] > g) { g = vs[i] - vs[i - 1]; m = (vs[i] + vs[i - 1]) / 2; } return { g, m }; };
+    const all = gapMid(LL.map(l => +l.v)); let vm = all.g >= 8 ? all.m : (+z.a0 + +z.a1) / 2, w = Math.max(6, Math.min(2 * half0, all.g - 4));
+    const U0 = Math.min(+z.u0, ...LL.map(l => +l.u)), U1 = Math.max(+z.u1, ...LL.map(l => +l.u)), pts = [], gaps = [];
+    for (let u = U0; u < U1; u += 25) { const b = LL.filter(l => +l.u >= u - 10 && +l.u < u + 35).map(l => +l.v); if (b.length < 2) continue; const q = gapMid(b); if (q.g >= 8) { pts.push([u + 12.5, q.m]); gaps.push(q.g); } }
+    if (pts.length >= 2) { const sm = pts.map((q, i) => [q[0], (pts[Math.max(0, i - 1)][1] + q[1] + pts[Math.min(pts.length - 1, i + 1)][1]) / 3]); gaps.sort((a, b) => a - b);
+      w = Math.max(6, Math.min(2 * half0, gaps[gaps.length >> 1] - 4)); const f = sm[0], l = sm[sm.length - 1];
+      return [{ line: [[f[0] - 30, f[1]]].concat(sm, [[l[0] + 30, l[1]]]), w, lanes: 4, oneway: true }]; }
+    if (all.g < 8 && LL.length) { vm = Math.max(...LL.map(l => +l.v)) + 1.3 + half0; w = 2 * half0; }
+    return [{ line: [[U0 - 20, vm], [U1 + 20, vm]], w, lanes: 4, oneway: true }];
   }
-  function fixPoles(p) { try { const B = p.building || {}, par = !/^osm/.test((p.site || {}).mode || '') && isFinite(+B.yard);
-    (p.lums || []).forEach(l => { const o = l.offRoad; if (!o) return; l.u = +(+l.u - o.du).toFixed(2); l.v = +(+l.v - o.dv).toFixed(2); // mulai dari posisi data asli
-      if (l.lat != null && isFinite(+l.lat) && p.origin) { const q = US.geoToLocal(+l.lat, +l.lng, p.origin), g = US.localToGeo(q.u - o.du, q.v - o.dv, p.origin); l.lat = +g.lat.toFixed(7); l.lng = +g.lng.toFixed(7); } delete l.offRoad; });
+  // jarak titik ke bangunan (lokal) < d? (di dalam atau dekat dinding)
+  function nearBuildingFn(p) {
+    let B = []; try { B = (US.prisms(p) || []).map(k => k.poly).filter(q => q && q.length > 2); } catch (e) { }
+    return (u, v, d) => B.some(poly => { let inside = false, md = Infinity;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi || 1e-9) + xi) inside = !inside;
+        const dx = xj - xi, dy = yj - yi, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((u - xi) * dx + (v - yi) * dy) / l2)) : 0; md = Math.min(md, Math.hypot(u - xi - t * dx, v - yi - t * dy)); }
+      return inside || md < d; });
+  }
+  // tiang lampu jalan: di trotoar, bukan di badan jalan/persimpangan/menempel bangunan, lalu dirapikan berjarak sama.
+  // Selalu dihitung dari data lampu asli (P.lumsOrig) sehingga dapat diulang setelah data jalan OSM dimuat.
+  function tidyNote() { const el = $('#sTidyNote'), p = P(); if (!el || !p) return; const c = $('#sTidy'); if (c) c.checked = !p.calc || p.calc.tidyLamps !== false;
+    const n = (p.lums || []).filter(l => l.tidy).length, a2 = (p.lums || []).filter(l => l.tidy === 'ditambah').length, o = (p.lumsOrig || []).length;
+    el.textContent = p.lumsOrig && (!p.calc || p.calc.tidyLamps !== false) ? `${tr('Lampu data asli')}: ${o} · ${tr('sekarang')}: ${(p.lums || []).length}${a2 ? ' (' + tr('ditambah') + ' ' + a2 + ')' : ''} · ${tr('lampu menempel bangunan & taman tidak diubah')}` : ''; }
+  function fixPoles(p) { try {
+    if (!p.lumsOrig) p.lumsOrig = JSON.parse(JSON.stringify(p.lums || [])); else p.lums = JSON.parse(JSON.stringify(p.lumsOrig));
+    const B = p.building || {}, par = !/^osm/.test((p.site || {}).mode || '') && isFinite(+B.yard), nb = nearBuildingFn(p);
     const R = roadsLocal(p); if (!(p.site && ((p.site.roads || []).length || (p.site.roadGeo || []).length))) { p.site = p.site || {}; p.site.estRoad = R.map(r => Object.assign({}, r, { est: true })); }
-    return USD.keepPolesOffRoad(p, R, { walk: (p.mob && p.mob.walkWidth) || 3.5, skip: l => par && +l.v < +B.yard }); } catch (e) { return 0; } } // lampu halaman/fasad gedung tidak diubah
+    const o = { walk: (p.mob && p.mob.walkWidth) || 3.5, skip: l => par && +l.v < +B.yard, nearBuilding: nb }; // lampu halaman/fasad gedung tidak diubah
+    const n = USD.keepPolesOffRoad(p, R, o);
+    if (!p.calc || p.calc.tidyLamps !== false) { const t = USD.tidyStreetLamps(p, R, Object.assign({ dropOff: true }, o)); st.tidy = t; return n + t.added + t.removed; }
+    return n; } catch (e) { console.error(e); return 0; } }
   function sceneData() {
     const p = P(), r = R(), Rb = r.boxes || US.prisms(p), bmap = new Map((p.site.buildings || []).map(b => [b.id, b]));
     const buildings = Rb.map(k => ({ id: k.id, poly: k.poly, h0: k.h0, h1: k.h1, subject: !!k.subject, heritage: !!(bmap.get(k.id) && bmap.get(k.id).heritage) || /heritage|cagar/i.test(k.name || ''), name: k.name || '' }));
@@ -22392,7 +22471,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const trees = (r.trees || []).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })).concat(USIM.bgiTrees(p).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })));
     const { lums } = US.prepare(p), byId = new Map(lums.map(q => [q.id, q]));
     const ps = st.sim ? st.sim.ps : USIM.poles(p), rec = st.sim && st.sim.rec || {};
-    const poles = ps.map(pl => ({ id: pl.id, u: pl.u, v: pl.v, h: pl.h, sensors: st.layers.sensors ? (rec[pl.id] || []) : [],
+    const nbF = nearBuildingFn(p); // lampu yang menempel di dinding bangunan digambar tanpa tiang
+    const poles = ps.map(pl => ({ id: pl.id, u: pl.u, v: pl.v, h: pl.h, wall: nbF(pl.u, pl.v, 1.2), sensors: st.layers.sensors ? (rec[pl.id] || []) : [],
       lamps: (pl.ids || []).map(id => byId.get(id)).filter(Boolean).map(q => ({ id: q.id, u: q.pos.u, v: q.pos.v, h: q.pos.h, cct: q.cct, flux: q.flux, type: q.type, dir: q.dir, beam: q.beam })) }));
     const G = st.sim ? st.sim.S.G : null, z = p.zones.find(q => q.kind === 'ground'), CA = (p.simArea || {}).mode === 'custom' ? p.simArea : null;
     const bbox = cs => ({ u0: Math.min(...cs.map(c => c[0])), u1: Math.max(...cs.map(c => c[0])), v0: Math.min(...cs.map(c => c[1])), v1: Math.max(...cs.map(c => c[1])) });
@@ -22421,7 +22501,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const cl = $('#sClim').value; p.climate = Object.assign({}, p.climate || {}, { preset: cl, date: $('#sDate').value || '2026-08-15' });
     if (cl !== 'nyata') { Object.assign(p.climate, USIM.CLIMATE_PRESETS[cl]); delete p.climate.hourly; }
   }
-  function writeInputs() {
+  function writeInputs() { try { tidyNote(); } catch (e) { }
     const p = P(), m = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {});
     $('#sPed').value = m.pedDaily; $('#sVeh').value = m.vehDaily; $('#sLanes').value = m.lanes; $('#sWalk').value = m.walkWidth;
     $('#sMotor').value = Math.round(m.motorShare * 100); $('#sBus').value = +(m.busShare * 100).toFixed(1); $('#sTruck').value = +(m.truckShare * 100).toFixed(1); $('#sLand').value = m.landUse || 'dagang';
@@ -23406,6 +23486,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   function bind() {
     $('#sCase').onchange = e => loadCase(e.target.value); $('#sOsm').onclick = () => fetchOsm(false); $('#sPick').onclick = () => mapPick(); $('#sK3d').onclick = () => { $('#sCase').value = 'kayutangan3d'; kawasan3d(); }; $('#sImp').onclick = importDialog; $('#sRun').onclick = runSim; $('#sRec').onclick = recommend;
     $('#sModalX').onclick = closeModal; $('#sModal').onclick = e => { if (e.target.id === 'sModal') closeModal(); };
+    if ($('#sTidy')) $('#sTidy').onchange = () => { const p = P(); p.calc = p.calc || {}; p.calc.tidyLamps = $('#sTidy').checked; fixPoles(p); A().persist(); st.sim = null; A().run(true); st.sceneKey = null; syncScene(true); paintHour(true); tidyNote(); };
     $('#sRep').onclick = () => $('#btnReport').click(); $('#sCsv').onclick = exportCsv; $('#sGeo').onclick = () => $('#btnGisOut').click();
     $('#sShot').onclick = () => { if (!st.viz) return; const a = document.createElement('a'); a.href = st.viz.snapshot(); a.download = 'urban-sensor-3d-' + hh(st.hour).replace('.', '') + '.png'; a.click(); };
     $('#sPhoto').onclick = photoreal;
