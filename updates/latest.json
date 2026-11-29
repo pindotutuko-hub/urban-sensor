@@ -1,7 +1,7 @@
 {
-  "version": "2.5.17",
+  "version": "2.5.18",
   "electron": 38,
-  "asar": "app-e38-2.5.17.asar.bin",
-  "size": 34860247,
-  "notes": "Peta Riset SHU diganti versi baru labkota.com (lensa Tren 2022–2026, tab Atlas Budaya Nusantara); sitasi peta SHU diperbarui; buku panduan ID/EN diperbarui."
+  "asar": "app-e38-2.5.18.asar.bin",
+  "size": 35856701,
+  "notes": "Buku panduan: tangkapan layar berbahasa Inggris untuk buku EN (27 gambar), gambar Peta Riset SHU dari aplikasi (ID & EN), gambar Mobilitas siang hari, kaki halaman PDF EN berbahasa Inggris."
 }
