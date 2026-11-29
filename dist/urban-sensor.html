@@ -14516,35 +14516,78 @@ return a / b;`,fee=`
     return P;
   }
 
-  // Tiang lampu jalan harus berdiri di trotoar, bukan di badan jalan atau di luar trotoar. Titik lampu hasil georeferensi/OSM
-  // bisa meleset beberapa meter. Untuk tiap tiang (kepala ≥ 3 m, dikelompokkan per tiang ≤ 1,5 m) dicari tepi badan jalan terdekat:
-  // di dalam badan jalan → digeser ke tepi + 0,8 m; di luar trotoar tetapi ≤ 6 m darinya → digeser ke sisi luar trotoar − 0,6 m;
-  // lebih jauh (lampu taman/halaman) dibiarkan. Arah geser tegak lurus as jalan, di sisi tempat titik semula berada.
-  // roads: [{ line: [[u, v], …], w: lebar badan jalan (m), hw }] lokal. opt.walk: lebar trotoar (m); opt.skip(l): lampu yang tidak diubah.
+  // Trotoar & tiang lampu jalan. Trotoar adalah pita selebar `walk` di kedua tepi badan jalan, tetapi TIDAK ada di dalam badan jalan
+  // mana pun dan tidak ada di persimpangan (bagian yang masuk pita trotoar jalan lain yang bersilangan, beda arah > 30°).
+  // Tiang lampu jalan (kepala ≥ 3 m, dikelompokkan per tiang ≤ 1,5 m) harus berdiri di trotoar itu. Tiang di badan jalan, di
+  // persimpangan, atau di luar trotoar tetapi ≤ 6 m darinya dipindah ke titik trotoar sah terdekat (tepi + 0,8 m, tengah, atau
+  // sisi luar trotoar − 0,6 m; sisi semula diutamakan, paling jauh 35 m di sepanjang jalan). Lampu yang lebih jauh (taman) dibiarkan.
+  // roads: [{ line: [[u, v], …], w: lebar badan jalan (m), hw }] lokal. opt.walk: lebar trotoar; opt.skip(l): lampu yang tidak diubah.
   const NOT_CARRIAGEWAY = /footway|path|pedestrian|steps|cycleway|corridor|bridleway|platform|track/;
+  function carriageways(roads) {
+    return (roads || []).filter(r => r && (r.line || []).length > 1 && +r.w > 0 && !NOT_CARRIAGEWAY.test(r.hw || '')).map(r => {
+      const L = r.line.map(q => [+q[0], +q[1]]); let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity; L.forEach(q => { u0 = Math.min(u0, q[0]); u1 = Math.max(u1, q[0]); v0 = Math.min(v0, q[1]); v1 = Math.max(v1, q[1]); });
+      return { line: L, half: +r.w / 2, bb: [u0, u1, v0, v1] };
+    });
+  }
+  // jarak ke tepi badan jalan r (negatif = di dalam) + titik proyeksi, normal (ke sisi titik), tangen
+  function edgeInfo(r, u, v, lim) {
+    const b = r.bb, m = r.half + (lim || 0); if (u < b[0] - m || u > b[1] + m || v < b[2] - m || v > b[3] + m) return null;
+    let best = null; const L = r.line;
+    for (let i = 1; i < L.length; i++) {
+      const ax = L[i - 1][0], ay = L[i - 1][1], dx = L[i][0] - ax, dy = L[i][1] - ay, l2 = dx * dx + dy * dy; if (!l2) continue;
+      const t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / l2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(u - px, v - py);
+      if (!best || d < best.d) { const len = Math.sqrt(l2), tx = dx / len, ty = dy / len; let nx = -ty, ny = tx; if ((u - px) * nx + (v - py) * ny < 0) { nx = -nx; ny = -ny; } best = { d, e: d - r.half, px, py, nx, ny, tx, ty, seg: i }; }
+    }
+    return best;
+  }
+  // titik (u, v) berada di trotoar sah? (tidak di badan jalan, di pita trotoar ≥ 1 jalan, bukan persimpangan)
+  function onSidewalk(R, u, v, walk) {
+    const A = [];
+    const near = [];
+    for (const r of R) { const k = edgeInfo(r, u, v, walk + 2); if (!k) continue; if (k.e < 0.3) return false; if (k.e <= walk) A.push(k); if (k.e <= walk + 1) near.push(k); }
+    if (!A.length) return false;
+    for (const a of A) for (const b of near) if (a !== b && Math.abs(a.tx * b.tx + a.ty * b.ty) < 0.87) return false; // dekat jalan yang bersilangan: persimpangan
+    return true;
+  }
+  // potong garis trotoar (lokal) menjadi bagian-bagian yang sah; titik tiap ±1 m
+  function sidewalkRuns(line, roads, walk) {
+    const R = Array.isArray(roads) && roads.length && roads[0].bb ? roads : carriageways(roads), out = []; let cur = [];
+    const push = () => { if (cur.length >= 2) { let len = 0; for (let i = 1; i < cur.length; i++) len += Math.hypot(cur[i][0] - cur[i - 1][0], cur[i][1] - cur[i - 1][1]); if (len >= 2) out.push(cur); } cur = []; };
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L));
+      for (let k = (i === 1 ? 0 : 1); k <= n; k++) { const u = a[0] + (b[0] - a[0]) * k / n, v = a[1] + (b[1] - a[1]) * k / n; if (onSidewalk(R, u, v, walk)) cur.push([u, v]); else push(); }
+    }
+    push(); return out;
+  }
   function keepPolesOffRoad(P, roads, opt) {
     opt = opt || {}; const E = root.US || (typeof require !== 'undefined' ? require('./engine.js') : null);
-    const R = (roads || []).filter(r => r && (r.line || []).length > 1 && +r.w > 0 && !NOT_CARRIAGEWAY.test(r.hw || ''));
-    if (!R.length || !P || !(P.lums || []).length) return 0;
-    const walk = Math.max(1.5, +opt.walk || (P.mob && +P.mob.walkWidth) || 3.5), reach = 6;
+    const R = carriageways(roads); if (!R.length || !P || !(P.lums || []).length) return 0;
+    const walk = Math.max(1.5, +opt.walk || (P.mob && +P.mob.walkWidth) || 3.5), reach = 6, SLIDE = 35;
     const geo = P.calc && P.calc.posMode === 'geotag';
     const pos = l => geo && isFinite(+l.lat) && isFinite(+l.lng) && E ? E.geoToLocal(+l.lat, +l.lng, P.origin) : { u: +l.u, v: +l.v };
     const cand = P.lums.filter(l => +l.h >= 3 && !(opt.skip && opt.skip(l))).map(l => ({ l, p: pos(l) })).filter(x => isFinite(x.p.u) && isFinite(x.p.v));
     const groups = []; cand.forEach(x => { const g = groups.find(g => Math.hypot(g.u - x.p.u, g.v - x.p.v) <= 1.5); if (g) g.m.push(x); else groups.push({ u: x.p.u, v: x.p.v, m: [x] }); });
-    // tepi jalan terdekat: { d: jarak ke as, half, px, py, nx, ny (normal ke sisi titik) }
-    const nearest = (u, v) => { let best = null; R.forEach(r => { const L = r.line, half = +r.w / 2; for (let i = 1; i < L.length; i++) {
-      const [ax, ay] = L[i - 1], [bx, by] = L[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy; if (!l2) continue;
-      const t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / l2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(u - px, v - py), e = d - half; // e: jarak dari tepi (negatif = di badan jalan)
-      if (!best || e < best.e) { const len = Math.sqrt(l2); let nx = -dy / len, ny = dx / len; const sd = (u - px) * nx + (v - py) * ny; if (sd < 0 || (Math.abs(sd) < 1e-6 && ny < 0)) { nx = -nx; ny = -ny; }
-        best = { e, d, half, px, py, nx, ny }; } } }); return best; };
-    const inRoad = (u, v) => { const n = nearest(u, v); return n && n.e < 0.5 ? n : null; };
+    const nearest = (u, v) => { let best = null; R.forEach(r => { const k = edgeInfo(r, u, v, 60); if (k && (!best || k.e < best.k.e)) best = { r, k }; }); return best; };
+    const taken = []; // tiang yang sudah diletakkan: jaga jarak ≥ 1,5 m
     let moved = 0;
     groups.forEach(g => {
-      const n0 = nearest(g.u, g.v); if (!n0) return; let u = g.u, v = g.v;
-      if (n0.e < 0.5) { let hit = n0, k = 0; while (hit && k++ < 6) { u = hit.px + hit.nx * (hit.half + 0.8); v = hit.py + hit.ny * (hit.half + 0.8); hit = inRoad(u, v); } }
-      else if (n0.e > walk && n0.e <= walk + reach) { const off = n0.half + walk - 0.6; u = n0.px + n0.nx * off; v = n0.py + n0.ny * off; if (inRoad(u, v)) return; }
-      else return;
-      const du = u - g.u, dv = v - g.v; if (Math.hypot(du, dv) < 0.05) return; moved++;
+      const n0 = nearest(g.u, g.v); if (!n0) return;
+      if (n0.k.e >= 0 && onSidewalk(R, g.u, g.v, walk)) { taken.push([g.u, g.v]); return; } // sudah di trotoar sah
+      if (n0.k.e > walk + reach) return; // jauh dari jalan: lampu taman/halaman
+      // kandidat: titik trotoar sah di sepanjang jalan-jalan terdekat, sisi semula diutamakan
+      let best = null; const sideOf = (r, k, u, v) => ((u - k.px) * k.nx + (v - k.py) * k.ny);
+      R.forEach(r => { const k = edgeInfo(r, g.u, g.v, walk + reach + 1); if (!k) return; const L = r.line;
+        for (let i = 1; i < L.length; i++) { const ax = L[i - 1][0], ay = L[i - 1][1], dx = L[i][0] - ax, dy = L[i][1] - ay, len = Math.hypot(dx, dy); if (!len) continue;
+          const tx = dx / len, ty = dy / len, nx = -ty, ny = tx, sgn = ((g.u - ax) * nx + (g.v - ay) * ny) >= 0 ? 1 : -1;
+          for (let s2 = 0; s2 <= len; s2 += 1) { const cx = ax + tx * s2, cy = ay + ty * s2; if (Math.hypot(cx - g.u, cy - g.v) > SLIDE + r.half + walk) continue;
+            for (const side of [sgn, -sgn]) for (const off of [0.8, walk / 2, walk - 0.6]) {
+              const u = cx + nx * side * (r.half + off), v = cy + ny * side * (r.half + off), dist = Math.hypot(u - g.u, v - g.v) + (side === sgn ? 0 : 8); // sisi lain dikenai penalti
+              if (dist > SLIDE + 8 || (best && dist >= best.dist)) continue;
+              if (taken.some(t => Math.hypot(t[0] - u, t[1] - v) < 1.5)) continue;
+              if (onSidewalk(R, u, v, walk)) best = { u, v, dist };
+            } } } });
+      if (!best) return;
+      const du = best.u - g.u, dv = best.v - g.v; taken.push([best.u, best.v]); if (Math.hypot(du, dv) < 0.05) return; moved++;
       g.m.forEach(({ l }) => {
         l.u = +(+l.u + du).toFixed(2); l.v = +(+l.v + dv).toFixed(2);
         if (l.lat != null && isFinite(+l.lat) && isFinite(+l.lng) && E) { const q = E.geoToLocal(+l.lat, +l.lng, P.origin), gg = E.localToGeo(q.u + du, q.v + dv, P.origin); l.lat = +gg.lat.toFixed(7); l.lng = +gg.lng.toFixed(7); }
@@ -14558,7 +14601,7 @@ return a / b;`,fee=`
     const P = samplePLN(); P.name = 'Proyek baru'; P.lums = []; P.note = ''; return P;
   }
 
-  const D = { keepPolesOffRoad, corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
+  const D = { keepPolesOffRoad, sidewalkRuns, onSidewalk, carriageways, corridorFromRoad, CORRIDOR, CORRIDOR_SPEC, sampleCorridor, ZONES_STUDY, STD, ARTICLE, samplePLN, samplePLNDialux, blank, uid, DIALUX_PLN, DIALUX_SPEC, FIELD_PLN, UHI };
   if (typeof module !== 'undefined' && module.exports) module.exports = D; else root.USD = D;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -22344,7 +22387,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const footRoads = roads.filter(r => FOOT.test(r.hw || '')).map(r => ({ line: r.line, w: Math.min(+r.w || 2, 3) })); roads = roads.filter(r => !FOOT.test(r.hw || '')); // jalur pejalan OSM digambar sebagai trotoar, bukan aspal
     let walks = (p.site.walks || []).map(w => ({ line: L2(w.line), w: w.w || 2 })).concat(footRoads);
     { const ww = (p.mob && p.mob.walkWidth) || 3.5; // trotoar di kedua tepi badan jalan (tempat tiang lampu), juga bila OSM punya jalur pejalan terpisah
-      roads.forEach(rd => { if (/footway|path|pedestrian|steps|cycleway|track|service/.test(rd.hw || '')) return; const off = rd.w / 2 + 0.15 + ww / 2; [off, -off].forEach(o => walks.push({ line: offsetLine(rd.line, o), w: ww })); }); }
+      const CW = USD.carriageways(roads); // trotoar dipotong di badan jalan lain dan di persimpangan
+      roads.forEach(rd => { if (/footway|path|pedestrian|steps|cycleway|track|service/.test(rd.hw || '')) return; const off = rd.w / 2 + 0.15 + ww / 2; [off, -off].forEach(o => USD.sidewalkRuns(offsetLine(rd.line, o), CW, ww).forEach(run => walks.push({ line: run, w: ww }))); }); }
     const trees = (r.trees || []).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })).concat(USIM.bgiTrees(p).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })));
     const { lums } = US.prepare(p), byId = new Map(lums.map(q => [q.id, q]));
     const ps = st.sim ? st.sim.ps : USIM.poles(p), rec = st.sim && st.sim.rec || {};
