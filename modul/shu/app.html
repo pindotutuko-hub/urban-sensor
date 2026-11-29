@@ -541,7 +541,7 @@ window.ATLAS=[{"n": "Masjid Agung Demak", "c": "Masjid", "k": "Demak", "p": "Jaw
 const D=window.MAPDATA;
 const N=D.nodes, DOCS=D.docs, INC=D.inc, CL=D.clusters, CATS=D.cats;
 const KI={}; N.forEach((n,i)=>{n.i=i;KI[n.k]=i;});
-const REL=KI.religious;
+const RY=2022; /* dokumen terkini = terbit 2022–2026, lima tahun terakhir korpus (2016–2026) */
 
 /* ---------- kerangka (Wikantiyoso, 2026) ---------- */
 const ZONES=[
@@ -553,13 +553,13 @@ const ZONES=[
   t:['sustainability','economy','tourism','climate','resilience','risk','energy','water','ecology','eco_city','smart_sust','infrastructure','mobility','qol','urbanization','globalization']},
  {k:'p4',col:0,id:'Penguatan identitas tempat (place identity)',en:'Strengthening place identity',ref:'S. Geng et al., 2023; E. Tousi et al., 2025',
   t:['identity','memory','place','authenticity','public_space','cultural_landscape','morphology','hul']},
- {k:'b1',col:1,id:'Potensi cultural (religius) heritage Indonesia',en:'Potential of Indonesian cultural (religious) heritage',ref:'',
+ {k:'b1',col:1,id:'Potensi cultural heritage Indonesia',en:'Potential of Indonesian cultural heritage',ref:'',
   t:['religious','cultural_heritage','intangible','living_heritage','tradition','local_wisdom','vernacular','settlement','colonial','arch_heritage','heritage_building','world_heritage','industrial','urban_heritage','historic_city','indonesia','sea']},
  {k:'b2',col:1,id:'Potensi kajian akademisi cultural heritage (kolaborasi membangun struktur big data)',en:'Potential of academic cultural-heritage studies (collaboration building a big-data structure)',ref:'',
   t:['review','qualitative','survey','mcda','simulation','china','india','europe','mena','africa']},
  {k:'c',col:2,id:'Atmosfer perancangan urban & arsitektur, didukung big data kearifan budaya lokal Nusantara',en:'Urban & architectural design atmosphere, supported by big data on Nusantara local cultural wisdom',ref:'',
   t:['planning','urban_design','heritage_urbanism','conservation','restoration','adaptive_reuse','revitalization','smart_city','smart_urbanism']},
- {k:'d',col:3,id:'Inovasi arsitektur religius & identitas kota',en:'Innovation in religious architecture & city identity',ref:'',
+ {k:'d',col:3,id:'Inovasi arsitektur berkarakter lokal & identitas kota',en:'Innovation in local-character architecture & city identity',ref:'',
   t:['smart_heritage','innovation','smart_design']}
 ];
 const zoneOf=new Array(N.length).fill(-1);
@@ -603,12 +603,12 @@ const STUDIES=[
   out:{id:['Bab buku TOWNSCAPE (2025)','Zona kinerja termal Z1–Z4','Kriteria K7 & K8: kompatibilitas heritage dan pengendalian intensitas buffer zone'],en:['TOWNSCAPE book chapter (2025)','Thermal performance zones Z1–Z4','Criteria K7 & K8: heritage compatibility and buffer-zone intensity control']},
   pubs:[{t:'Wikantiyoso, Nugroho, Aini, Mawaddahni & Sulaksono (2026). The UHI phenomenon and the potential for buffer zone development in the Kayutangan heritage corridor. ARTEKS 11(2), 513–530.',doi:'10.30822/arteks.v11i2.4830'},
         {t:'Wikantiyoso, Tutuko, Suhartono, Sulaksono & Safrilia (2020). Green city MIS as a sustainable urban GOS provision control implementation model: Brantas riverbanks revitalization. IRSPSD 8(1), 160–172.',doi:'10.14246/irspsda.8.1_160'}],
-  rel:{id:['Menerapkan zonasi Z1–Z4 pada kawasan tempat ibadah bersejarah: bangunan ibadah sebagai Z1, halaman/alun-alun dan kampung sekitarnya sebagai Z2.',
-     'Memetakan morfologi dan space syntax kawasan religius (selaras pendekatan metodologis presentasi) untuk merancang koridor peziarah yang teduh.',
-     'Menghubungkan revitalisasi townscape dengan identitas kota yang dibentuk oleh landmark religius.'],
-   en:['Apply the Z1–Z4 zoning to historic places of worship: the building as Z1, its courtyard/square and surrounding kampung as Z2.',
-     'Map the morphology and space syntax of religious districts (matching the presentation’s methods) to design shaded pilgrim routes.',
-     'Link townscape revitalisation to the city identity formed by religious landmarks.']}},
+  rel:{id:['Menerapkan zonasi Z1–Z4 pada kawasan pusaka berkarakter lokal: bangunan pusaka sebagai Z1, halaman/alun-alun dan kampung sekitarnya sebagai Z2.',
+     'Memetakan morfologi dan space syntax kawasan bersejarah (selaras pendekatan metodologis presentasi) untuk merancang koridor pejalan kaki yang teduh.',
+     'Menghubungkan revitalisasi townscape dengan identitas kota yang dibentuk oleh landmark berkarakter lokal.'],
+   en:['Apply the Z1–Z4 zoning to local-character heritage districts: the heritage building as Z1, its courtyard/square and surrounding kampung as Z2.',
+     'Map the morphology and space syntax of historic districts (matching the presentation’s methods) to design shaded pedestrian corridors.',
+     'Link townscape revitalisation to the city identity formed by local-character landmarks.']}},
  {k:'uhi',zones:[2,5,6],
   t:['climate','resilience','water','ecology','simulation','energy','risk','gis','monitoring','public_space','planning','policy','stakeholder'],
   name:{id:'Mitigasi urban heat island berbasis CFD',en:'CFD-based urban heat island mitigation'},
@@ -629,12 +629,12 @@ const STUDIES=[
         {t:'Aini, Wikantiyoso, Cahyani, Tutuko & Wulandari (2025). Monitoring urban microclimates using CFD simulations. IRSPSD 13(2), 219–234.',doi:'10.14246/irspsd.13.2_219'},
         {t:'Huda, Wikantiyoso, Aini, Tutuko & Winansih (2026). Outdoor thermal comfort performance in UHI mitigation (ENVI-met). ARTEKS 11(2), 691–700.',doi:'10.30822/arteks.v11i2.5132'},
         {t:'Huda, Wikantiyoso, Aini, Tutuko & Wahjutami (2026). Simulation-based assessment of UHI mitigation in commercial districts. Region 21(2), 418–432.',doi:'10.20961/region.v21i2.115232'}],
-  rel:{id:['Menguji buffer zone termal pada halaman dan alun-alun tempat ibadah bersejarah yang padat jemaah atau peziarah pada siang hari.',
-     'Memakai indikator PET/UTCI untuk kenyamanan jemaah, lalu membandingkannya dengan kearifan lokal seperti serambi, halaman berpohon, dan orientasi bangunan.',
-     'Kriteria K7 (intervensi reversibel di ruang antarbangunan, persetujuan Tim Ahli Cagar Budaya) langsung relevan bagi kompleks religius berstatus cagar budaya.'],
-   en:['Test the thermal buffer zone in courtyards and squares of historic places of worship crowded with worshippers or pilgrims at midday.',
-     'Use PET/UTCI for worshippers’ comfort and compare it with local wisdom such as verandas, tree-lined courtyards and building orientation.',
-     'Criterion K7 (reversible interventions between buildings, approval by the Heritage Expert Team) applies directly to listed religious complexes.']}},
+  rel:{id:['Menguji buffer zone termal pada halaman, alun-alun, dan ruang publik kawasan pusaka yang padat pengunjung pada siang hari.',
+     'Memakai indikator PET/UTCI untuk kenyamanan pengguna ruang, lalu membandingkannya dengan kearifan lokal seperti serambi, halaman berpohon, dan orientasi bangunan.',
+     'Kriteria K7 (intervensi reversibel di ruang antarbangunan, persetujuan Tim Ahli Cagar Budaya) langsung relevan bagi kompleks bangunan berstatus cagar budaya.'],
+   en:['Test the thermal buffer zone in courtyards, squares and public spaces of heritage districts crowded with visitors at midday.',
+     'Use PET/UTCI for users’ comfort and compare it with local wisdom such as verandas, tree-lined courtyards and building orientation.',
+     'Criterion K7 (reversible interventions between buildings, approval by the Heritage Expert Team) applies directly to listed building complexes.']}},
  {k:'sthl',zones:[7,0,3],
   t:['smart_design','iot','energy','identity','authenticity','arch_heritage','colonial','heritage_building','public_space','innovation','simulation','3d','smart_heritage'],
   name:{id:'Smart-Tectonic Heritage Lighting (STHL)',en:'Smart-Tectonic Heritage Lighting (STHL)'},
@@ -655,12 +655,12 @@ const STUDIES=[
   out:{id:['Model CASTHL lima tahap: diagnosis heritage → tipologi spasial → konfigurasi tektonik → simulasi kinerja → keputusan kompatibilitas-konservasi','Pedoman awal parameter desain per tipologi ruang','TKT 5 (2025) → prototipe 1:1 TKT 6 (2027) → TKT 7 (2028)','Kemitraan perguruan tinggi–industri–pemerintah kota'],
        en:['Five-stage CASTHL model: heritage diagnosis → spatial typology → tectonic configuration → performance simulation → compatibility-conservation decision','Initial design parameters per space typology','TRL 5 (2025) → 1:1 prototype TRL 6 (2027) → TRL 7 (2028)','University–industry–city government partnership']},
   pubs:[{t:'Sayekti, Wikantiyoso, Bonifacius, Wahjutami & Aini (2025). Assessing artificial lighting performance using DIALux in heritage buildings: PLN building, Kayutangan. ARTEKS 10(3).',doi:'10.30822/arteks.v10i3.4442'}],
-  rel:{id:['Menerapkan model CASTHL pada kompleks ibadah bersejarah: tahap diagnosis heritage menilai signifikansi dan sensitivitas fasad, lalu iluminasi selektif menampilkan menara, kolom, dan ornamen tanpa silau.',
-     'Pencahayaan malam untuk ibadah dan ziarah malam, dengan peredupan adaptif yang mengikuti kalender ritual dan keramaian.',
-     'Tahap konfigurasi tektonik dapat memakai kosakata material dan ornamen tempat ibadah setempat sebagai data kearifan lokal untuk desain armatur.'],
-   en:['Apply the CASTHL model to historic worship complexes: the heritage diagnosis stage assesses significance and façade sensitivity, then selective illumination reveals minarets, columns and ornament without glare.',
-     'Night lighting for worship and night pilgrimage, with adaptive dimming following the ritual calendar and crowds.',
-     'The tectonic configuration stage can use the material and ornament vocabulary of local places of worship as local-wisdom data for luminaire design.']}},
+  rel:{id:['Menerapkan model CASTHL pada bangunan dan kompleks pusaka: tahap diagnosis heritage menilai signifikansi dan sensitivitas fasad, lalu iluminasi selektif menampilkan menara, kolom, dan ornamen tanpa silau.',
+     'Pencahayaan malam untuk kegiatan budaya dan wisata malam, dengan peredupan adaptif yang mengikuti kalender kegiatan dan keramaian.',
+     'Tahap konfigurasi tektonik dapat memakai kosakata material dan ornamen bangunan setempat sebagai data kearifan lokal untuk desain armatur.'],
+   en:['Apply the CASTHL model to heritage buildings and complexes: the heritage diagnosis stage assesses significance and façade sensitivity, then selective illumination reveals towers, columns and ornament without glare.',
+     'Night lighting for cultural events and night tourism, with adaptive dimming following the event calendar and crowds.',
+     'The tectonic configuration stage can use the material and ornament vocabulary of local buildings as local-wisdom data for luminaire design.']}},
  {k:'sis',zones:[1,3,4],
   t:['settlement','community','local_wisdom','tradition','vernacular','living_heritage','participation','morphology','public_space','identity','place','qualitative','survey'],
   name:{id:'Interaksi sosial dalam komunitas permukiman',en:'Social interaction in settlement communities'},
@@ -682,16 +682,16 @@ const STUDIES=[
      '<b>Socially Interactive Settlement Theory</b>: social interaction emerges from the integration of spatial structure, social communication networks and community cultural values. It sets out six testable propositions, operationalised at house, neighbourhood and city–village scales.']},
   out:{id:['Buku referensi (2026)','Konsep harmoni: 7 prinsip','6 proposisi teori yang dapat diuji','Operasionalisasi skala mikro–meso–makro'],en:['Reference book (2026)','Harmonious concept: 7 principles','6 testable propositions','Micro–meso–macro operationalisation']},
   pubs:[],
-  rel:{id:['Buku ini menyebut langgar dan serambi masjid sebagai ruang musyawarah, serta masjid jami sebagai simpul ikatan lemah lintas lingkungan. Proposisi teori dapat menguji posisi bangunan ibadah pada titik terintegrasi jaringan kampung.',
+  rel:{id:['Buku ini menyebut ruang bersama kampung (langgar, serambi, pendopo, balai warga) sebagai ruang musyawarah dan simpul ikatan lemah lintas lingkungan. Proposisi teori dapat menguji posisi ruang bersama itu pada titik terintegrasi jaringan kampung.',
      'Nilai rukun, guyub, gotong royong, dan kosmologi ruang Nusantara dapat menjadi lapisan nilai budaya dalam struktur big data kearifan lokal pada kerangka.',
      'Agenda metode buku (sintaksis ruang, pemetaan perilaku berbasis sensor, analisis jaringan sosial, dan etnografi) sejalan dengan pendekatan metodologis presentasi.'],
-   en:['The book names the langgar and mosque veranda as spaces for deliberation, and the congregational mosque as a node of weak ties across neighbourhoods. The theory’s propositions can test where places of worship sit in a kampung’s most integrated network points.',
+   en:['The book names shared kampung spaces (langgar, verandas, pendopo, community halls) as spaces for deliberation and nodes of weak ties across neighbourhoods. The theory’s propositions can test where these shared spaces sit in a kampung’s most integrated network points.',
      'The values of rukun, guyub, gotong royong and Nusantara spatial cosmology can form the cultural-value layer of the framework’s local-wisdom big-data structure.',
      'The book’s method agenda (space syntax, sensor-based behaviour mapping, social network analysis and ethnography) matches the presentation’s methodological approaches.']}}
 ];
 STUDIES.push({k:'atlas',atlas:true,box:4,zones:[4,6,3,5],
   t:['religious','local_wisdom','tradition','vernacular','living_heritage','colonial','settlement','identity','memory','morphology'],
-  name:{id:'Atlas Budaya Nusantara: situs religius',en:'Atlas Budaya Nusantara: religious sites'},
+  name:{id:'Atlas Budaya Nusantara: situs ibadah bersejarah',en:'Atlas Budaya Nusantara: historic places of worship'},
   short:{id:'Atlas Budaya Nusantara',en:'Atlas Budaya Nusantara'}});
 STUDIES.forEach(s=>{s.box=s.box==null?5:s.box;s.idx=s.t.map(k=>KI[k]).filter(i=>i!=null);s.set=new Set(s.idx);});
 const ATI=STUDIES.findIndex(s=>s.atlas);
@@ -701,18 +701,18 @@ const PARTNERS={id:[['BAPPEDA Kota Malang','FGD model UHI (28 Okt 2025) dan mitr
  en:[['BAPPEDA Kota Malang','UHI model FGD (28 Oct 2025) and policy partner for the STHL test site'],['Heritage Expert Team','criteria feasibility FGD (9 Dec 2025); approval of K7 interventions'],['BBWS & Perum Jasa Tirta','authority over Brantas blue space (K4)'],['Environment, Public Works and Tourism agencies','buffer-zone FGD resource persons'],['Industry partners','CV Angkasa Prima Mandiri (2025 STHL study); riveted-steel fabrication and solar IoT luminaire partners for the 1:1 prototype'],['Brantas riverside kampungs','residents as partners in caring for the river'],['Residents’ institutions','RT/RW, paguyuban and congregations as the community’s social communication network (Socially Interactive Settlement Theory)']]};
 const SX={
  id:{kolh:'Potensi kolaborasi: kajian Lab Kota & Permukiman',kollede:'Empat kajian dari tiga buku penelitian 2026 yang dapat dikolaborasikan dengan riset smart heritage urbanism. Keempatnya ditempatkan di kotak “Potensi kajian akademisi” pada kerangka dan muncul sebagai penanda ▣ di peta. Angka korpus = dokumen yang memuat minimal dua istilah kajian dan satu istilah heritage.',
-  findH:'Temuan kunci',outH:'Luaran',zoneH:'Masuk ke kerangka',relH:'Peluang untuk arsitektur religius',pubH:'Publikasi pendukung',lit:'Literatur korpus terkait',onMap:'Sorot di peta',
-  ev:(n,r,i)=>`${n} dok. korpus terkait · ${r} religius · ${i} Indonesia`,gapH:'Celah riset',gap:(r)=>r<=12?`Hanya ${r} dokumen religius di korpus yang menyentuh tema ini, sehingga kolaborasi berpeluang mengisi celah.`:`${r} dokumen religius di korpus menyentuh tema ini, tetapi sebagian besar bukan kasus Indonesia; kolaborasi dapat mengujinya pada konteks Nusantara.`,
+  findH:'Temuan kunci',outH:'Luaran',zoneH:'Masuk ke kerangka',relH:'Peluang untuk arsitektur berkarakter lokal',pubH:'Publikasi pendukung',lit:'Literatur korpus terkait',onMap:'Sorot di peta',
+  ev:(n,r,i)=>`${n} dok. korpus terkait · ${r} terbit 2022–2026 · ${i} Indonesia`,gapH:'Celah riset',gap:(i)=>i<=12?`Hanya ${i} dokumen kasus Indonesia di korpus yang menyentuh tema ini, sehingga kolaborasi berpeluang mengisi celah.`:`${i} dokumen kasus Indonesia menyentuh tema ini; kolaborasi dapat memperdalamnya pada konteks lokal yang belum tergarap.`,
   partH:'Simpul kolaborasi dari ketiga buku',studyT:'Potensi kolaborasi',evDocs:'dok. korpus terkait',termsH:'Istilah korpus yang terhubung',ovS:'Potensi kolaborasi riset',locusL:'Lokus'},
  en:{kolh:'Collaboration potential: Urban & Settlement Lab studies',kollede:'Four studies from three 2026 research books that can be combined with smart heritage urbanism research. All four sit in the “academic studies potential” box of the framework and appear as ▣ markers on the map. Corpus figures = documents containing at least two study terms and one heritage term.',
-  findH:'Key findings',outH:'Outputs',zoneH:'Feeds into the framework',relH:'Opportunities for religious architecture',pubH:'Supporting publications',lit:'Related corpus literature',onMap:'Highlight on map',
-  ev:(n,r,i)=>`${n} related corpus docs · ${r} religious · ${i} Indonesia`,gapH:'Research gap',gap:(r)=>r<=12?`Only ${r} religious documents in the corpus touch this theme, so collaboration can fill a gap.`:`${r} religious documents in the corpus touch this theme, mostly not Indonesian cases; collaboration can test it in the Nusantara context.`,
+  findH:'Key findings',outH:'Outputs',zoneH:'Feeds into the framework',relH:'Opportunities for local-character architecture',pubH:'Supporting publications',lit:'Related corpus literature',onMap:'Highlight on map',
+  ev:(n,r,i)=>`${n} related corpus docs · ${r} published 2022–2026 · ${i} Indonesia`,gapH:'Research gap',gap:(i)=>i<=12?`Only ${i} Indonesian-case documents in the corpus touch this theme, so collaboration can fill a gap.`:`${i} Indonesian-case documents touch this theme; collaboration can deepen it in local contexts not yet studied.`,
   partH:'Collaboration nodes from the three books',studyT:'Collaboration potential',evDocs:'related corpus docs',termsH:'Linked corpus terms',ovS:'Research collaboration potential',locusL:'Locus'}};
 const X=k=>SX[st.lang][k];
 const L=o=>o[st.lang];
 function studyDocs(si){const s=STUDIES[si];return docsWhere(ts=>{let c=0;for(const t of ts)if(s.set.has(t))c++;return c>=2&&ts.some(t=>HSET.has(t));});}
 
-/* ---------- Atlas Budaya Nusantara: situs religius ---------- */
+/* ---------- Atlas Budaya Nusantara: situs ibadah bersejarah ---------- */
 const AT=window.ATLAS||[];
 const ACATS=['Masjid','Gereja','Pura & Candi Hindu','Vihara & Candi Buddha','Klenteng'];
 const ACAT_EN={'Masjid':'Mosque','Gereja':'Church','Pura & Candi Hindu':'Hindu pura & candi','Vihara & Candi Buddha':'Buddhist vihara & candi','Klenteng':'Chinese temple (klenteng)'};
@@ -721,43 +721,43 @@ const LYNCH=['Landmark','Node','District','Path','Edge'];
 const KAYU=[-7.9806,112.6308];
 AT.forEach((s,i)=>{s.i=i;s.ci=ACATS.indexOf(s.c);});
 const AX={
- id:{ath:'Atlas warisan religius Nusantara',atlede:'Data Atlas Budaya Nusantara memperkaya kajian religious heritage pada kerangka: sebaran situs ibadah bersejarah, peran elemen citra kota Lynch, jumlah publikasi, dan nama peneliti atau tokoh terkait. Klik tanda situs, angka tabel, atau nama situs untuk membuka daftar artikel publikasinya.',
-  sites:'situs religius',cats:'kategori',provs:'provinsi',pubs:'publikasi bertaut',zero:'situs belum ada publikasi',
+ id:{ath:'Atlas Budaya Nusantara',atlede:'Data Atlas Budaya Nusantara memperkaya kajian cultural heritage pada kerangka: sebaran situs ibadah bersejarah, peran elemen citra kota Lynch, jumlah publikasi, dan nama peneliti atau tokoh terkait. Klik tanda situs, angka tabel, atau nama situs untuk membuka daftar artikel publikasinya.',
+  sites:'situs',cats:'kategori',provs:'provinsi',pubs:'publikasi bertaut',zero:'situs belum ada publikasi',
   mapA:'Sebaran di Nusantara bagian barat',mapB:'Jawa–Bali',mapnote:'Garis pantai disederhanakan (skematik); titik berada pada koordinat atlas dan digeser sedikit bila bertumpuk. Ukuran = jumlah publikasi; tanda berongga = belum ada publikasi.',
   fcat:'Kategori',flyn:'Elemen Lynch',all:'Semua',none:'tanpa elemen',
   dh:'Pilih situs pada peta',dtxt:'Klik tanda situs untuk melihat kategori, lokasi, elemen citra kota, jumlah publikasi, dan nama terkait.',
   lyH:'Elemen citra kota (Lynch) per kategori',lyNote:'Angka = jumlah situs. Satu situs bisa memerankan beberapa elemen.',
   catH:'Ringkasan per kategori',cth:['Kategori','Situs','Publikasi','Rata-rata','Belum ada'],
-  kyH:'Situs religius di sekitar Koridor Kayutangan (≤ 5 km)',kyNote:'Lokus keempat kajian potensi kolaborasi berada di Kayutangan. Situs-situs ini dapat menjadi laboratorium bersama untuk buffer zone termal, pencahayaan heritage, dan interaksi sosial komunitas di kawasan religius.',
+  kyH:'Situs Atlas di sekitar Koridor Kayutangan (≤ 5 km)',kyNote:'Lokus keempat kajian potensi kolaborasi berada di Kayutangan. Situs-situs ini dapat menjadi laboratorium bersama untuk buffer zone termal, pencahayaan heritage, dan interaksi sosial komunitas di kawasan bersejarah.',
   gapH:'Celah kajian: situs dengan 0–1 publikasi',gap0:'Belum ada publikasi',gap1:'Satu publikasi',
   peH:'Peneliti dan tokoh terkait',peNote:'Diurutkan menurut jumlah situs. Kolom atlas ini memuat peneliti sekaligus arsitek atau tokoh; tahun dalam kurung menandai tokoh yang telah wafat.',
   tsum:'Tabel situs atlas (alternatif teks peta)',tth:['Situs','Kategori','Kota','Provinsi','Elemen Lynch','Publikasi'],
   km:'km dari Kayutangan',pubN:n=>`${n} publikasi`,near:'Situs lain dalam radius 10 km',noNames:'Belum ada nama tercatat',
-  fwLink:n=>`Atlas Budaya Nusantara: ${n} situs religius`,goAtlas:'Lihat atlas',clr:'Tutup',
+  fwLink:n=>`Atlas Budaya Nusantara: ${n} situs`,goAtlas:'Lihat atlas',clr:'Tutup',
   lyIn:'Elemen Lynch',where:'Lokasi',names:'Peneliti/tokoh terkait',
   lkH:'Tautan ke kerangka: potensi kearifan lokal',lkNote:'Data atlas mengisi empat kotak kerangka. Klik nama kotak untuk melihat literatur korpusnya, atau klik istilah untuk menyorotnya di peta.',onScheme:'Sorot atlas pada skema kerangka',
-  pnote:'Lapisan data kearifan lokal religius pada kerangka; bersumber dari Atlas Budaya Nusantara, bukan dari korpus 619 referensi.',
-  lk1:(n,c)=>`${n} situs dalam ${c} kategori menjadi inventori potensi warisan religius Nusantara, dari masjid wali dan klenteng pesisir hingga pura, candi, dan gereja inkulturatif.`,
+  pnote:'Lapisan data kearifan lokal pada kerangka (situs ibadah bersejarah); bersumber dari Atlas Budaya Nusantara, bukan dari korpus 619 referensi.',
+  lk1:(n,c)=>`${n} situs dalam ${c} kategori menjadi inventori potensi warisan budaya Nusantara, dari masjid wali dan klenteng pesisir hingga pura, candi, dan gereja inkulturatif.`,
   lk2:'Atlas menjadi satu lapisan <b>big data kearifan budaya lokal Nusantara</b>: setiap situs membawa koordinat, kategori, peran citra kota, jumlah publikasi, dan nama terkait yang dapat digabungkan dengan data riset lain.',
   lk3:(l,d,o)=>`${l} situs berperan sebagai Landmark, ${d} sebagai District, dan ${o} sebagai Node, Path, atau Edge: bangunan ibadah membentuk citra dan identitas tempat kota.`,
   lk4:(p,g)=>`${p} nama peneliti atau tokoh menjadi simpul jejaring kolaborasi, sedangkan ${g} situs dengan 0–1 publikasi menandai celah kajian.`},
- en:{ath:'Atlas of Nusantara religious heritage',atlede:'Atlas Budaya Nusantara data enriches the framework’s religious heritage studies: the spread of historic places of worship, their role as Lynch city-image elements, recorded publications, and related researchers or figures. Click a site marker, a table figure or a site name to open its list of articles.',
-  sites:'religious sites',cats:'categories',provs:'provinces',pubs:'linked publications',zero:'sites with no publication',
+ en:{ath:'Atlas Budaya Nusantara',atlede:'Atlas Budaya Nusantara data enriches the framework’s cultural heritage studies: the spread of historic places of worship, their role as Lynch city-image elements, recorded publications, and related researchers or figures. Click a site marker, a table figure or a site name to open its list of articles.',
+  sites:'sites',cats:'categories',provs:'provinces',pubs:'linked publications',zero:'sites with no publication',
   mapA:'Spread across western Nusantara',mapB:'Java–Bali',mapnote:'Coastlines are simplified (schematic); markers sit at the atlas coordinates and are nudged apart where they overlap. Size = number of publications; hollow marker = no publication yet.',
   fcat:'Category',flyn:'Lynch element',all:'All',none:'no element',
   dh:'Choose a site on the map',dtxt:'Click a site marker to see its category, location, city-image elements, publication count and related names.',
   lyH:'City-image elements (Lynch) by category',lyNote:'Figures = number of sites. One site can play several elements.',
   catH:'Summary by category',cth:['Category','Sites','Publications','Mean','None yet'],
-  kyH:'Religious sites around the Kayutangan Corridor (≤ 5 km)',kyNote:'All four collaboration studies are located in Kayutangan. These sites can serve as a shared laboratory for the thermal buffer zone, heritage lighting and community social interaction in religious districts.',
+  kyH:'Atlas sites around the Kayutangan Corridor (≤ 5 km)',kyNote:'All four collaboration studies are located in Kayutangan. These sites can serve as a shared laboratory for the thermal buffer zone, heritage lighting and community social interaction in historic districts.',
   gapH:'Study gap: sites with 0–1 publications',gap0:'No publication yet',gap1:'One publication',
   peH:'Related researchers and figures',peNote:'Sorted by number of sites. This atlas column lists researchers together with architects or figures; years in brackets mark figures who have passed away.',
   tsum:'Atlas site table (text alternative to the maps)',tth:['Site','Category','City','Province','Lynch elements','Publications'],
   km:'km from Kayutangan',pubN:n=>`${n} publication${n===1?'':'s'}`,near:'Other sites within 10 km',noNames:'No names recorded',
-  fwLink:n=>`Atlas Budaya Nusantara: ${n} religious sites`,goAtlas:'See atlas',clr:'Close',
+  fwLink:n=>`Atlas Budaya Nusantara: ${n} sites`,goAtlas:'See atlas',clr:'Close',
   lyIn:'Lynch elements',where:'Location',names:'Related researchers/figures',
   lkH:'Links to the framework: local wisdom potential',lkNote:'The atlas data fills four framework boxes. Click a box name to see its corpus literature, or click a term to highlight it on the map.',onScheme:'Highlight the atlas on the framework scheme',
-  pnote:'A religious local-wisdom data layer for the framework; sourced from Atlas Budaya Nusantara, not from the 619-reference corpus.',
-  lk1:(n,c)=>`${n} sites in ${c} categories form an inventory of Nusantara religious heritage potential, from the saints’ mosques and coastal klenteng to pura, candi and inculturated churches.`,
+  pnote:'A local-wisdom data layer for the framework (historic places of worship); sourced from Atlas Budaya Nusantara, not from the 619-reference corpus.',
+  lk1:(n,c)=>`${n} sites in ${c} categories form an inventory of Nusantara cultural heritage potential, from the saints’ mosques and coastal klenteng to pura, candi and inculturated churches.`,
   lk2:'The atlas becomes one layer of <b>big data on Nusantara local cultural wisdom</b>: each site carries coordinates, category, city-image role, publication count and related names that can be joined with other research data.',
   lk3:(l,d,o)=>`${l} sites act as Landmarks, ${d} as Districts and ${o} as Nodes, Paths or Edges: places of worship shape the city’s image and place identity.`,
   lk4:(p,g)=>`${p} researchers or figures form nodes of a collaboration network, while ${g} sites with 0–1 publications mark study gaps.`}};
@@ -929,84 +929,84 @@ function nearSites(anchor,head,sub,sites){sites=sites.slice().sort((a,b)=>b.pub-
 
 /* ---------- teks ---------- */
 const I18N={
-id:{h1:'Peta Smart Heritage Urbanism',dsum:'Peta ini alat penjajakan literatur, bukan tinjauan sistematis. Berbasis 619 referensi (Publish or Perish, 2016–2026). Periksa setiap artikel di sumber aslinya sebelum mengutip.',dmore:'Tentang data &amp; keterbatasan →',dbody:'<p class="dver">Peta Smart Heritage Urbanism · Versi 1 · Oktober 2026</p><details open><summary>Apa peta ini</summary><p>Alat penjajakan literatur untuk melihat arah, istilah, dan celah kajian Smart Heritage Urbanism. Peta ini bukan tinjauan sistematis. Kerangka 8 kotak adalah kerangka konseptual penulis (Wikantiyoso, 2026).</p></details><details><summary>Cara disusun</summary><ul><li>Penelusuran memakai Publish or Perish dengan mesin Crossref pada 27 Oktober 2026 (terbitan 2016–2026); hasilnya mencapai batas maksimum 1.000 rekaman.</li><li>Rekaman yang tidak terkait langsung dengan Smart Heritage Urbanism, terlalu umum, atau bukan artikel (misalnya halaman “Contents”) dikeluarkan secara manual; tersisa 619 referensi ber-DOI dalam 9 kategori.</li><li>Seluruh DOI telah diverifikasi ke Crossref (4 November 2026).</li><li>Istilah diekstrak dari judul dan abstrak (bila ada) dengan ambang 4 dokumen; klaster dihitung dengan metode Louvain.</li><li>Penempatan istilah ke dalam kotak kerangka bersifat interpretatif.</li></ul></details><details><summary>Keterbatasan</summary><ul><li>Penelusuran mencapai batas 1.000 rekaman Publish or Perish, sehingga sebagian literatur yang relevan mungkin tidak terjaring.</li><li>Sekitar 58% dokumen tidak memiliki abstrak, sehingga istilahnya diambil dari judul saja.</li><li>Angka sitasi berasal dari Crossref per 27 Oktober 2026, umumnya lebih rendah daripada Scopus atau Google Scholar, dan bukan ukuran mutu.</li><li>Sebanyak 10,5% dokumen membahas Indonesia dan 4,2% berkategori religius; 42% berupa bab buku.</li><li>Atlas 61 situs masih didominasi Jawa, Bali, dan Sumatra. Jumlah publikasi per situs adalah tautan yang sudah diverifikasi, bukan total publikasi.</li><li>Celah yang ditampilkan adalah celah di dalam korpus ini, belum tentu celah di literatur secara keseluruhan.</li><li>Data bibliografis tetap milik penerbit masing-masing; peta ini tidak menyimpan teks lengkap artikel.</li></ul></details><details><summary>Cara memanfaatkan</summary><p><b>Cocok untuk:</b> menjajaki topik, memilih kata kunci penelusuran, menemukan pasangan istilah yang jarang diteliti, menyusun titik awal <i>state of the art</i>, dan mencari mitra kolaborasi.</p><p><b>Tidak untuk:</b> menggantikan tinjauan sistematis atau PRISMA, menyimpulkan “belum ada penelitian”, atau menilai mutu artikel dari angka sitasinya.</p><p>Buka dan baca setiap artikel melalui DOI-nya sebelum mengutip.</p></details><details><summary>Cara mengutip</summary><p class="dcite">Wikantiyoso, R. (2026). <i>Peta Smart Heritage Urbanism</i> (Versi 1) [Aplikasi web]. Laboratorium Kota dan Permukiman, Program Studi Arsitektur, Universitas Merdeka Malang. https://wikantiyoso.labkota.com/research-map/</p><button type="button" class="btn sm dcopy" data-ok="Tersalin ✓">Salin kutipan</button></details>',sub:'Kolaborasi data kearifan lokal untuk inovasi arsitektur religius dan identitas kota',
- lede:'Jejaring istilah dari 619 referensi terseleksi (Publish or Perish, Crossref), kini disusun mengikuti kerangka konseptual Smart Heritage Urbanism (Wikantiyoso, 2026): empat pilar, dua potensi, atmosfer perancangan, dan keluaran inovasi arsitektur religius serta identitas kota. Lensa religius menyorot seberapa kuat tiap istilah hadir dalam kajian warisan religius. Empat kajian internal dari tiga buku penelitian 2026 (pengembangan urban heritage, mitigasi UHI berbasis CFD, Smart-Tectonic Heritage Lighting, dan interaksi sosial dalam komunitas permukiman) ditambahkan sebagai potensi kolaborasi.',
- tb:'Kendali peta',layL:'Susunan',layFw:'Kerangka',layVos:'Jejaring VOS',colL:'Warna',colRel:'Lensa religius',colCl:'Klaster',colYr:'Tahun',colDen:'Densitas',
- search:'Cari',searchph:'mis. warisan religius',minw:'Tautan min.',loc:'Lokasi',IDNs:'Indonesia',LNs:'Luar negeri',KONs:'Konseptual',reset:'Atur ulang',
+id:{h1:'Peta Smart Heritage Urbanism',dsum:'Peta ini alat penjajakan literatur, bukan tinjauan sistematis. Berbasis 619 referensi (Publish or Perish, 2016–2026). Periksa setiap artikel di sumber aslinya sebelum mengutip.',dmore:'Tentang data &amp; keterbatasan →',dbody:'<p class="dver">Peta Smart Heritage Urbanism · Versi 1 · Oktober 2026</p><details open><summary>Apa peta ini</summary><p>Alat penjajakan literatur untuk melihat arah, istilah, dan celah kajian Smart Heritage Urbanism. Peta ini bukan tinjauan sistematis. Kerangka 8 kotak adalah kerangka konseptual penulis (Wikantiyoso, 2026).</p></details><details><summary>Cara disusun</summary><ul><li>Penelusuran memakai Publish or Perish dengan mesin Crossref pada 27 Oktober 2026 (terbitan 2016–2026); hasilnya mencapai batas maksimum 1.000 rekaman.</li><li>Rekaman yang tidak terkait langsung dengan Smart Heritage Urbanism, terlalu umum, atau bukan artikel (misalnya halaman “Contents”) dikeluarkan secara manual; tersisa 619 referensi ber-DOI dalam 9 kategori.</li><li>Seluruh DOI telah diverifikasi ke Crossref (4 November 2026).</li><li>Istilah diekstrak dari judul dan abstrak (bila ada) dengan ambang 4 dokumen; klaster dihitung dengan metode Louvain.</li><li>Penempatan istilah ke dalam kotak kerangka bersifat interpretatif.</li></ul></details><details><summary>Keterbatasan</summary><ul><li>Penelusuran mencapai batas 1.000 rekaman Publish or Perish, sehingga sebagian literatur yang relevan mungkin tidak terjaring.</li><li>Sekitar 58% dokumen tidak memiliki abstrak, sehingga istilahnya diambil dari judul saja.</li><li>Angka sitasi berasal dari Crossref per 27 Oktober 2026, umumnya lebih rendah daripada Scopus atau Google Scholar, dan bukan ukuran mutu.</li><li>Sebanyak 10,5% dokumen membahas Indonesia; 42% berupa bab buku.</li><li>Atlas 61 situs masih didominasi Jawa, Bali, dan Sumatra. Jumlah publikasi per situs adalah tautan yang sudah diverifikasi, bukan total publikasi.</li><li>Celah yang ditampilkan adalah celah di dalam korpus ini, belum tentu celah di literatur secara keseluruhan.</li><li>Data bibliografis tetap milik penerbit masing-masing; peta ini tidak menyimpan teks lengkap artikel.</li></ul></details><details><summary>Cara memanfaatkan</summary><p><b>Cocok untuk:</b> menjajaki topik, memilih kata kunci penelusuran, menemukan pasangan istilah yang jarang diteliti, menyusun titik awal <i>state of the art</i>, dan mencari mitra kolaborasi.</p><p><b>Tidak untuk:</b> menggantikan tinjauan sistematis atau PRISMA, menyimpulkan “belum ada penelitian”, atau menilai mutu artikel dari angka sitasinya.</p><p>Buka dan baca setiap artikel melalui DOI-nya sebelum mengutip.</p></details><details><summary>Cara mengutip</summary><p class="dcite">Wikantiyoso, R. (2026). <i>Peta Smart Heritage Urbanism</i> (Versi 1) [Aplikasi web]. Laboratorium Kota dan Permukiman, Program Studi Arsitektur, Universitas Merdeka Malang. https://wikantiyoso.labkota.com/research-map/</p><button type="button" class="btn sm dcopy" data-ok="Tersalin ✓">Salin kutipan</button></details>',sub:'Kolaborasi data kearifan lokal untuk inovasi arsitektur berkarakter lokal dan identitas kota',
+ lede:'Jejaring istilah dari 619 referensi terseleksi (Publish or Perish, Crossref), kini disusun mengikuti kerangka konseptual Smart Heritage Urbanism (Wikantiyoso, 2026): empat pilar, dua potensi, atmosfer perancangan, dan keluaran inovasi arsitektur berkarakter lokal serta identitas kota. Lensa tren menyorot porsi publikasi lima tahun terakhir (2022–2026) pada tiap istilah, sehingga topik yang sedang menguat langsung terlihat. Empat kajian internal dari tiga buku penelitian 2026 (pengembangan urban heritage, mitigasi UHI berbasis CFD, Smart-Tectonic Heritage Lighting, dan interaksi sosial dalam komunitas permukiman) ditambahkan sebagai potensi kolaborasi.',
+ tb:'Kendali peta',layL:'Susunan',layFw:'Kerangka',layVos:'Jejaring VOS',colL:'Warna',colRel:'Tren 2022–2026',colCl:'Klaster',colYr:'Tahun',colDen:'Densitas',
+ search:'Cari',searchph:'mis. adaptive reuse',minw:'Tautan min.',loc:'Lokasi',IDNs:'Indonesia',LNs:'Luar negeri',KONs:'Konseptual',reset:'Atur ulang',
  mapsec:'Peta jejaring',canvas:'Peta jejaring istilah; tabel istilah di bawah peta dan diagram kerangka adalah alternatif teksnya',zin:'Perbesar',zout:'Perkecil',zfit:'Paskan ke layar',
- tsum:'Tabel istilah (alternatif teks peta)',th_lab:'Istilah',th_z:'Kotak kerangka',th_c:'Klaster',th_o:'Kemunculan',th_r:'Dok. religius',th_s:'Kekuatan tautan',th_yr:'Rata-rata tahun',
- fwh:'Kerangka Smart Heritage Urbanism',fwlede:'Diagram kerangka teori (Wikantiyoso, 2026) diisi dengan istilah korpus. Angka di tiap kotak adalah jumlah dokumen tersaring yang memuat minimal satu istilah kotak itu, dan berapa di antaranya dokumen religius. Klik istilah untuk menyorotnya di peta.',
+ tsum:'Tabel istilah (alternatif teks peta)',th_lab:'Istilah',th_z:'Kotak kerangka',th_c:'Klaster',th_o:'Kemunculan',th_r:'Dok. 2022–2026',th_s:'Kekuatan tautan',th_yr:'Rata-rata tahun',
+ fwh:'Kerangka Smart Heritage Urbanism',fwlede:'Diagram kerangka teori (Wikantiyoso, 2026) diisi dengan istilah korpus. Angka di tiap kotak adalah jumlah dokumen tersaring yang memuat minimal satu istilah kotak itu, Klik istilah untuk menyorotnya di peta.',
  fwback:'Umpan balik: inovasi memperkaya kembali pilar',
- pdh:'Paradigma: Heritage × Faktor Urban × Teknologi Digital',pdlede:'Diagram Venn Smart Cultural Heritage (Siountri & Dimitrios, 2018) dihitung dari korpus. Setiap dokumen ditempatkan menurut himpunan istilah yang dimuatnya. Angka oranye = dokumen religius.',
+ pdh:'Paradigma: Heritage × Faktor Urban × Teknologi Digital',pdlede:'Diagram Venn Smart Cultural Heritage (Siountri & Dimitrios, 2018) dihitung dari korpus. Setiap dokumen ditempatkan menurut himpunan istilah yang dimuatnya. Angka oranye = dokumen terbit 2022–2026.',
  vennnote:'Klik baris atau angka pada diagram untuk menampilkan artikelnya di panel.',
  H:'Heritage',U:'Faktor urban',G:'Teknologi digital',
  reg:{1:'Heritage saja',2:'Faktor urban saja',4:'Teknologi digital saja',3:'Heritage × urban',5:'Heritage × digital',6:'Urban × digital',7:'Smart cultural heritage (ketiganya)',0:'Tidak terpetakan'},
- rth:['Irisan','Dok.','Religius'],
+ rth:['Irisan','Dok.','2022–2026'],
  mdh:'Pendekatan metodologis',mdlede:'Empat pendekatan dari presentasi, dengan jejaknya di korpus. Penanda istilah adalah pendekatan kasar (proksi), bukan klasifikasi metode yang pasti.',
  meth:{bib:['Analisis bibliometrik','Memetakan tren penelitian dan pergeseran dari aplikasi digital murni ke integrasi multidisiplin.','istilah: kajian pustaka & bibliometrik'],
   sts:['Kerangka sosio-teknis','Socio-technical systems dan regenerative design: efektivitas teknis bangunan bertemu respons sosial yang berpusat pada manusia.','istilah teknologi digital + partisipasi/komunitas/tata kelola/warga/pemangku kepentingan/inklusi'],
-  spa:['Metode komputatif spasial','Space syntax (visibility graph, isovist) dengan survei kognitif untuk indeks prioritas pengalaman di kota religius.','istilah: morfologi & space syntax, SIG, simulasi'],
-  eth:['Etnografi & studi kasus','Etnografi visual-spasial untuk menafsirkan keaslian warisan Islam melalui praktik ritual dan memori spasial.','istilah: metode kualitatif & wawancara']},
- docs:'dokumen',relD:'religius',idnD:'Indonesia',seeArts:'Lihat artikel',filterMap:'Saring peta',
- kth:'Sembilan kategori korpus',ktlede:'Profil tiap kategori seleksi. Batang oranye = kemiripan profil istilah kategori itu dengan kategori Warisan Religius (kosinus), untuk melihat kategori mana yang paling dekat dengan fokus religius.',
- simL:'Kemiripan dengan Warisan Religius',distL:'Istilah khas',
+  spa:['Metode komputatif spasial','Space syntax (visibility graph, isovist) dengan survei kognitif untuk indeks prioritas pengalaman di kota bersejarah.','istilah: morfologi & space syntax, SIG, simulasi'],
+  eth:['Etnografi & studi kasus','Etnografi visual-spasial untuk menafsirkan keaslian warisan budaya melalui praktik ritual dan memori spasial.','istilah: metode kualitatif & wawancara']},
+ docs:'dokumen',relD:'terbit 2022–2026',idnD:'Indonesia',seeArts:'Lihat artikel',filterMap:'Saring peta',
+ kth:'Sembilan kategori korpus',ktlede:'Profil tiap kategori seleksi, diurutkan menurut porsi publikasi terkini. Batang oranye = porsi dokumen kategori itu yang terbit 2022–2026, untuk melihat kategori mana yang sedang paling aktif diteliti.',
+ simL:'Porsi terbit 2022–2026',distL:'Istilah khas',
  clh:'Klaster tematik (Louvain)',mh:'Cara peta ini dibuat',
- mlist:'<li>Korpus: 619 referensi ber-DOI dalam 9 kategori, diseleksi dari 1.000 hasil penelusuran Publish or Perish (mesin Crossref, 27 Oktober 2026).</li><li>Istilah diambil dari judul dan abstrak dengan tesaurus (varian dan sinonim digabung), dihitung biner seperti VOSviewer; ambang 4 dokumen menghasilkan 92 istilah.</li><li>Susunan <b>Jejaring VOS</b>: posisi dari kemiripan profil kookurensi (association strength), klaster Louvain.</li><li>Susunan <b>Kerangka</b>: tiap istilah ditempatkan ke satu kotak kerangka konseptual (Wikantiyoso, 2026). Penempatan ini adalah pemetaan konseptual oleh peneliti, bukan hasil algoritme, dan bisa disesuaikan.</li><li><b>Dokumen religius</b> = dokumen pada kategori Warisan Religius & Arsitektur Sakral atau yang memuat istilah “warisan religius”. Lensa religius mewarnai istilah menurut jumlah dokumen religius yang memuatnya.</li><li><b>Potensi kolaborasi</b> (▣) bukan bagian dari korpus 619 referensi: isinya diambil dari buku monograf UHI–CFD, monograf STHL, dan buku Interaksi Sosial Komunitas Permukiman (2026). Posisinya di susunan VOS adalah titik berat istilah korpus yang terhubung; literatur terkait = dokumen dengan minimal dua istilah kajian dan satu istilah heritage.</li><li><b>Atlas Budaya Nusantara</b> (◆) memuat 61 situs religius dengan koordinat, kategori, elemen citra kota Lynch, jumlah publikasi, dan nama terkait. Setiap situs ditautkan ke artikel publikasinya (penelusuran web November 2026, judul memuat nama situs); jumlah publikasi = jumlah artikel bertaut, dan situs tanpa tautan terverifikasi menampilkan jumlah catatan Atlas beserta tautan telusur. Data ini bukan bagian korpus 619 referensi dan ditempatkan pada kotak potensi heritage religius serta lapisan big data kearifan lokal kerangka. Garis pantai pada peta atlas bersifat skematik.</li><li>Diagram Venn dan kartu metode memakai himpunan istilah sebagai proksi; satu dokumen bisa masuk beberapa kartu metode.</li><li>Saringan kategori dan lokasi menghitung ulang semua angka; posisi tetap agar mudah dibandingkan.</li>',
+ mlist:'<li>Korpus: 619 referensi ber-DOI dalam 9 kategori, diseleksi dari 1.000 hasil penelusuran Publish or Perish (mesin Crossref, 27 Oktober 2026).</li><li>Istilah diambil dari judul dan abstrak dengan tesaurus (varian dan sinonim digabung), dihitung biner seperti VOSviewer; ambang 4 dokumen menghasilkan 92 istilah.</li><li>Susunan <b>Jejaring VOS</b>: posisi dari kemiripan profil kookurensi (association strength), klaster Louvain.</li><li>Susunan <b>Kerangka</b>: tiap istilah ditempatkan ke satu kotak kerangka konseptual (Wikantiyoso, 2026). Penempatan ini adalah pemetaan konseptual oleh peneliti, bukan hasil algoritme, dan bisa disesuaikan.</li><li><b>Dokumen terkini</b> = dokumen yang terbit 2022–2026 (lima tahun terakhir korpus 2016–2026). <b>Lensa tren</b> mewarnai istilah menurut porsi dokumen terkini di antara semua dokumen yang memuatnya; warna makin gelap berarti topik makin menguat. Kategori Warisan Religius & Arsitektur Sakral tetap salah satu dari 9 kategori korpus dan diperlakukan setara dengan kategori lain.</li><li><b>Potensi kolaborasi</b> (▣) bukan bagian dari korpus 619 referensi: isinya diambil dari buku monograf UHI–CFD, monograf STHL, dan buku Interaksi Sosial Komunitas Permukiman (2026). Posisinya di susunan VOS adalah titik berat istilah korpus yang terhubung; literatur terkait = dokumen dengan minimal dua istilah kajian dan satu istilah heritage.</li><li><b>Atlas Budaya Nusantara</b> (◆) memuat 61 situs ibadah bersejarah dengan koordinat, kategori, elemen citra kota Lynch, jumlah publikasi, dan nama terkait. Setiap situs ditautkan ke artikel publikasinya (penelusuran web November 2026, judul memuat nama situs); jumlah publikasi = jumlah artikel bertaut, dan situs tanpa tautan terverifikasi menampilkan jumlah catatan Atlas beserta tautan telusur. Data ini bukan bagian korpus 619 referensi dan ditempatkan pada kotak potensi cultural heritage Indonesia serta lapisan big data kearifan lokal kerangka. Garis pantai pada peta atlas bersifat skematik.</li><li>Diagram Venn dan kartu metode memakai himpunan istilah sebagai proksi; satu dokumen bisa masuk beberapa kartu metode.</li><li>Saringan kategori dan lokasi menghitung ulang semua angka; posisi tetap agar mudah dibandingkan.</li><li>Versi November 2026: “lensa religius” pada versi awal peta (dipaparkan di SIRDA 2026; Wikantiyoso, 2026) diganti lensa tren publikasi, dan label religius pada kotak kerangka dihapus. Korpus, istilah, dan penempatan kerangka tidak berubah.</li>',
  mnote:'77 dari 619 dokumen tidak memuat satu pun dari 92 istilah sehingga tidak tampil di peta, tetapi tetap dihitung pada kartu kategori.',
- eyebrow:(d,t,e,r)=>`${d} dokumen · ${t} istilah · ${e} tautan · ${r} dokumen religius`,catAll:n=>`Kategori: semua (${n})`,catSome:(a,n)=>`Kategori: ${a} dari ${n}`,
+ eyebrow:(d,t,e,r)=>`${d} dokumen · ${t} istilah · ${e} tautan · ${r} terbit 2022–2026`,catAll:n=>`Kategori: semua (${n})`,catSome:(a,n)=>`Kategori: ${a} dari ${n}`,
  ovlLeg:'Warna = rata-rata tahun terbit dokumen yang memuat istilah.',low:'rendah',high:'tinggi',denLeg:'Kepadatan kemunculan istilah di sekitar titik pada peta (hanya susunan VOS).',sizeLeg:'Ukuran simpul = jumlah dokumen',
- relLeg:'Warna = jumlah dokumen religius yang memuat istilah; abu-abu = tidak ada.',fwLeg:'Pada susunan kerangka, garis tautan muncul saat istilah disorot atau dipilih.',
+ relLeg:'Warna = porsi dokumen terbit 2022–2026 di antara dokumen yang memuat istilah (makin gelap = makin menguat).',fwLeg:'Pada susunan kerangka, garis tautan muncul saat istilah disorot atau dipilih.',
  noart:'Tidak ada artikel pada saringan saat ini.',noau:'Tanpa penulis',cites:'sitasi Crossref',more:n=>`Tampilkan ${n} lagi`,allN:n=>`Tampilkan semua (${n})`,less:'Ringkas',showing:(a,b)=>`Menampilkan ${a} dari ${b} artikel`,
- ovh:'Fokus arsitektur religius',ovtxt:'Dokumen religius = kategori Warisan Religius atau dokumen yang memuat istilah warisan religius. Klik simpul, istilah, atau kotak untuk menelusuri.',
- relDocs:'dokumen religius',relIdn:'di antaranya kasus Indonesia',shareAll:'porsi korpus tersaring',
- zh:'Kekuatan pilar kerangka',zhn:'Persentase dokumen yang memuat istilah kotak (istilah “warisan religius” sendiri tidak dihitung).',zkeyA:'dokumen religius',zkeyB:'semua dokumen',
- distH:'Istilah paling khas di dokumen religius',distT:(r,l)=>`${r} dok. religius · ${l}× lebih sering`,allRel:'Tampilkan semua artikel religius',
+ ovh:'Tren riset terkini',ovtxt:'Dokumen terkini = terbit 2022–2026 (lima tahun terakhir korpus). Klik simpul, istilah, atau kotak untuk menelusuri.',
+ relDocs:'dokumen 2022–2026',relIdn:'di antaranya kasus Indonesia',shareAll:'porsi korpus tersaring',
+ zh:'Kekuatan pilar kerangka',zhn:'Persentase dokumen yang memuat istilah kotak: dokumen 2022–2026 dibanding semua dokumen. Batang oranye lebih panjang = pilar sedang menguat.',zkeyA:'dokumen 2022–2026',zkeyB:'semua dokumen',
+ distH:'Istilah yang paling menguat (2022–2026)',distT:(r,l)=>`${r} dok. 2022–2026 · ${l}× lebih sering`,allRel:'Tampilkan semua artikel 2022–2026',
  pair:(a,b)=>`Artikel yang memuat <b>${a}</b> dan <b>${b}</b>`,clear:'Hapus',back:'← Kembali',
- occ:'kemunculan (dokumen)',str:'total kekuatan tautan',relc:'dokumen religius',avgy:'rata-rata tahun terbit',rel:'Istilah paling terkait',relT:'Tampilkan artikel yang memuat keduanya',nolink:'Tidak ada tautan.',
- catDist:'Sebaran per kategori',arts:n=>`Artikel (${n})`,allA:'Semua',relA:'Religius',
- clcount:(t,o)=>`${t} istilah · ${o} kemunculan`,tip:(o,r,s)=>`${o} dokumen · ${r} religius · kekuatan tautan ${s}`,
+ occ:'kemunculan (dokumen)',str:'total kekuatan tautan',relc:'dokumen 2022–2026',avgy:'rata-rata tahun terbit',rel:'Istilah paling terkait',relT:'Tampilkan artikel yang memuat keduanya',nolink:'Tidak ada tautan.',
+ catDist:'Sebaran per kategori',arts:n=>`Artikel (${n})`,allA:'Semua',relA:'2022–2026',
+ clcount:(t,o)=>`${t} istilah · ${o} kemunculan`,tip:(o,r,s)=>`${o} dokumen · ${r} terbit 2022–2026 · kekuatan tautan ${s}`,
  locn:{IDN:'Kasus Indonesia',LN:'Kasus luar negeri',KON:'Konseptual/umum'},
- zoneT:'Kotak kerangka',boxCnt:(d,r)=>`${d} dok · ${r} religius`,
+ zoneT:'Kotak kerangka',boxCnt:(d)=>`${d} dok`,
  short:['Warisan religius','Smart heritage','Heritage urbanism','Iklim & ketangguhan','Warisan tak benda','Identitas kota','Smart urbanism','Smart design','Urbanisme berkelanjutan'],
  cats:CATS,cl:CL},
-en:{h1:'Smart Heritage Urbanism Map',dsum:'This map is a literature-scoping tool, not a systematic review. Based on 619 references (Publish or Perish, 2016–2026). Check each article at its source before citing.',dmore:'About the data &amp; limitations →',dbody:'<p class="dver">Smart Heritage Urbanism Map · Version 1 · October 2026</p><details open><summary>What this map is</summary><p>A literature-scoping tool for seeing the directions, terms and study gaps in Smart Heritage Urbanism. It is not a systematic review. The 8-box framework is the author’s conceptual framework (Wikantiyoso, 2026).</p></details><details><summary>How it was built</summary><ul><li>The search used Publish or Perish with the Crossref engine on 27 October 2026 (published 2016–2026); it reached the maximum of 1,000 records.</li><li>Records not directly related to Smart Heritage Urbanism, too general, or not articles (for example “Contents” pages) were removed manually, leaving 619 references with DOIs in 9 categories.</li><li>All DOIs were verified against Crossref (4 November 2026).</li><li>Terms were extracted from titles and abstracts (where available) with a 4-document threshold; clusters were computed with the Louvain method.</li><li>Placing terms into the framework boxes is interpretive.</li></ul></details><details><summary>Limitations</summary><ul><li>The search reached the 1,000-record limit of Publish or Perish, so some relevant literature may not have been captured.</li><li>About 58% of documents have no abstract, so their terms come from the title only.</li><li>Citation counts come from Crossref as of 27 October 2026; they are usually lower than Scopus or Google Scholar and are not a measure of quality.</li><li>10.5% of documents concern Indonesia and 4.2% are in the religious category; 42% are book chapters.</li><li>The 61-site atlas is still dominated by Java, Bali and Sumatra. The publication count per site is the number of verified links, not the total number of publications.</li><li>The gaps shown are gaps within this corpus, not necessarily gaps in the literature as a whole.</li><li>Bibliographic data remain the property of their publishers; this map does not store full texts.</li></ul></details><details><summary>How to use it</summary><p><b>Good for:</b> scoping a topic, choosing search keywords, finding rarely studied term pairs, drafting a starting point for a <i>state of the art</i>, and finding collaboration partners.</p><p><b>Not for:</b> replacing a systematic review or PRISMA, concluding that “no research exists”, or judging an article’s quality by its citation count.</p><p>Open and read every article through its DOI before citing it.</p></details><details><summary>How to cite</summary><p class="dcite">Wikantiyoso, R. (2026). <i>Smart Heritage Urbanism Map</i> (Version 1) [Web application]. Urban and Settlement Laboratory, Architecture Study Program, Universitas Merdeka Malang. https://wikantiyoso.labkota.com/research-map/</p><button type="button" class="btn sm dcopy" data-ok="Copied ✓">Copy citation</button></details>',sub:'Collaborating on local-wisdom data for innovation in religious architecture and city identity',
- lede:'Term network from 619 selected references (Publish or Perish, Crossref), now arranged by the Smart Heritage Urbanism conceptual framework (Wikantiyoso, 2026): four pillars, two potentials, the design atmosphere, and the output of innovation in religious architecture and city identity. The religious lens shows how strongly each term appears in religious-heritage studies. Four in-house studies from three 2026 research books (urban heritage development, CFD-based UHI mitigation, Smart-Tectonic Heritage Lighting, and social interaction in settlement communities) are added as collaboration potential.',
- tb:'Map controls',layL:'Layout',layFw:'Framework',layVos:'VOS network',colL:'Colour',colRel:'Religious lens',colCl:'Cluster',colYr:'Year',colDen:'Density',
- search:'Search',searchph:'e.g. religious heritage',minw:'Min. links',loc:'Location',IDNs:'Indonesia',LNs:'Other countries',KONs:'Conceptual',reset:'Reset',
+en:{h1:'Smart Heritage Urbanism Map',dsum:'This map is a literature-scoping tool, not a systematic review. Based on 619 references (Publish or Perish, 2016–2026). Check each article at its source before citing.',dmore:'About the data &amp; limitations →',dbody:'<p class="dver">Smart Heritage Urbanism Map · Version 1 · October 2026</p><details open><summary>What this map is</summary><p>A literature-scoping tool for seeing the directions, terms and study gaps in Smart Heritage Urbanism. It is not a systematic review. The 8-box framework is the author’s conceptual framework (Wikantiyoso, 2026).</p></details><details><summary>How it was built</summary><ul><li>The search used Publish or Perish with the Crossref engine on 27 October 2026 (published 2016–2026); it reached the maximum of 1,000 records.</li><li>Records not directly related to Smart Heritage Urbanism, too general, or not articles (for example “Contents” pages) were removed manually, leaving 619 references with DOIs in 9 categories.</li><li>All DOIs were verified against Crossref (4 November 2026).</li><li>Terms were extracted from titles and abstracts (where available) with a 4-document threshold; clusters were computed with the Louvain method.</li><li>Placing terms into the framework boxes is interpretive.</li></ul></details><details><summary>Limitations</summary><ul><li>The search reached the 1,000-record limit of Publish or Perish, so some relevant literature may not have been captured.</li><li>About 58% of documents have no abstract, so their terms come from the title only.</li><li>Citation counts come from Crossref as of 27 October 2026; they are usually lower than Scopus or Google Scholar and are not a measure of quality.</li><li>10.5% of documents concern Indonesia; 42% are book chapters.</li><li>The 61-site atlas is still dominated by Java, Bali and Sumatra. The publication count per site is the number of verified links, not the total number of publications.</li><li>The gaps shown are gaps within this corpus, not necessarily gaps in the literature as a whole.</li><li>Bibliographic data remain the property of their publishers; this map does not store full texts.</li></ul></details><details><summary>How to use it</summary><p><b>Good for:</b> scoping a topic, choosing search keywords, finding rarely studied term pairs, drafting a starting point for a <i>state of the art</i>, and finding collaboration partners.</p><p><b>Not for:</b> replacing a systematic review or PRISMA, concluding that “no research exists”, or judging an article’s quality by its citation count.</p><p>Open and read every article through its DOI before citing it.</p></details><details><summary>How to cite</summary><p class="dcite">Wikantiyoso, R. (2026). <i>Smart Heritage Urbanism Map</i> (Version 1) [Web application]. Urban and Settlement Laboratory, Architecture Study Program, Universitas Merdeka Malang. https://wikantiyoso.labkota.com/research-map/</p><button type="button" class="btn sm dcopy" data-ok="Copied ✓">Copy citation</button></details>',sub:'Collaborating on local-wisdom data for innovation in local-character architecture and city identity',
+ lede:'Term network from 619 selected references (Publish or Perish, Crossref), now arranged by the Smart Heritage Urbanism conceptual framework (Wikantiyoso, 2026): four pillars, two potentials, the design atmosphere, and the output of innovation in local-character architecture and city identity. The trend lens shows the share of each term’s publications from the last five years (2022–2026), so rising topics stand out. Four in-house studies from three 2026 research books (urban heritage development, CFD-based UHI mitigation, Smart-Tectonic Heritage Lighting, and social interaction in settlement communities) are added as collaboration potential.',
+ tb:'Map controls',layL:'Layout',layFw:'Framework',layVos:'VOS network',colL:'Colour',colRel:'Trend 2022–2026',colCl:'Cluster',colYr:'Year',colDen:'Density',
+ search:'Search',searchph:'e.g. adaptive reuse',minw:'Min. links',loc:'Location',IDNs:'Indonesia',LNs:'Other countries',KONs:'Conceptual',reset:'Reset',
  mapsec:'Network map',canvas:'Term network map; the term table below the map and the framework diagram are its text alternatives',zin:'Zoom in',zout:'Zoom out',zfit:'Fit to screen',
- tsum:'Term table (text alternative to the map)',th_lab:'Term',th_z:'Framework box',th_c:'Cluster',th_o:'Occurrences',th_r:'Religious docs',th_s:'Link strength',th_yr:'Average year',
- fwh:'Smart Heritage Urbanism Framework',fwlede:'The theoretical framework diagram (Wikantiyoso, 2026) filled with corpus terms. The figures in each box are the filtered documents containing at least one of its terms, and how many of those are religious documents. Click a term to highlight it on the map.',
+ tsum:'Term table (text alternative to the map)',th_lab:'Term',th_z:'Framework box',th_c:'Cluster',th_o:'Occurrences',th_r:'Docs 2022–2026',th_s:'Link strength',th_yr:'Average year',
+ fwh:'Smart Heritage Urbanism Framework',fwlede:'The theoretical framework diagram (Wikantiyoso, 2026) filled with corpus terms. The figures in each box are the filtered documents containing at least one of its terms. Click a term to highlight it on the map.',
  fwback:'Feedback: innovation feeds back into the pillars',
- pdh:'Paradigm: Heritage × Urban Factors × Digital Technologies',pdlede:'The Smart Cultural Heritage Venn diagram (Siountri & Dimitrios, 2018) counted from the corpus. Each document is placed by the term sets it contains. Orange figures = religious documents.',
+ pdh:'Paradigm: Heritage × Urban Factors × Digital Technologies',pdlede:'The Smart Cultural Heritage Venn diagram (Siountri & Dimitrios, 2018) counted from the corpus. Each document is placed by the term sets it contains. Orange figures = documents published 2022–2026.',
  vennnote:'Click a row or a figure on the diagram to list its articles in the panel.',
  H:'Heritage',U:'Urban factors',G:'Digital technologies',
  reg:{1:'Heritage only',2:'Urban factors only',4:'Digital technologies only',3:'Heritage × urban',5:'Heritage × digital',6:'Urban × digital',7:'Smart cultural heritage (all three)',0:'Not mapped'},
- rth:['Region','Docs','Religious'],
+ rth:['Region','Docs','2022–2026'],
  mdh:'Methodological approaches',mdlede:'The four approaches from the presentation and their traces in the corpus. The term markers are rough proxies, not a definitive classification of methods.',
  meth:{bib:['Bibliometric analysis','Maps research trends and the shift from purely digital applications to multidisciplinary integration.','term: literature review & bibliometrics'],
   sts:['Socio-technical framework','Socio-technical systems and regenerative design: technical building performance meets human-centred social response.','digital technology terms + participation/community/governance/citizens/stakeholders/inclusion'],
-  spa:['Spatial computational methods','Space syntax (visibility graph, isovist) with cognitive surveys to build experience-priority indices in religious cities.','terms: morphology & space syntax, GIS, simulation'],
-  eth:['Ethnography & case studies','Visual-spatial ethnography to interpret the authenticity of Islamic heritage through ritual practice and spatial memory.','term: qualitative & interviews']},
- docs:'documents',relD:'religious',idnD:'Indonesia',seeArts:'See articles',filterMap:'Filter map',
- kth:'Nine corpus categories',ktlede:'A profile of each selected category. The orange bar is the similarity of the category’s term profile to the Religious Heritage category (cosine), showing which categories sit closest to the religious focus.',
- simL:'Similarity to Religious Heritage',distL:'Distinctive terms',
+  spa:['Spatial computational methods','Space syntax (visibility graph, isovist) with cognitive surveys to build experience-priority indices in historic cities.','terms: morphology & space syntax, GIS, simulation'],
+  eth:['Ethnography & case studies','Visual-spatial ethnography to interpret the authenticity of cultural heritage through ritual practice and spatial memory.','term: qualitative & interviews']},
+ docs:'documents',relD:'published 2022–2026',idnD:'Indonesia',seeArts:'See articles',filterMap:'Filter map',
+ kth:'Nine corpus categories',ktlede:'A profile of each selected category, sorted by its share of recent publications. The orange bar is the share of the category’s documents published 2022–2026, showing which categories are most actively studied now.',
+ simL:'Share published 2022–2026',distL:'Distinctive terms',
  clh:'Thematic clusters (Louvain)',mh:'How this map was made',
- mlist:'<li>Corpus: 619 references with DOIs in 9 categories, selected from 1,000 Publish or Perish search results (Crossref engine, 27 October 2026).</li><li>Terms come from titles and abstracts with a thesaurus (variants and synonyms merged), counted in binary as in VOSviewer; a 4-document threshold gives 92 terms.</li><li><b>VOS network</b> layout: positions from co-occurrence profile similarity (association strength), Louvain clusters.</li><li><b>Framework</b> layout: each term is placed in one box of the conceptual framework (Wikantiyoso, 2026). This placement is a conceptual mapping by the researcher, not an algorithm output, and can be adjusted.</li><li><b>Religious documents</b> = documents in the Religious Heritage & Sacred Architecture category or containing the term “religious heritage”. The religious lens colours terms by the number of religious documents that contain them.</li><li><b>Collaboration potential</b> (▣) is not part of the 619-reference corpus: its content comes from the UHI–CFD monograph, the STHL monograph and the book Interaksi Sosial Komunitas Permukiman (2026). Its position in the VOS layout is the weighted centre of its linked corpus terms; related literature = documents with at least two study terms and one heritage term.</li><li><b>Atlas Budaya Nusantara</b> (◆) holds 61 religious sites with coordinates, category, Lynch city-image elements, publication counts and related names. Each site links to its publications (web search, November 2026, titles naming the site); the publication count = the number of linked articles, and sites without a verified link show the Atlas record count with search links. These data are not part of the 619-reference corpus and are placed in the religious heritage potential box and the local-wisdom big-data layer of the framework. Coastlines on the atlas maps are schematic.</li><li>The Venn diagram and method cards use term sets as proxies; one document can appear in several method cards.</li><li>Category and location filters recompute every figure; positions stay fixed so maps are easy to compare.</li>',
+ mlist:'<li>Corpus: 619 references with DOIs in 9 categories, selected from 1,000 Publish or Perish search results (Crossref engine, 27 October 2026).</li><li>Terms come from titles and abstracts with a thesaurus (variants and synonyms merged), counted in binary as in VOSviewer; a 4-document threshold gives 92 terms.</li><li><b>VOS network</b> layout: positions from co-occurrence profile similarity (association strength), Louvain clusters.</li><li><b>Framework</b> layout: each term is placed in one box of the conceptual framework (Wikantiyoso, 2026). This placement is a conceptual mapping by the researcher, not an algorithm output, and can be adjusted.</li><li><b>Recent documents</b> = documents published 2022–2026 (the last five years of the 2016–2026 corpus). The <b>trend lens</b> colours each term by the share of recent documents among all documents containing it; darker means a rising topic. The Religious Heritage & Sacred Architecture category remains one of the 9 corpus categories and is treated like the others.</li><li><b>Collaboration potential</b> (▣) is not part of the 619-reference corpus: its content comes from the UHI–CFD monograph, the STHL monograph and the book Interaksi Sosial Komunitas Permukiman (2026). Its position in the VOS layout is the weighted centre of its linked corpus terms; related literature = documents with at least two study terms and one heritage term.</li><li><b>Atlas Budaya Nusantara</b> (◆) holds 61 historic places of worship with coordinates, category, Lynch city-image elements, publication counts and related names. Each site links to its publications (web search, November 2026, titles naming the site); the publication count = the number of linked articles, and sites without a verified link show the Atlas record count with search links. These data are not part of the 619-reference corpus and are placed in the Indonesian cultural heritage potential box and the local-wisdom big-data layer of the framework. Coastlines on the atlas maps are schematic.</li><li>The Venn diagram and method cards use term sets as proxies; one document can appear in several method cards.</li><li>Category and location filters recompute every figure; positions stay fixed so maps are easy to compare.</li><li>November 2026 version: the “religious lens” of the first version (presented at SIRDA 2026; Wikantiyoso, 2026) is replaced by a publication-trend lens, and the religious labels on the framework boxes are removed. The corpus, terms and framework placement are unchanged.</li>',
  mnote:'77 of the 619 documents contain none of the 92 terms, so they do not appear on the map, but they are still counted on the category cards.',
- eyebrow:(d,t,e,r)=>`${d} documents · ${t} terms · ${e} links · ${r} religious documents`,catAll:n=>`Categories: all (${n})`,catSome:(a,n)=>`Categories: ${a} of ${n}`,
+ eyebrow:(d,t,e,r)=>`${d} documents · ${t} terms · ${e} links · ${r} published 2022–2026`,catAll:n=>`Categories: all (${n})`,catSome:(a,n)=>`Categories: ${a} of ${n}`,
  ovlLeg:'Colour = average publication year of documents containing the term.',low:'low',high:'high',denLeg:'Density of term occurrences around each point (VOS layout only).',sizeLeg:'Node size = number of documents',
- relLeg:'Colour = number of religious documents containing the term; grey = none.',fwLeg:'In the framework layout, link lines appear when a term is hovered or selected.',
+ relLeg:'Colour = share of documents published 2022–2026 among those containing the term (darker = rising).',fwLeg:'In the framework layout, link lines appear when a term is hovered or selected.',
  noart:'No articles under the current filters.',noau:'No author',cites:'Crossref citations',more:n=>`Show ${n} more`,allN:n=>`Show all (${n})`,less:'Collapse',showing:(a,b)=>`Showing ${a} of ${b} articles`,
- ovh:'Religious architecture focus',ovtxt:'Religious documents = the Religious Heritage category or documents containing the religious heritage term. Click a node, term, or box to explore.',
- relDocs:'religious documents',relIdn:'of which Indonesian cases',shareAll:'share of filtered corpus',
- zh:'Strength of the framework pillars',zhn:'Share of documents containing the box’s terms (the “religious heritage” term itself is not counted).',zkeyA:'religious documents',zkeyB:'all documents',
- distH:'Most distinctive terms in religious documents',distT:(r,l)=>`${r} religious docs · ${l}× more frequent`,allRel:'Show all religious articles',
+ ovh:'Current research trend',ovtxt:'Recent documents = published 2022–2026 (the last five years of the corpus). Click a node, term, or box to explore.',
+ relDocs:'documents 2022–2026',relIdn:'of which Indonesian cases',shareAll:'share of filtered corpus',
+ zh:'Strength of the framework pillars',zhn:'Share of documents containing the box’s terms: 2022–2026 documents against all documents. A longer orange bar = a rising pillar.',zkeyA:'documents 2022–2026',zkeyB:'all documents',
+ distH:'Fastest-rising terms (2022–2026)',distT:(r,l)=>`${r} docs 2022–2026 · ${l}× more frequent`,allRel:'Show all 2022–2026 articles',
  pair:(a,b)=>`Articles containing <b>${a}</b> and <b>${b}</b>`,clear:'Clear',back:'← Back',
- occ:'occurrences (documents)',str:'total link strength',relc:'religious documents',avgy:'average publication year',rel:'Most related terms',relT:'Show articles containing both',nolink:'No links.',
- catDist:'Distribution by category',arts:n=>`Articles (${n})`,allA:'All',relA:'Religious',
- clcount:(t,o)=>`${t} terms · ${o} occurrences`,tip:(o,r,s)=>`${o} documents · ${r} religious · link strength ${s}`,
+ occ:'occurrences (documents)',str:'total link strength',relc:'documents 2022–2026',avgy:'average publication year',rel:'Most related terms',relT:'Show articles containing both',nolink:'No links.',
+ catDist:'Distribution by category',arts:n=>`Articles (${n})`,allA:'All',relA:'2022–2026',
+ clcount:(t,o)=>`${t} terms · ${o} occurrences`,tip:(o,r,s)=>`${o} documents · ${r} published 2022–2026 · link strength ${s}`,
  locn:{IDN:'Indonesian case',LN:'Other country case',KON:'Conceptual/general'},
- zoneT:'Framework box',boxCnt:(d,r)=>`${d} docs · ${r} religious`,
+ zoneT:'Framework box',boxCnt:(d)=>`${d} docs`,
  short:['Religious heritage','Smart heritage','Heritage urbanism','Climate & resilience','Intangible heritage','City identity','Smart urbanism','Smart design','Sustainable urbanism'],
  cats:['Religious Heritage & Sacred Architecture','Smart Heritage & Digital Technologies for Cultural Heritage','Heritage Urbanism: Conservation, Revitalisation & Adaptive Reuse','Cultural Heritage, Climate & Resilience','Intangible Heritage, Local Wisdom & Vernacular','City Identity: Image, Memory & Place Meaning','Smart Urbanism: Theory & Critical Studies','Smart Design & Intelligent Architecture','Sustainable, Ecological & Climate Urbanism'],
  cl:['Cultural Heritage, Identity & Local Wisdom','Smart City, Governance & Participation','Heritage Urbanism, Revitalisation & Environment','Smart Heritage & Digital Technology']}};
@@ -1034,11 +1034,11 @@ function rgba(h,a){const[r,g,b]=hex2rgb(h);return`rgba(${r},${g},${b},${a})`;}
 function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
 
 /* ---------- hitung ulang ---------- */
-let occ=[],str=[],yr=[],edges=[],adj=[],docSel=[],locSel=[],relDoc=[],relCnt=[],nR=0,maxRel=1,catCnt=[];
+let occ=[],str=[],yr=[],edges=[],adj=[],docSel=[],locSel=[],relDoc=[],relCnt=[],nR=0,maxRel=1,shLo=0,shHi=1,catCnt=[];
 function recompute(){
   locSel=DOCS.map(d=>st.locs.has(d.l));
   docSel=DOCS.map((d,i)=>locSel[i]&&st.cats.has(d.c));
-  relDoc=DOCS.map((d,i)=>d.c===0||INC[i].includes(REL));
+  relDoc=DOCS.map(d=>(d.y||0)>=RY);
   occ=new Array(N.length).fill(0);relCnt=new Array(N.length).fill(0);
   catCnt=N.map(()=>new Array(9).fill(0));
   const ysum=new Array(N.length).fill(0), yn=new Array(N.length).fill(0);
@@ -1052,12 +1052,12 @@ function recompute(){
   W.forEach((w,key)=>{const i=Math.floor(key/1000),j=key%1000;edges.push({i,j,w});adj[i].push([j,w]);adj[j].push([i,w]);str[i]+=w;str[j]+=w;});
   edges.sort((a,b)=>a.w-b.w);
   adj.forEach(l=>l.sort((a,b)=>b[1]-a[1]));
-  maxRel=Math.max(1,...relCnt.filter((_,i)=>i!==REL));
+  maxRel=Math.max(1,...relCnt);{const sh=N.map((_,i)=>occ[i]?relCnt[i]/occ[i]:null).filter(v=>v!=null);shLo=sh.length?Math.min(...sh):0;shHi=sh.length?Math.max(...sh):1;if(shHi-shLo<.01)shHi=shLo+.01;}
   const nd=docSel.filter(Boolean).length, nt=occ.filter(o=>o>0).length;
   $('#eyebrow').textContent=T('eyebrow')(nd,nt,edges.length,nR);
 }
 function docsWhere(f){const ids=[];INC.forEach((ts,di)=>{if(docSel[di]&&f(ts,di))ids.push(di);});return ids;}
-function zoneDocs(zi,noRel){const s=new Set(ZONES[zi].idx);if(noRel)s.delete(REL);return docsWhere(ts=>ts.some(t=>s.has(t)));}
+function zoneDocs(zi){const s=new Set(ZONES[zi].idx);return docsWhere(ts=>ts.some(t=>s.has(t)));}
 
 /* ---------- geometri ---------- */
 let W0=0,H0=0,dpr=1,FL=null;
@@ -1138,7 +1138,7 @@ function layoutFrame(){
 /* ---------- gambar ---------- */
 function yearColor(y,lo,hi){if(y==null)return C.faint;const t=Math.max(0,Math.min(1,(y-lo)/(hi-lo||1)));return mix(C.y0,C.y1,t);}
 let yLo=2019,yHi=2025;
-function relColor(i){const v=relCnt[i];if(!v)return C.faint;const t=Math.min(1,Math.sqrt(v/maxRel));return mix(C.r0,C.r1,.15+.85*t);}
+function relColor(i){if(!occ[i])return C.faint;const t=Math.max(0,Math.min(1,(relCnt[i]/occ[i]-shLo)/(shHi-shLo)));return mix(C.r0,C.r1,.08+.92*t);}
 function nodeColor(i){if(st.col==='yr')return yearColor(yr[i],yLo,yHi);if(st.col==='rel')return relColor(i);return C.c[N[i].c];}
 function shape(x,y,r,s){ctx.beginPath();
   if(s==='circle')ctx.arc(x,y,r,0,Math.PI*2);
@@ -1283,7 +1283,7 @@ function shapeSvg(s,col){const m={circle:'<circle cx="7" cy="7" r="5.5"/>',squar
 function legend(){readColors();const L=$('#legend');let h='';
   if(st.col==='yr')h=`<div class="ramp"><span>${yLo}</span><span class="bar" style="background:linear-gradient(90deg,${C.y0},${C.y1})"></span><span>${yHi}</span></div><span>${T('ovlLeg')}</span>`;
   else if(st.col==='den')h=`<div class="ramp"><span>${T('low')}</span><span class="bar" style="background:linear-gradient(90deg,${C.bg},${C.c[0]} 60%,${C.c[3]})"></span><span>${T('high')}</span></div><span>${T('denLeg')}</span>`;
-  else if(st.col==='rel')h=`<div class="ramp"><span>1</span><span class="bar" style="background:linear-gradient(90deg,${mix(C.r0,C.r1,.15)},${C.r1})"></span><span>${maxRel}+</span></div><span>${T('relLeg')}</span>`;
+  else if(st.col==='rel')h=`<div class="ramp"><span>${Math.round(shLo*100)}%</span><span class="bar" style="background:linear-gradient(90deg,${mix(C.r0,C.r1,.08)},${C.r1})"></span><span>${Math.round(shHi*100)}%</span></div><span>${T('relLeg')}</span>`;
   else h=T('cl').map((c,i)=>`<span class="item">${shapeSvg(SHAPES[i],C.c[i])}${esc(c)}</span>`).join('');
   h+=`<span>${T('sizeLeg')}</span><span class="item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="${C.accent}"/></svg>${esc(X('studyT'))}</span><span class="item"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1 13 7 7 13 1 7Z" fill="${C.rel}"/></svg>Atlas Budaya Nusantara</span>`;if(st.lay==='fw')h+=`<span>${T('fwLeg')}</span>`;
   if(st.col!=='cl'&&st.col!=='den')h+=`<span class="item">${SHAPES.map((s,i)=>shapeSvg(s,C.faint)).join('')} ${st.lang==='id'?'bentuk = klaster':'shape = cluster'}</span>`;
@@ -1314,13 +1314,13 @@ function wireArts(rerender){panel.querySelectorAll('.artt').forEach(b=>b.onclick
     const f=panel.querySelector(`[data-am="${m}"]`)||panel.querySelector('[data-am]');if(f)f.focus({preventScroll:true});});}
 function zoneBars(){
   const all=docSel.filter(Boolean).length||1;
-  return ZONES.map((z,zi)=>{const ids=zoneDocs(zi,true);const r=ids.filter(d=>relDoc[d]).length;const pa=nR?r/nR:0,pb=ids.length/all;
+  return ZONES.map((z,zi)=>{const ids=zoneDocs(zi);const r=ids.filter(d=>relDoc[d]).length;const pa=nR?r/nR:0,pb=ids.length/all;
     return`<div class="zrow"><button type="button" class="termlink zlink" data-z="${zi}" title="${esc(ZL(z))}">${esc(ZL(z))}</button><span class="num">${Math.round(pa*100)}% · ${Math.round(pb*100)}%</span><div class="bars" style="grid-column:1/-1"><span class="a" style="width:${(pa*100).toFixed(1)}%"></span><span class="b" style="width:${(pb*100).toFixed(1)}%"></span></div></div>`;}).join('');
 }
 function overview(){
   const all=docSel.filter(Boolean).length;
   const relIds=docsWhere((ts,di)=>relDoc[di]);const nIdn=relIds.filter(d=>DOCS[d].l==='IDN').length;
-  const dist=N.map((n,i)=>i).filter(i=>i!==REL&&relCnt[i]>=3&&occ[i]).map(i=>({i,r:relCnt[i],l:(relCnt[i]/nR)/(occ[i]/all)})).sort((a,b)=>b.l-a.l||b.r-a.r).slice(0,10);
+  const dist=N.map((n,i)=>i).filter(i=>relCnt[i]>=3&&occ[i]).map(i=>({i,r:relCnt[i],l:(relCnt[i]/nR)/(occ[i]/all)})).sort((a,b)=>b.l-a.l||b.r-a.r).slice(0,10);
   const mx=dist.length?dist[0].l:1;
   panel.innerHTML=`<div><h3>${T('ovh')}</h3><p class="hint" style="margin-top:6px">${T('ovtxt')}</p></div>
   <div class="stats"><div class="stat relv"><div class="v">${nR}</div><div class="k">${T('relDocs')}</div></div><div class="stat"><div class="v">${nIdn}</div><div class="k">${T('relIdn')}</div></div></div>
@@ -1352,7 +1352,7 @@ function detail(){
     <div class="stat"><div class="v">${str[i]}</div><div class="k">${T('str')}</div></div>
     <div class="stat"><div class="v">${yr[i]?yr[i].toFixed(1):'–'}</div><div class="k">${T('avgy')}</div></div>
   </div>
-  <div class="rel"><h3>${T('catDist')}</h3>${catCnt[i].map((v,c)=>v?`<div class="relrow"><span class="termlink" title="${esc(T('cats')[c])}">${esc(T('short')[c])}</span><span class="n">${v}</span><span class="b ${c===0?'r':''}"><i style="width:${(v/cmx*100).toFixed(0)}%"></i></span></div>`:'').join('')}</div>
+  <div class="rel"><h3>${T('catDist')}</h3>${catCnt[i].map((v,c)=>v?`<div class="relrow"><span class="termlink" title="${esc(T('cats')[c])}">${esc(T('short')[c])}</span><span class="n">${v}</span><span class="b"><i style="width:${(v/cmx*100).toFixed(0)}%"></i></span></div>`:'').join('')}</div>
   <div class="rel"><h3>${T('rel')}</h3>${rel.map(([j,w])=>`<div class="relrow"><button type="button" class="termlink" data-j="${j}" title="${T('relT')}">${esc(N[j].lab())}</button><span class="n">${w}</span><span class="b"><i style="width:${(w/mx*100).toFixed(0)}%"></i></span></div>`).join('')||`<p class="hint">${T('nolink')}</p>`}</div>
   ${pair}
   <div class="rel">${artList(ids)}</div>`;
@@ -1379,7 +1379,7 @@ function renderPanel(){if(st.docset)docsetView();else if(st.selS>=0)studyView(st
 const ARW='<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M2 14h13V4l13 16-13 16V26H2z" fill="currentColor"/></svg>';
 function fwBox(zi,out){const z=ZONES[zi];const ids=zoneDocs(zi);const r=ids.filter(d=>relDoc[d]).length;
   return`<div class="fbox${out?' out':''}"><header><h4>${esc(ZL(z))}</h4>${z.ref?`<span class="ref">(${esc(z.ref)})</span>`:''}</header>
-  <div class="cnt"><span><b>${ids.length}</b> ${T('docs')}</span><span class="r"><b class="r">${r}</b> ${T('relD')}</span><button type="button" class="btn sm zlink" data-z="${zi}">${T('seeArts')}</button></div>
+  <div class="cnt"><span><b>${ids.length}</b> ${T('docs')}</span><button type="button" class="btn sm zlink" data-z="${zi}">${T('seeArts')}</button></div>
   <div class="tchips">${z.idx.map(i=>`<button type="button" class="tchip${occ[i]?'':' zero'}" data-i="${i}">${esc(N[i].lab())} <small>${occ[i]}</small>${relCnt[i]?`<span class="rd" title="${T('relc')}">●${relCnt[i]}</span>`:''}</button>`).join('')}</div>
   ${zi===4&&AT.length?`<div class="atlink"><span>${esc(A('fwLink')(AT.length))}</span><button type="button" class="btn sm goatlas">${A('goAtlas')}</button><button type="button" class="btn sm schip0" data-s="${ATI}">${X('onMap')}</button></div>`:''}
   ${zi===5?`<div class="sbtns"><span class="ref">${esc(X('ovS'))}</span>${COLL.map(si=>`<button type="button" class="schip" data-s="${si}">▣ ${esc(L(STUDIES[si].name))}</button>`).join('')}</div>`:''}</div>`;}
@@ -1402,7 +1402,7 @@ function collab(){
     <div class="blk"><h4>${X('findH')}</h4><ul class="flist">${L(s.find).map(f=>`<li>${f}</li>`).join('')}</ul></div>
     <div class="blk"><h4>${X('outH')}</h4><div class="pills">${L(s.out).map(o=>`<span class="clchip">${esc(o)}</span>`).join('')}</div></div>
     <div class="blk"><h4>${X('zoneH')}</h4><div class="pills">${s.zones.map(z=>`<button type="button" class="clchip zlink" data-z="${z}">▣ ${esc(ZL(ZONES[z]))}</button>`).join('')}</div></div>
-    <div class="relbox"><h4>${X('relH')}</h4><ul class="flist">${L(s.rel).map(f=>`<li>${f}</li>`).join('')}</ul><p class="gapl"><b>${X('gapH')}:</b> ${esc(X('gap')(r))}</p></div>
+    <div class="relbox"><h4>${X('relH')}</h4><ul class="flist">${L(s.rel).map(f=>`<li>${f}</li>`).join('')}</ul><p class="gapl"><b>${X('gapH')}:</b> ${esc(X('gap')(idn))}</p></div>
     <div class="nums"><span><b>${ids.length}</b> ${esc(X('evDocs'))}</span><span class="r"><b>${r}</b> ${T('relD')}</span><span><b>${idn}</b> ${T('idnD')}</span></div>
     ${s.pubs.length?`<div class="blk"><h4>${X('pubH')}</h4><ul class="pubs">${s.pubs.map(p=>`<li>${esc(typeof p.t==='string'?p.t:L(p.t))}${p.doi?` <a href="https://doi.org/${esc(p.doi)}" target="_blank" rel="noopener">doi:${esc(p.doi)}</a>`:''}</li>`).join('')}</ul></div>`:''}
     <div class="btns"><button type="button" class="btn sm schip0" data-s="${si}">${X('onMap')}</button><button type="button" class="btn sm" data-sl="${si}">${X('lit')}</button></div></article>`;}).join('');
@@ -1420,7 +1420,7 @@ function venn(){
   const cnt=m=>vennIds[m].length, rc=m=>vennIds[m].filter(d=>relDoc[d]).length;
   const P={1:[220,70],2:[112,250],4:[328,250],3:[160,160],5:[280,160],6:[220,286],7:[220,196]};
   const circ=(cx,cy,c)=>`<circle cx="${cx}" cy="${cy}" r="112" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.5"/>`;
-  const g=m=>{const[x,y]=P[m];return`<g role="button" tabindex="0" data-m="${m}" aria-label="${esc(T('reg')[m])}: ${cnt(m)}"><circle class="hit" cx="${x}" cy="${y+4}" r="24"/><text class="num" x="${x}" y="${y}" text-anchor="middle">${cnt(m)}</text><text class="rn" x="${x}" y="${y+16}" text-anchor="middle">${rc(m)} ${st.lang==='id'?'rel.':'rel.'}</text></g>`;};
+  const g=m=>{const[x,y]=P[m];return`<g role="button" tabindex="0" data-m="${m}" aria-label="${esc(T('reg')[m])}: ${cnt(m)}"><circle class="hit" cx="${x}" cy="${y+4}" r="24"/><text class="num" x="${x}" y="${y}" text-anchor="middle">${cnt(m)}</text><text class="rn" x="${x}" y="${y+16}" text-anchor="middle">${rc(m)} ${st.lang==='id'?'terkini':'recent'}</text></g>`;};
   $('#venn').innerHTML=circ(220,120,'var(--c3)')+circ(160,226,'var(--c2)')+circ(280,226,'var(--c0)')+
    `<text class="lab" x="220" y="34" text-anchor="middle">${esc(T('H'))}</text><text class="lab" x="92" y="318" text-anchor="middle">${esc(T('U'))}</text><text class="lab" x="348" y="318" text-anchor="middle">${esc(T('G'))}</text>`+
    [1,2,4,3,5,6,7].map(g).join('');
@@ -1442,16 +1442,16 @@ function methods(){
 
 /* ---------- 9 kategori ---------- */
 function cats9(){
-  const vec=CATS.map(()=>new Array(N.length).fill(0));const nd=CATS.map(()=>0),ni=CATS.map(()=>0);let tot=0;const occL=new Array(N.length).fill(0);
-  INC.forEach((ts,di)=>{if(!locSel[di])return;const c=DOCS[di].c;nd[c]++;tot++;if(DOCS[di].l==='IDN')ni[c]++;ts.forEach(t=>{vec[c][t]++;occL[t]++;});});
+  const vec=CATS.map(()=>new Array(N.length).fill(0));const nd=CATS.map(()=>0),ni=CATS.map(()=>0),nr=CATS.map(()=>0);let tot=0;const occL=new Array(N.length).fill(0);
+  INC.forEach((ts,di)=>{if(!locSel[di])return;const c=DOCS[di].c;nd[c]++;tot++;if(DOCS[di].l==='IDN')ni[c]++;if(relDoc[di])nr[c]++;ts.forEach(t=>{vec[c][t]++;occL[t]++;});});
   const norm=v=>Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;
-  const cos=c=>{if(c===0)return 1;let s=0;for(let t=0;t<N.length;t++)if(t!==REL)s+=vec[0][t]*vec[c][t];const a=vec[0].map((x,t)=>t===REL?0:x),b=vec[c].map((x,t)=>t===REL?0:x);return s/(norm(a)*norm(b));};
-  const order=[0,...[1,2,3,4,5,6,7,8].sort((a,b)=>cos(b)-cos(a))];
+  const cos=c=>nd[c]?nr[c]/nd[c]:0;
+  const order=CATS.map((_,i)=>i).sort((a,b)=>cos(b)-cos(a));
   $('#cats9').innerHTML=order.map(c=>{const s=cos(c);
     const dist=N.map((_,t)=>t).filter(t=>vec[c][t]>=2&&nd[c]).map(t=>({t,l:(vec[c][t]/nd[c])/(occL[t]/tot)})).sort((a,b)=>b.l-a.l).slice(0,6);
-    return`<div class="card kcard${c===0?' focus':''}"><h4>${esc(T('cats')[c])}</h4>
+    return`<div class="card kcard"><h4>${esc(T('cats')[c])}</h4>
     <div class="nums"><span><b>${nd[c]}</b> ${T('docs')}</span><span><b>${ni[c]}</b> ${T('idnD')}</span></div>
-    ${c===0?'':`<div class="sim"><span>${T('simL')}</span><span>${s.toFixed(2)}</span><div class="b"><i style="width:${(s*100).toFixed(0)}%"></i></div></div>`}
+    <div class="sim"><span>${T('simL')}</span><span>${Math.round(s*100)}%</span><div class="b"><i style="width:${(s*100).toFixed(0)}%"></i></div></div>
     <div><h3 style="margin-bottom:4px">${T('distL')}</h3><div class="kterms">${dist.map(d=>`<button type="button" data-i="${d.t}">${esc(N[d.t].lab())}</button>`).join(' · ')}</div></div>
     <div class="btns"><button type="button" class="btn sm" data-ka="${c}">${T('seeArts')}</button><button type="button" class="btn sm" data-kf="${c}">${T('filterMap')}</button></div></div>`;}).join('');
   $('#cats9').querySelectorAll('[data-ka]').forEach(b=>b.onclick=()=>{const c=+b.dataset.ka;const ids=[];DOCS.forEach((d,di)=>{if(locSel[di]&&d.c===c)ids.push(di);});nearDocs($('#cats9'),T('cats')[c],T('kth'),ids);});
@@ -1577,24 +1577,24 @@ const TOUR=[
    en:['Term network map','Each node is one of 92 terms drawn from 619 references. Node size = number of documents containing it. Hover to see the figures, click to open its details in the right-hand panel.']},
  {sel:'#g-lay',id:['Susunan: Kerangka atau Jejaring VOS','“Kerangka” menempatkan istilah di kotak-kotak kerangka teori: empat pilar, dua potensi, atmosfer perancangan, dan inovasi. “Jejaring VOS” menampilkan peta bibliometrik ala VOSviewer; seret untuk menggeser, gulir untuk memperbesar.'],
    en:['Layout: Framework or VOS network','“Framework” places terms in the boxes of the theoretical framework: four pillars, two potentials, design atmosphere and innovation. “VOS network” shows a VOSviewer-style bibliometric map; drag to pan, scroll to zoom.']},
- {sel:'#g-col',id:['Warna dan lensa religius','“Lensa religius” mewarnai istilah menurut jumlah dokumen religius yang memuatnya, sehingga topik yang dekat dengan arsitektur religius langsung terlihat. Pilihan lain: klaster tematik, rata-rata tahun terbit, dan densitas.'],
-   en:['Colour and the religious lens','The “religious lens” colours terms by the number of religious documents containing them, so topics close to religious architecture stand out. Other options: thematic cluster, average publication year and density.']},
+ {sel:'#g-col',id:['Warna dan lensa tren','“Tren 2022–2026” mewarnai istilah menurut porsi dokumen terbit 2022–2026 yang memuatnya, sehingga topik yang sedang menguat langsung terlihat. Pilihan lain: klaster tematik, rata-rata tahun terbit, dan densitas.'],
+   en:['Colour and the trend lens','“Trend 2022–2026” colours terms by the share of documents published 2022–2026 that contain them, so rising topics stand out. Other options: thematic cluster, average publication year and density.']},
  {sel:'#g-q',id:['Cari istilah dan atur tautan','Ketik istilah (mis. “kearifan lokal”) lalu pilih dari daftar. Geser “Tautan min.” untuk menyembunyikan tautan lemah agar pola utama lebih jelas.'],
    en:['Search terms and tune links','Type a term (e.g. “local wisdom”) and pick it from the list. Move “Min. links” to hide weak links so the main pattern is clearer.']},
  {sel:'#g-loc',id:['Saring lokasi dan kategori','Pilih kasus Indonesia, luar negeri, atau konseptual, dan pilih kategori seleksi. Semua angka di halaman dihitung ulang; posisi istilah tetap agar mudah dibandingkan.'],
    en:['Filter location and category','Choose Indonesian, other-country or conceptual cases, and pick selection categories. Every figure on the page is recomputed; term positions stay fixed so views are easy to compare.']},
- {sel:'#panel',id:['Panel rincian dan daftar artikel','Panel menampilkan statistik istilah, sebarannya per kategori, istilah paling terkait, dan artikel ber-DOI. Klik istilah terkait untuk melihat artikel yang memuat keduanya; tombol “Religius” menyaring artikel religius.'],
-   en:['Details panel and article list','The panel shows term statistics, its spread by category, the most related terms and articles with DOIs. Click a related term to see articles containing both; the “Religious” button filters religious articles.']},
+ {sel:'#panel',id:['Panel rincian dan daftar artikel','Panel menampilkan statistik istilah, sebarannya per kategori, istilah paling terkait, dan artikel ber-DOI. Klik istilah terkait untuk melihat artikel yang memuat keduanya; tombol “2022–2026” menyaring artikel terbitan lima tahun terakhir.'],
+   en:['Details panel and article list','The panel shows term statistics, its spread by category, the most related terms and articles with DOIs. Click a related term to see articles containing both; the “2022–2026” button filters articles from the last five years.']},
  {sel:'#kerangka',id:['Kerangka Smart Heritage Urbanism','Diagram kerangka teori berisi istilah korpus dan jumlah dokumennya. Klik istilah untuk menyorotnya di peta, atau “Lihat artikel” untuk literatur tiap kotak.'],
    en:['Smart Heritage Urbanism framework','The theoretical framework diagram filled with corpus terms and their document counts. Click a term to highlight it on the map, or “See articles” for each box’s literature.']},
- {sel:'#kolaborasi',id:['Potensi kolaborasi','Empat kajian Lab Kota & Permukiman (urban heritage, mitigasi UHI berbasis CFD, STHL, dan interaksi sosial komunitas permukiman) beserta temuan, luaran, peluang untuk arsitektur religius, dan celah risetnya. Bagian ini titik awal bagi calon kolaborator.'],
-   en:['Collaboration potential','Four Urban & Settlement Lab studies (urban heritage, CFD-based UHI mitigation, STHL and community social interaction) with findings, outputs, opportunities for religious architecture and research gaps. This is the starting point for prospective collaborators.']},
- {sel:'#atlas',id:['Atlas warisan religius Nusantara','61 situs ibadah bersejarah dari Atlas Budaya Nusantara: sebaran, peran citra kota Lynch, jumlah publikasi, celah kajian, dan nama peneliti atau tokoh terkait. Kartu “Tautan ke kerangka” menghubungkannya dengan potensi kearifan lokal.'],
-   en:['Atlas of Nusantara religious heritage','61 historic places of worship from Atlas Budaya Nusantara: their spread, Lynch city-image roles, publication counts, study gaps and related researchers or figures. The “Links to the framework” card ties them to the local-wisdom potential.']},
+ {sel:'#kolaborasi',id:['Potensi kolaborasi','Empat kajian Lab Kota & Permukiman (urban heritage, mitigasi UHI berbasis CFD, STHL, dan interaksi sosial komunitas permukiman) beserta temuan, luaran, peluang untuk arsitektur berkarakter lokal, dan celah risetnya. Bagian ini titik awal bagi calon kolaborator.'],
+   en:['Collaboration potential','Four Urban & Settlement Lab studies (urban heritage, CFD-based UHI mitigation, STHL and community social interaction) with findings, outputs, opportunities for local-character architecture and research gaps. This is the starting point for prospective collaborators.']},
+ {sel:'#atlas',id:['Atlas Budaya Nusantara','61 situs ibadah bersejarah dari Atlas Budaya Nusantara: sebaran, peran citra kota Lynch, jumlah publikasi, celah kajian, dan nama peneliti atau tokoh terkait. Kartu “Tautan ke kerangka” menghubungkannya dengan potensi kearifan lokal.'],
+   en:['Atlas Budaya Nusantara','61 historic places of worship from Atlas Budaya Nusantara: their spread, Lynch city-image roles, publication counts, study gaps and related researchers or figures. The “Links to the framework” card ties them to the local-wisdom potential.']},
  {sel:'#paradigma',id:['Paradigma dan pendekatan metodologis','Diagram Venn Heritage × Faktor urban × Teknologi digital dihitung dari korpus, diikuti empat pendekatan metode. Klik angka atau baris untuk melihat artikelnya.'],
    en:['Paradigm and methodological approaches','The Heritage × Urban factors × Digital technologies Venn diagram counted from the corpus, followed by four methodological approaches. Click a figure or row to see its articles.']},
- {sel:'#kategori',id:['Sembilan kategori korpus','Profil tiap kategori seleksi dan kemiripannya dengan kategori Warisan Religius. “Saring peta” menampilkan satu kategori saja di peta.'],
-   en:['Nine corpus categories','A profile of each selection category and its similarity to the Religious Heritage category. “Filter map” shows only that category on the map.']},
+ {sel:'#kategori',id:['Sembilan kategori korpus','Profil tiap kategori seleksi dan porsi publikasinya yang terbit 2022–2026. “Saring peta” menampilkan satu kategori saja di peta.'],
+   en:['Nine corpus categories','A profile of each selection category and its share of publications from 2022–2026. “Filter map” shows only that category on the map.']},
  {sel:'#tbl',id:['Alternatif teks, bahasa, dan tur ulang','Tabel istilah bisa diurutkan dan dibaca tanpa peta. Tombol ID/EN mengganti bahasa. Tur ini bisa diulang kapan saja lewat tombol “Tur singkat”.'],
    en:['Text alternative, language and replaying the tour','The term table can be sorted and read without the map. The ID/EN buttons switch language. Replay this tour any time with the “Quick tour” button.']}
 ];
