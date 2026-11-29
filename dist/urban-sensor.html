@@ -1142,6 +1142,9 @@ body[data-view="indikator"] #vInd{display:block}
 
 .s-chk{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:8px 0 2px;cursor:pointer}.s-chk input{margin-top:2px}
 
+.ix-legend{margin:10px 0 12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:12.5px;line-height:1.9;color:#334155}.ix-legend>span{display:inline-flex;align-items:center;gap:4px;margin-right:14px;white-space:nowrap}
+@media (max-width:900px){.ix-legend>span{white-space:normal}}
+
 </style>
 </head>
 <body>
@@ -20603,7 +20606,19 @@ window.US_EN = {
   "Putar ke kanan": "Rotate right",
   "Mode seret: geser / putar": "Drag mode: pan / rotate",
   "Mode seret: geser (klik untuk ganti ke putar)": "Drag mode: pan (click to switch to rotate)",
-  "Mode seret: putar (klik untuk ganti ke geser)": "Drag mode: rotate (click to switch to pan)"
+  "Mode seret: putar (klik untuk ganti ke geser)": "Drag mode: rotate (click to switch to pan)",
+  "Keterangan kolom Bukti": "Evidence column key",
+  "observasi — pengukuran langsung (sensor IoT, alat ukur, CSV hasil ukur)": "observation — direct measurement (IoT sensors, instruments, measured CSV)",
+  "remote sensing — penginderaan jauh (citra satelit Landsat)": "remote sensing (Landsat satellite imagery)",
+  "model — hasil simulasi atau model (CFD, CRTN, Open-Meteo, CAMS); belum terukur": "model — simulation or model output (CFD, CRTN, Open-Meteo, CAMS); not measured",
+  "data spasial/survei (OSM, berkas GIS)": "spatial/survey data (OSM, GIS files)",
+  "turunan — dihitung dari data lain": "derived — computed from other data",
+  "data belum ada; indikator tidak ikut dihitung": "no data yet; indicator not included in the score",
+  "batas bawah–atas normalisasi skor": "lower–upper bounds for score normalisation",
+  "makin tinggi makin baik": "higher is better",
+  "makin rendah makin baik": "lower is better",
+  "rentang optimum": "optimum range",
+  "Nilai MOD baru boleh disebut terukur setelah divalidasi dengan OBS.": "MOD values may only be called measured after validation against OBS."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -24277,6 +24292,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       ${U.crit.length ? `<div class="ix-alert"><b>⚠ ${tr('Pelampauan ambang kritis (ditampilkan terpisah dari skor)')}</b><ul>${U.crit.map(I => `<li>${esc(tr(I.label))}: ${fmt(c.vals.v[I.id], 0)} ${esc(I.unit)}</li>`).join('')}</ul></div>` : ''}
       <h3>${tr('Indikator, normalisasi, dan bobot')}</h3><p class="s-note">${tr('Manfaat: s = 100·clip[(x − L)/(U − L)]; beban: s = 100·clip[(U − x)/(U − L)]; rentang optimum: skor turun linear di luar [L, U]. Skor domain = rerata berbobot indikator yang tersedia (perlu ≥ 75 % bobot); UQI = rerata berbobot domain (perlu ≥ 75 % bobot domain dan domain kritis lengkap). Jam sibuk = jam dengan arus kendaraan tertinggi')} (${String(c.vals.peak).padStart(2, '0')}.00).</p>
       <div class="ix-scroll"><table class="s-tab"><tr><th>${tr('Domain')}</th><th>${tr('Indikator')}</th><th>${tr('Nilai')}</th><th>${tr('Bukti')}</th><th>L–U</th><th>${tr('Bobot')}</th><th>${tr('Skor')}</th></tr>${rows}</table></div>
+      <div class="ix-legend"><b>${tr('Keterangan kolom Bukti')}:</b> ${[['OBS', 'observasi — pengukuran langsung (sensor IoT, alat ukur, CSV hasil ukur)'], ['RS', 'remote sensing — penginderaan jauh (citra satelit Landsat)'], ['MOD', 'model — hasil simulasi atau model (CFD, CRTN, Open-Meteo, CAMS); belum terukur'], ['GIS', 'data spasial/survei (OSM, berkas GIS)'], ['DER', 'turunan — dihitung dari data lain'], ['–', 'data belum ada; indikator tidak ikut dihitung']].map(([k, d]) => `<span>${k === '–' ? '<span class="ix-b">–</span>' : badge(k)} ${esc(tr(d))}</span>`).join('')}
+        <br><b>L–U</b>: ${tr('batas bawah–atas normalisasi skor')} · ↑ ${tr('makin tinggi makin baik')} · ↓ ${tr('makin rendah makin baik')} · ⇔ ${tr('rentang optimum')}. ${tr('Nilai MOD baru boleh disebut terukur setelah divalidasi dengan OBS.')}</div>
       <div class="s-row"><button class="btn sm" id="ixW">${tr('Terapkan bobot')}</button><button class="btn ghost sm" id="ixW0">${tr('Bobot bawaan')}</button><button class="btn ghost sm" data-go="indikator/paket">${tr('Ekspor paket riset')}</button></div>`;
   }
   function tKat() {
