@@ -20245,7 +20245,13 @@ window.US_EN = {
   "Inggris": "United Kingdom",
   "gambar & klip ±{#} detik; layanan kadang kosong/terganggu": "images & ±{#} s clips; the service is sometimes empty/disrupted",
   "Selandia Baru": "New Zealand",
-  "API untuk pengembang terdaftar": "API for registered developers"
+  "API untuk pengembang terdaftar": "API for registered developers",
+  "Tekan “Buka portal” — portal terbuka di jendela aplikasi.": "Press “Open portal” — the portal opens in an app window.",
+  "Klik kamera di peta portal; URL stream-nya tertangkap otomatis dan muncul di dialog ini (atau pakai “Tambah semua kamera di koridor”).": "Click a camera on the portal map; its stream URL is captured automatically and appears in this dialog (or use “Add all cameras in the corridor”).",
+  "Atur garis hitung, lalu hitungan berjalan dan “Terapkan hitungan ke model”.": "Set the counting line; counting runs, then use “Apply counts to model”.",
+  "Tekan “Buka portal”, cari kamera di dekat koridor dan buka tayangannya.": "Press “Open portal”, find a camera near the corridor and open its feed.",
+  "Bila portal menampilkan alamat stream (.m3u8 / .jpg / YouTube), salin dan tempel ke “URL stream”, isi Nama & Dekat tiang, lalu “Tambahkan”.": "If the portal shows a stream address (.m3u8 / .jpg / YouTube), copy and paste it into “Stream URL”, fill in Name & Near pole, then “Add”.",
+  "Banyak portal kota (termasuk Malang) tidak menampilkan alamat stream dan menolak diputar dari situs lain — di iPad/peramban gunakan aplikasi desktop Urban Sensor (menangkap stream otomatis) atau sumber berlabel API.": "Many city portals (including Malang) do not show the stream address and refuse playback from other sites — on iPad/browser use the Urban Sensor desktop app (captures streams automatically) or a source labelled API."
 };
 
 </script>
@@ -22756,10 +22762,12 @@ window.US_EN = {
     $('#ccDirSel').innerHTML = order.map(g => `<optgroup label="${esc(tr(g))}">${groups[g].sort((a, b) => a[0].d - b[0].d).map(([e, i]) => `<option value="${i}">${esc(e.kota)} — ${esc(e.nama)} [${esc(e.jenis === 'api' ? 'API' : e.jenis === 'pola' ? tr('kode kamera') : e.jenis === 'aplikasi' ? tr('aplikasi') : tr('portal'))}]${km(e.d)}</option>`).join('')}</optgroup>`).join('');
     const info = () => { const e = L[+$('#ccDirSel').value]; if (!e) return; const go = $('#ccDirGo'); go.disabled = e.jenis === 'aplikasi';
       go.textContent = e.jenis === 'api' ? '📍 ' + tr('Cari kamera terdekat') : e.jenis === 'pola' ? '＋ ' + tr('Buat URL dari kode') : '🌐 ' + tr('Buka portal');
-      $('#ccDirInfo').innerHTML = `${esc(e.ket ? tr(e.ket) : '')}${e.url ? ` · <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url.replace(/^https?:\/\//, '').slice(0, 60))}</a>` : ''}${e.jenis === 'pola' ? `<div class="s-row"><input id="ccDirCode" placeholder="${esc(e.contoh || '')}" style="width:140px"></div>` : ''}`; $('#ccDirList').innerHTML = ''; };
+      $('#ccDirInfo').innerHTML = `${esc(e.ket ? tr(e.ket) : '')}${e.url ? ` · <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url.replace(/^https?:\/\//, '').slice(0, 60))}</a>` : ''}${e.jenis === 'pola' ? `<div class="s-row"><input id="ccDirCode" placeholder="${esc(e.contoh || '')}" style="width:140px"></div>` : ''}${e.jenis === 'portal' ? `<ol class="s-note" style="margin:6px 0 0 18px;padding:0">${desk
+        ? `<li>${tr('Tekan “Buka portal” — portal terbuka di jendela aplikasi.')}</li><li>${tr('Klik kamera di peta portal; URL stream-nya tertangkap otomatis dan muncul di dialog ini (atau pakai “Tambah semua kamera di koridor”).')}</li><li>${tr('Atur garis hitung, lalu hitungan berjalan dan “Terapkan hitungan ke model”.')}</li>`
+        : `<li>${tr('Tekan “Buka portal”, cari kamera di dekat koridor dan buka tayangannya.')}</li><li>${tr('Bila portal menampilkan alamat stream (.m3u8 / .jpg / YouTube), salin dan tempel ke “URL stream”, isi Nama & Dekat tiang, lalu “Tambahkan”.')}</li><li>${tr('Banyak portal kota (termasuk Malang) tidak menampilkan alamat stream dan menolak diputar dari situs lain — di iPad/peramban gunakan aplikasi desktop Urban Sensor (menangkap stream otomatis) atau sumber berlabel API.')}</li>`}</ol>` : ''}`; $('#ccDirList').innerHTML = ''; };
     $('#ccDirSel').onchange = info; info();
     $('#ccDirGo').onclick = async () => { const e = L[+$('#ccDirSel').value]; if (!e) return;
-      if (e.jenis === 'portal') { if (desk) { p.cctvPortal = e.url; A().persist(); const pe = $('#ccPortal'); if (pe) pe.value = e.url; window.usDesktop.openCctvPortal(e.url); $('#ccFound').textContent = tr('Klik kamera di jendela portal; URL stream yang tertangkap muncul di sini.'); } else window.open(e.url, '_blank', 'noopener'); return; }
+      if (e.jenis === 'portal') { if (desk) { p.cctvPortal = e.url; A().persist(); const pe = $('#ccPortal'); if (pe) pe.value = e.url; window.usDesktop.openCctvPortal(e.url); $('#ccFound').textContent = tr('Klik kamera di jendela portal; URL stream yang tertangkap muncul di sini.'); } else { window.open(e.url, '_blank', 'noopener'); const u = $('#ccUrl'); if (u) { u.scrollIntoView({ block: 'center' }); u.focus(); } } return; }
       if (e.jenis === 'pola') { const k = ($('#ccDirCode').value || e.contoh || '').trim().toUpperCase(); if (!k) return; $('#ccUrl').value = e.pola.replace('{KODE}', encodeURIComponent(k)); if (!$('#ccName').value) $('#ccName').value = e.kota + ' ' + k; $('#ccUrl').scrollIntoView({ block: 'center' }); return; }
       const el = $('#ccDirList'); el.innerHTML = `<p class="s-note">${tr('Mengambil daftar kamera…')}</p>`;
       try { const C = await D.nearest(e, +p.origin.lat, +p.origin.lng, 12); if (!C.length) { el.innerHTML = `<p class="s-note">${tr('Tidak ada kamera yang dikembalikan layanan saat ini.')}</p>`; return; }
