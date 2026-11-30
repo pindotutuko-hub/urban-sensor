@@ -1,7 +1,7 @@
 {
-  "version": "2.5.33",
+  "version": "2.5.34",
   "electron": 38,
-  "asar": "app-e38-2.5.33.asar.bin",
-  "size": 39401395,
-  "notes": "Akses Fasilitas: tombol ★ di peta untuk mode sunting — klik peta menambah fasilitas, klik bintang menghapus/memulihkan."
+  "asar": "app-e38-2.5.34.asar.bin",
+  "size": 39422830,
+  "notes": "Space Syntax & UNA: peta kini menghadap utara dan tidak lagi terputar/tercermin (penyebab letak fasilitas tidak cocok dengan peta nyata). Akses Fasilitas: bintang dapat digeser ke lokasi yang benar, klik untuk tambah/hapus, suntingan tersimpan bersama proyek; tombol garis hubungan di peta."
 }
