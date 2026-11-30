@@ -1,7 +1,7 @@
 {
-  "version": "2.5.27",
+  "version": "2.5.28",
   "electron": 38,
-  "asar": "app-e38-2.5.27.asar.bin",
-  "size": 39371199,
-  "notes": "Perbaikan hasil audit: Gravitasi/Kelurusan dibatasi radius terbesar, radius non-angka di Akses Fasilitas, impor DXF berkoordinat kecil, penguncian ke ruas terdekat, koma desimal pada data gate count, panel tetap terbuka setelah diperbarui."
+  "asar": "app-e38-2.5.28.asar.bin",
+  "size": 39372838,
+  "notes": "Rujukan balon penjelasan diverifikasi lewat Crossref dan laman sumber; judul Bonifacius dkk. (2021), halaman Wikantiyoso dkk. (2022), dan tautan Geurs (2018) serta Hillier (2007) diperbaiki."
 }
