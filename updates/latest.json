@@ -1,7 +1,7 @@
 {
-  "version": "2.5.34",
+  "version": "2.5.35",
   "electron": 38,
-  "asar": "app-e38-2.5.34.asar.bin",
-  "size": 39422830,
-  "notes": "Space Syntax & UNA: peta kini menghadap utara dan tidak lagi terputar/tercermin (penyebab letak fasilitas tidak cocok dengan peta nyata). Akses Fasilitas: bintang dapat digeser ke lokasi yang benar, klik untuk tambah/hapus, suntingan tersimpan bersama proyek; tombol garis hubungan di peta."
+  "asar": "app-e38-2.5.35.asar.bin",
+  "size": 39437384,
+  "notes": "Akses Fasilitas: 29 kategori + 3 gabungan seperti Ruang Syntax web 3.5.2 (pendidikan, kesehatan, kantor pemerintahan, perkantoran, mal, pasar, CBD, ruko, industri, bank, kuliner, hotel, SPBU, perumahan, ibadah, taman, olahraga, halte/stasiun, polisi/damkar, layanan publik, budaya, makam); terjemahan Inggris lengkap untuk menu Space Syntax & UNA."
 }
