@@ -1,7 +1,7 @@
 {
-  "version": "2.5.30",
+  "version": "2.5.31",
   "electron": 38,
-  "asar": "app-e38-2.5.30.asar.bin",
-  "size": 39382140,
-  "notes": "Akses Fasilitas: label nama fasilitas di peta tidak lagi saling menimpa (label yang bertabrakan muncul saat diperbesar)."
+  "asar": "app-e38-2.5.31.asar.bin",
+  "size": 39392781,
+  "notes": "Akses Fasilitas: kategori baru (kantor, mal, kawasan komersial/CBD, perumahan, fasilitas umum lainnya, semua POI); nama jalan OSM di peta (tombol Aa); daftar fasilitas menampilkan jalan terdekat, alamat OSM, dan tautan objek OSM."
 }
