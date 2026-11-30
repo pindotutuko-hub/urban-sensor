@@ -1,7 +1,7 @@
 {
-  "version": "2.5.20",
+  "version": "2.5.21",
   "electron": 38,
-  "asar": "app-e38-2.5.20.asar.bin",
-  "size": 35861985,
-  "notes": "Lokasi di luar Indonesia otomatis memakai cuaca nyata Open-Meteo (preset tropis Malang tidak dipakai); suhu permukaan (LST) diperkirakan per material bila tidak ada titik CFD."
+  "asar": "app-e38-2.5.21.asar.bin",
+  "size": 35898786,
+  "notes": "Laporan simulasi koridor dalam PDF, Excel (.xlsx), Word (.docx), dan CSV: lokasi, cuaca, kartu koridor, ringkasan harian, tabel 24 jam, kerumunan, tiang lampu, gambar 3D."
 }

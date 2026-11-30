@@ -20663,7 +20663,53 @@ window.US_EN = {
   "data cuaca kosong untuk tanggal ini": "no weather data for this date",
   "tanggal tidak valid": "invalid date",
   "Preset cuaca adalah kondisi tropis Malang; untuk lokasi ini dipakai cuaca nyata Open-Meteo.": "The weather presets are tropical Malang conditions; real Open-Meteo weather is used for this location.",
-  "perkiraan material (tanpa titik CFD)": "material estimate (no CFD points)"
+  "perkiraan material (tanpa titik CFD)": "material estimate (no CFD points)",
+  "Aplikasi": "Application",
+  "Bangunan dan jalan © kontributor OpenStreetMap (ODbL).": "Buildings and roads © OpenStreetMap contributors (ODbL).",
+  "Catatan": "Notes",
+  "Cuaca memakai preset asumsi, bukan data tanggal ini.": "Weather uses an assumed preset, not data for this date.",
+  "Data cuaca: Open-Meteo": "Weather data: Open-Meteo",
+  "Daya": "Power",
+  "Dibuat": "Created",
+  "Energi lampu per hari": "Lamp energy per day",
+  "Gambar 1 — Tampilan 3D koridor saat laporan dibuat.": "Figure 1 — 3D view of the corridor when the report was created.",
+  "Grid simulasi": "Simulation grid",
+  "Hasil per jam": "Hourly results",
+  "Indeks panas tertinggi": "Highest heat index",
+  "Jalankan simulasi dulu sebelum membuat laporan.": "Run the simulation before creating a report.",
+  "Jam dengan indeks panas ≥ 27 °C (waspada)": "Hours with heat index ≥ 27 °C (caution)",
+  "Jam kebisingan trotoar melampaui baku": "Hours sidewalk noise exceeds the standard",
+  "Jam terpilih": "Selected hour",
+  "Jumlah lampu": "Lamp count",
+  "Kebisingan trotoar": "Sidewalk noise",
+  "Keterangan": "Note",
+  "Koridor pada jam terpilih": "Corridor at the selected hour",
+  "LST maks": "Max LST",
+  "LST maksimum harian": "Daily maximum LST",
+  "LST rerata": "Mean LST",
+  "Laporan Simulasi Koridor — Urban Sensor": "Corridor Simulation Report — Urban Sensor",
+  "Laporan memuat lokasi, cuaca, kartu koridor pada jam terpilih, ringkasan harian, tabel 24 jam, titik kerumunan, daftar tiang lampu, dan tampilan 3D.": "The report contains the location, weather, corridor cards at the selected hour, daily summary, 24-hour table, crowding points, lamp pole list, and the 3D view.",
+  "Laporan pencahayaan rinci (zona, silau, energi):": "Detailed lighting report (zones, glare, energy):",
+  "Lokasi (lat, lng)": "Location (lat, lng)",
+  "Menyusun laporan": "Building report",
+  "Pejalan kaki per hari (perkiraan)": "Pedestrians per day (estimate)",
+  "Per jam": "Hourly",
+  "Proyek": "Project",
+  "Relatif": "Relative",
+  "Ringkasan": "Summary",
+  "Ringkasan harian": "Daily summary",
+  "Semua nilai adalah hasil model (kelas bukti MOD), bukan pengukuran; bersifat indikatif dan perlu dikalibrasi dengan data ukur.": "All values are model results (evidence class MOD), not measurements; they are indicative and must be calibrated with measured data.",
+  "Suhu latar": "Background temperature",
+  "Suhu udara koridor": "Corridor air temperature",
+  "Suhu udara koridor = suhu latar + panas permukaan yang terbawa angin (CFD 2D) − efek teduh, pada ketinggian 1,5 m.": "Corridor air temperature = background temperature + surface heat carried by wind (2D CFD) − shade effect, at 1.5 m height.",
+  "Suhu udara koridor terendah": "Lowest corridor air temperature",
+  "Suhu udara koridor tertinggi": "Highest corridor air temperature",
+  "Sumber LST": "LST source",
+  "Teduh trotoar": "Sidewalk shade",
+  "Tiang lampu": "Lamp poles",
+  "Titik kerumunan pada jam terpilih": "Crowding points at the selected hour",
+  "Zona waktu": "Time zone",
+  "per jam": "hourly"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23608,7 +23654,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     $('#sCase').onchange = e => loadCase(e.target.value); $('#sOsm').onclick = () => fetchOsm(false); $('#sPick').onclick = () => mapPick(); $('#sK3d').onclick = () => { $('#sCase').value = 'kayutangan3d'; kawasan3d(); }; $('#sImp').onclick = importDialog; $('#sRun').onclick = runSim; $('#sRec').onclick = recommend;
     $('#sModalX').onclick = closeModal; $('#sModal').onclick = e => { if (e.target.id === 'sModal') closeModal(); };
     if ($('#sTidy')) $('#sTidy').onchange = () => { const p = P(); p.calc = p.calc || {}; p.calc.tidyLamps = $('#sTidy').checked; fixPoles(p); A().persist(); st.sim = null; A().run(true); st.sceneKey = null; syncScene(true); paintHour(true); tidyNote(); };
-    $('#sRep').onclick = () => $('#btnReport').click(); $('#sCsv').onclick = exportCsv; $('#sGeo').onclick = () => $('#btnGisOut').click();
+    $('#sRep').onclick = () => window.US_REPORT ? US_REPORT.dialog() : $('#btnReport').click(); $('#sCsv').onclick = exportCsv; $('#sGeo').onclick = () => $('#btnGisOut').click();
     $('#sShot').onclick = () => { if (!st.viz) return; const a = document.createElement('a'); a.href = st.viz.snapshot(); a.download = 'urban-sensor-3d-' + hh(st.hour).replace('.', '') + '.png'; a.click(); };
     $('#sPhoto').onclick = photoreal;
     $('#sFull').onclick = () => fullMode(); $('#sTglL').onclick = () => tglPanel('l'); $('#sTglR').onclick = () => tglPanel('r');
@@ -24478,6 +24524,240 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const pk = $('#ixPak'); if (pk) pk.onclick = () => dl('paket-riset-urban-sensor-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(manifest(), null, 1), 'application/json');
   }
   root.UIND = { landsatGrid, landsatSearch, landsatLoad, landsatFiles, landsatObs, valPairs, holdout, walkGraph, tab: () => tab, SCHEMA_VERSION, PROPS, LEGACY, SRC, obs, migrate, qa, parseCsv, toCsv, toSensorThings, fetchOpenMeteo, heightRaster, svfField, morphology, walkability, permeability, DOMAINS, UQI_IND, score, uqi, sensitivity, baci, CATALOG, render, manifest, analyse, TABS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Urban Sensor — laporan simulasi koridor dalam PDF, Excel (.xlsx), Word (.docx), dan CSV.
+ * Tanpa pustaka luar: penulis ZIP (STORE + CRC32), PDF (Helvetica WinAnsi + JPEG), SpreadsheetML, WordprocessingML.
+ * API: US_REPORT.collect() → data · US_REPORT.pdf/xlsx/docx/csv(data) → Uint8Array|string · US_REPORT.download(fmt) · US_REPORT.dialog() */
+(function (root) {
+  'use strict';
+  const tr = s => (root.I18N && root.I18N.t ? root.I18N.t(s) : s);
+  const isEN = () => !!(root.I18N && root.I18N.lang === 'en');
+  const num = (x, d) => (x == null || !isFinite(x)) ? '' : (+x).toFixed(d == null ? 1 : d);
+  const loc = (x, d) => { const s = num(x, d); return s === '' ? '–' : (isEN() ? s : s.replace('.', ',')); };
+  const hh = h => String(Math.floor(h)).padStart(2, '0') + (isEN() ? ':' : '.') + String(Math.round((h % 1) * 60) % 60).padStart(2, '0');
+
+  // ------------------------------------------------------------ kumpulkan data dari simulasi yang sedang tampil
+  function collect() {
+    const S2 = root.US_SIMPLE, A = root.US_APP, P = A && A.P, st = S2 && S2.st, sim = st && st.sim;
+    if (!P || !sim) throw new Error(tr('Jalankan simulasi dulu sebelum membuat laporan.'));
+    const G = sim.S.G, c = sim.S.c || {}, i0 = Math.floor(st.hour) % 24;
+    const avg = (a, cls) => { if (!a) return NaN; let s = 0, n = 0; for (let k = 0; k < a.length; k++) if (isFinite(a[k]) && (!cls || cls.includes(G.cls[k]))) { s += a[k]; n++; } return n ? s / n : NaN; };
+    const mx = a => { if (!a) return NaN; let m = -Infinity; for (const x of a) if (isFinite(x) && x > m) m = x; return isFinite(m) ? m : NaN; };
+    const m0 = sim.mob[0] || { veh: [], vc: [], spd: [] }, std = (root.USIM.NOISE_STD[(P.mob && P.mob.landUse) || 'dagang'] || root.USIM.NOISE_STD.dagang);
+    const cols = [tr('Jam'), tr('Suhu latar') + ' (°C)', tr('Suhu udara koridor') + ' (°C)', 'RH (%)', tr('LST rerata') + ' (°C)', tr('LST maks') + ' (°C)', tr('Indeks panas') + ' (°C)', 'UTCI (°C)', tr('Teduh trotoar') + ' (%)', 'GHI (W/m²)', tr('Pejalan kaki') + ' (/' + tr('jam') + ')', tr('Kendaraan') + ' (/' + tr('jam') + ')', tr('Kebisingan trotoar') + ' (dB(A))', 'NOx (µg/m³)', tr('Lampu') + ' (%)'];
+    const rows = [];
+    for (let h = 0; h < 24; h++) {
+      const F = sim.hourly[h]; if (!F) continue;
+      const ped = sim.mob.length ? sim.mob.reduce((a, m) => a + (m.ped[h] || 0), 0) / sim.mob.length : NaN;
+      const dark = root.USIM.isDark(h + 0.5, sim.S.sr, sim.S.ss), lv = dark && sim.dim.levels.length ? sim.dim.levels.reduce((a, l) => a + l[h], 0) / sim.dim.levels.length * 100 : 0;
+      rows.push([hh(h), F.Ta, avg(F.TaF, [1, 2]), avg(F.RHF, [1, 2]), avg(F.LST, [1, 2]), mx(F.LST), avg(F.HIF, [1, 2]), avg(F.UTCIF, [1, 2]), F.night ? NaN : avg(F.shade, [2]) * 100, F.ghi, ped, m0.veh[h], F.NOISE ? avg(F.NOISE, [2]) : NaN, F.NOX ? avg(F.NOX, [2]) : NaN, lv]);
+    }
+    const DEC = [null, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
+    // ringkasan harian
+    const col = j => rows.map(r => r[j]), argmax = a => { let b = -1, v = -Infinity; a.forEach((x, k) => { if (isFinite(x) && x > v) { v = x; b = k; } }); return b; };
+    const kT = argmax(col(2)), kH = argmax(col(6)), noiseOver = col(12).filter(x => isFinite(x) && x > std[1]).length, hiWarn = col(6).filter(x => isFinite(x) && x >= 27).length;
+    const daily = [
+      [tr('Suhu udara koridor tertinggi'), kT >= 0 ? loc(rows[kT][2]) + ' °C (' + rows[kT][0] + ')' : '–'],
+      [tr('Suhu udara koridor terendah'), loc(Math.min(...col(2).filter(isFinite))) + ' °C'],
+      [tr('Indeks panas tertinggi'), kH >= 0 ? loc(rows[kH][6]) + ' °C (' + rows[kH][0] + ', ' + tr(root.USIM.hiClass(rows[kH][6]).name) + ')' : '–'],
+      [tr('Jam dengan indeks panas ≥ 27 °C (waspada)'), String(hiWarn)],
+      [tr('LST maksimum harian'), loc(Math.max(...col(5).filter(isFinite))) + ' °C'],
+      [tr('Jam kebisingan trotoar melampaui baku'), noiseOver + ' (' + tr('baku') + ' ' + std[1] + ' dB(A))'],
+      [tr('Pejalan kaki per hari (perkiraan)'), loc(col(10).filter(isFinite).reduce((a, b) => a + b, 0), 0)],
+      [tr('Energi lampu per hari'), loc(sim.dim.kWh, 1) + ' kWh · ' + tr('hemat') + ' ' + loc(sim.dim.saving * 100, 0) + '% (' + tr(sim.dim.name) + ')']
+    ];
+    // kartu koridor pada jam terpilih (persis seperti di layar)
+    const kpis = [...document.querySelectorAll('#sKpis .s-kpi')].map(e => { const sm = e.querySelector('small'), b = e.querySelector('b'), em = e.querySelector('em'); return [sm ? sm.childNodes[0].textContent.trim() : '', b ? b.textContent.trim() : '', em ? em.textContent.trim() : '']; });
+    const hot = (sim.hot[i0] || []).map(x => [String(x.id), 'LOS ' + x.los, loc(x.q, 0), '×' + loc(x.rel, 1)]);
+    const E = root.US, poles = (sim.ps || []).map(p => { const g = E.localToGeo(p.u, p.v, P.origin); return [String(p.id), num(g.lat, 6), num(g.lng, 6), String((p.ids || []).length), num(p.W, 0)]; });
+    const ver = (root.usDesktop && root.usDesktop.version) || (root.US_VERSION || '');
+    const meta = [
+      [tr('Proyek'), P.name || '–'],
+      [tr('Lokasi (lat, lng)'), num(+P.origin.lat, 6) + ', ' + num(+P.origin.lng, 6)],
+      [tr('Zona waktu'), (c.tz ? c.tz + ' · ' : '') + 'UTC' + (sim.S.tz >= 0 ? '+' : '') + sim.S.tz],
+      [tr('Tanggal'), sim.S.date || '–'],
+      [tr('Cuaca'), tr(c.name || '–')],
+      [tr('Skenario UHI'), st.scen || 'E'],
+      [tr('Grid simulasi'), G.nx + '×' + G.ny + ' (' + loc(G.du, 1) + ' m)'],
+      [tr('Sumber LST'), tr(String((sim.S.lstRef && sim.S.lstRef.src) || '–'))],
+      [tr('Jam terpilih'), hh(st.hour)],
+      [tr('Dibuat'), new Date().toLocaleString(isEN() ? 'en-GB' : 'id-ID')],
+      [tr('Aplikasi'), 'Urban Sensor ' + ver + ' — Respati Wikantiyoso & Pindo Tutuko']
+    ];
+    let image = null;
+    try { const v = st.viz && st.viz.snapshot && st.viz.snapshot(); if (v) image = v; } catch (e) { }
+    const notes = [
+      tr('Semua nilai adalah hasil model (kelas bukti MOD), bukan pengukuran; bersifat indikatif dan perlu dikalibrasi dengan data ukur.'),
+      tr('Suhu udara koridor = suhu latar + panas permukaan yang terbawa angin (CFD 2D) − efek teduh, pada ketinggian 1,5 m.'),
+      c.src === 'open-meteo' ? tr('Data cuaca: Open-Meteo') + ' (' + tr(c.wxSrc || '') + ', CC BY 4.0).' : tr('Cuaca memakai preset asumsi, bukan data tanggal ini.'),
+      tr('Bangunan dan jalan © kontributor OpenStreetMap (ODbL).')
+    ];
+    return { title: tr('Laporan Simulasi Koridor — Urban Sensor'), meta, kpis, cols, rows, DEC, daily, hot, poles, image, notes, fname: ('Laporan_Urban_Sensor_' + (P.name || 'proyek')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + (sim.S.date || '') };
+  }
+  const cell = (D, r, j) => { const v = r[j]; return typeof v === 'number' ? loc(v, D.DEC[j]) : v; };
+  const cellN = (D, r, j) => { const v = r[j]; return typeof v === 'number' ? (isFinite(v) ? +num(v, D.DEC[j]) : null) : v; };
+
+  // ------------------------------------------------------------ ZIP (STORE) + CRC32
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const u8 = s => new TextEncoder().encode(s);
+  function zip(files) { // files: [[name, Uint8Array|string]]
+    const parts = [], cen = []; let off = 0;
+    for (const [name, d0] of files) {
+      const d = typeof d0 === 'string' ? u8(d0) : d0, nm = u8(name), c = crc32(d);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, d);
+      const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+      cen.push(new Uint8Array(e.buffer), nm); off += 30 + nm.length + d.length;
+    }
+    const cs = cen.reduce((a, b) => a + b.length, 0), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true); z.setUint32(12, cs, true); z.setUint32(16, off, true);
+    const all = parts.concat(cen, [new Uint8Array(z.buffer)]), out = new Uint8Array(all.reduce((a, b) => a + b.length, 0)); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
+  }
+  const xe = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+  const dataUrlBytes = d => { const b = atob(d.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  function toJpeg(dataUrl, maxW) { return new Promise(res => { if (!dataUrl) return res(null); const im = new Image(); im.onload = () => { const s = Math.min(1, (maxW || 1400) / im.width), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); res({ url: c.toDataURL('image/jpeg', 0.85), w: c.width, h: c.height }); }; im.onerror = () => res(null); im.src = dataUrl; }); }
+
+  // ------------------------------------------------------------ CSV (tabel per jam)
+  function csv(D) {
+    const q = v => { const s = String(v == null ? '' : v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const lines = [D.cols.map(q).join(';')].concat(D.rows.map(r => r.map((v, j) => typeof v === 'number' ? num(v, D.DEC[j]) : v).map(q).join(';')));
+    return '﻿' + lines.join('\r\n') + '\r\n';
+  }
+
+  // ------------------------------------------------------------ XLSX
+  function xlsx(D) {
+    const colName = n => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+    const sheet = (rows, widths, boldRows) => {
+      const r = rows.map((row, i) => `<row r="${i + 1}">` + row.map((v, j) => { const ref = colName(j) + (i + 1), s = boldRows && boldRows.includes(i) ? ' s="1"' : '';
+        if (v == null || v === '') return `<c r="${ref}"${s}/>`; if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('') + '</row>').join('');
+      const cols = widths ? '<cols>' + widths.map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols>' : '';
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${r}</sheetData></worksheet>`;
+    };
+    const s1 = [[D.title, ''], ...D.meta, ['', ''], [tr('Koridor pada jam terpilih'), '', ''], ...D.kpis, ['', ''], [tr('Ringkasan harian'), ''], ...D.daily, ['', ''], [tr('Catatan'), ''], ...D.notes.map(n => [n])];
+    const b1 = [0, D.meta.length + 2, D.meta.length + D.kpis.length + 4, D.meta.length + D.kpis.length + D.daily.length + 6];
+    const s2 = [D.cols, ...D.rows.map(r => r.map((v, j) => cellN(D, r, j)))];
+    const s3 = [[tr('Tiang'), 'Lat', 'Lng', tr('Jumlah lampu'), tr('Daya') + ' (W)'], ...D.poles.map(r => [r[0], +r[1], +r[2], +r[3], +r[4]])];
+    const s4 = [[tr('Titik'), 'LOS', tr('Pejalan kaki') + '/' + tr('jam'), tr('Relatif')], ...D.hot];
+    const names = [tr('Ringkasan'), tr('Per jam'), tr('Tiang lampu'), tr('Kerumunan')].map(n => n.slice(0, 31));
+    const files = [
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((n, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf fontId="0"/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`],
+      ['xl/worksheets/sheet1.xml', sheet(s1, [44, 34, 40], b1)],
+      ['xl/worksheets/sheet2.xml', sheet(s2, D.cols.map((c, j) => j ? 16 : 8), [0])],
+      ['xl/worksheets/sheet3.xml', sheet(s3, [12, 12, 12, 14, 12], [0])],
+      ['xl/worksheets/sheet4.xml', sheet(s4, [14, 10, 18, 10], [0])]
+    ];
+    return zip(files);
+  }
+
+  // ------------------------------------------------------------ DOCX
+  function docx(D, img) {
+    const p = (t, o) => { o = o || {}; return `<w:p>${o.style ? `<w:pPr><w:pStyle w:val="${o.style}"/></w:pPr>` : ''}<w:r>${o.b || o.sz || o.c ? `<w:rPr>${o.b ? '<w:b/>' : ''}${o.c ? `<w:color w:val="${o.c}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`; };
+    const tbl = (rows, head, sz) => `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="single" w:sz="4" w:color="CBD5E1"/>`).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+      rows.map((r, i) => `<w:tr>${r.map(v => `<w:tc>${head && i === 0 ? '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="E6F2EE"/></w:tcPr>' : ''}<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr>${head && i === 0 ? '<w:b/>' : ''}<w:sz w:val="${sz || 18}"/></w:rPr><w:t xml:space="preserve">${xe(v)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`).join('') + '</w:tbl>';
+    let body = p(D.title, { style: 'Title' }) + tbl(D.meta, false, 18);
+    if (img) { const cx = 6000000, cy = Math.round(cx * img.h / img.w); body += `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="3D"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="3d.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>` + p(tr('Gambar 1 — Tampilan 3D koridor saat laporan dibuat.'), { sz: 16, c: '64748B' }); }
+    body += p(tr('Koridor pada jam terpilih'), { style: 'Heading1' }) + tbl([[tr('Indikator'), tr('Nilai'), tr('Keterangan')], ...D.kpis], true);
+    body += p(tr('Ringkasan harian'), { style: 'Heading1' }) + tbl(D.daily, false);
+    body += p(tr('Hasil per jam'), { style: 'Heading1' }) + tbl([D.cols, ...D.rows.map(r => r.map((v, j) => cell(D, r, j)))], true, 13);
+    if (D.hot.length) body += p(tr('Titik kerumunan pada jam terpilih'), { style: 'Heading1' }) + tbl([[tr('Titik'), 'LOS', tr('Pejalan kaki') + '/' + tr('jam'), tr('Relatif')], ...D.hot], true);
+    if (D.poles.length) body += p(tr('Tiang lampu'), { style: 'Heading1' }) + tbl([[tr('Tiang'), 'Lat', 'Lng', tr('Jumlah lampu'), tr('Daya') + ' (W)'], ...D.poles], true, 15);
+    body += p(tr('Catatan'), { style: 'Heading1' }) + D.notes.map(n => p('• ' + n, { sz: 18 })).join('');
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="20"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="160"/></w:pPr><w:rPr><w:b/><w:color w:val="16211C"/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="C4603D"/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/></w:style></w:styles>`;
+    const files = [
+      ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`],
+      ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+      ['word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdSt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${img ? '<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/3d.jpg"/>' : ''}</Relationships>`],
+      ['word/document.xml', doc], ['word/styles.xml', styles]
+    ];
+    if (img) files.push(['word/media/3d.jpg', dataUrlBytes(img.url)]);
+    return zip(files);
+  }
+
+  // ------------------------------------------------------------ PDF (A4 lanskap, Helvetica WinAnsi)
+  const WR = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500], WB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+  const WIN = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
+  const SUB = { '≥': '>=', '≤': '<=', '→': '->', '₂': '2', '₃': '3', '−': '-', '×': '×', ' ': ' ', ' ': ' ', 'ⓘ': '' };
+  function winBytes(s) { const out = []; for (const ch0 of String(s)) { const ch = SUB[ch0] != null ? SUB[ch0] : ch0; for (const c of ch) { const cp = c.codePointAt(0); if (cp >= 32 && cp < 127) out.push(cp); else if (cp >= 160 && cp <= 255) out.push(cp); else if (WIN[cp]) out.push(WIN[cp]); else if (cp > 0xFFFF || (cp >= 0x2600 && cp < 0x2800)) { } else out.push(63); } } return out; }
+  const tw = (s, sz, b) => winBytes(s).reduce((a, c) => a + ((b ? WB : WR)[c - 32] || 556), 0) * sz / 1000;
+  const pstr = s => '(' + winBytes(s).map(c => c === 40 || c === 41 || c === 92 ? '\\' + String.fromCharCode(c) : c < 127 ? String.fromCharCode(c) : '\\' + c.toString(8).padStart(3, '0')).join('') + ')';
+  function fit(s, sz, b, w) { s = String(s == null ? '' : s); if (tw(s, sz, b) <= w) return s; while (s.length > 1 && tw(s + '…', sz, b) > w) s = s.slice(0, -1); return s + '…'; }
+  function wrap(s, sz, b, w) { const words = String(s).split(/\s+/), lines = []; let cur = ''; for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (tw(t, sz, b) > w && cur) { lines.push(cur); cur = wd; } else cur = t; } if (cur) lines.push(cur); return lines; }
+  function pdf(D, img) {
+    const PW = 842, PH = 595, M = 36, pages = []; let ops = [], y = PH - M;
+    const newPage = () => { if (ops.length) pages.push(ops); ops = []; y = PH - M; };
+    const need = h => { if (y - h < M + 14) newPage(); };
+    const text = (x, yy, s, sz, b, col) => { ops.push(`BT /${b ? 'F2' : 'F1'} ${sz} Tf ${col || '0.2 0.25 0.24'} rg ${x.toFixed(2)} ${yy.toFixed(2)} Td ${pstr(s)} Tj ET`); };
+    const rect = (x, yy, w, h, fill) => ops.push(`${fill} rg ${x.toFixed(2)} ${yy.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    const line = (x1, y1, x2, y2) => ops.push(`0.8 0.84 0.88 RG 0.5 w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
+    const h1 = s => { need(30); y -= 20; text(M, y, s.toUpperCase(), 10, true, '0.77 0.38 0.24'); y -= 8; };
+    const para = (s, sz) => { for (const l of wrap(s, sz || 9, false, PW - 2 * M)) { need(13); y -= (sz || 9) + 3; text(M, y, l, sz || 9); } };
+    const table = (rows, widths, opt) => { opt = opt || {}; const sz = opt.sz || 8.5, rh = sz + 6, W = widths.reduce((a, b) => a + b, 0), sc = (PW - 2 * M) / W, ws = widths.map(w => w * sc);
+      const drawRow = (r, head) => {
+        if (head) { const L = r.map((v, j) => wrap(String(v), sz, true, ws[j] - 6).slice(0, 2)), n = Math.max(...L.map(l => l.length)), hh2 = n * (sz + 1) + 6; need(hh2); y -= hh2; rect(M, y, PW - 2 * M, hh2, '0.90 0.95 0.93');
+          let x = M; L.forEach((ls, j) => { ls.forEach((l, q) => text(x + 3, y + hh2 - 3 - (q + 1) * (sz + 1) + 1, fit(l, sz, true, ws[j] - 6), sz, true)); x += ws[j]; }); line(M, y, PW - M, y); return; }
+        need(rh); y -= rh; let x = M; r.forEach((v, j) => { const s = fit(v, sz, false, ws[j] - 6), right = opt.right && opt.right.includes(j); text(right ? x + ws[j] - 3 - tw(s, sz, false) : x + 3, y + 4, s, sz, false); x += ws[j]; }); line(M, y, PW - M, y); };
+      rows.forEach((r, i) => { if (opt.head && i === 0) drawRow(r, true); else { if (opt.head && y - rh < M + 14) { newPage(); drawRow(rows[0], true); } drawRow(r, false); } }); y -= 4; };
+    // isi
+    rect(0, PH - 6, PW, 6, '0.15 0.42 0.36');
+    y -= 10; text(M, y, D.title, 17, true, '0.09 0.13 0.11'); y -= 6;
+    table(D.meta.map(r => [r[0], r[1]]), [28, 72], { sz: 8.5 });
+    let imgObj = null;
+    if (img) { const h = Math.min(300, y - M - 40, 380 * img.h / img.w), w = h * img.w / img.h; need(h + 20); y -= h + 4; imgObj = { w: img.w, h: img.h, data: dataUrlBytes(img.url) }; ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${M} ${y.toFixed(2)} cm /Im1 Do Q`); y -= 12; text(M, y, tr('Gambar 1 — Tampilan 3D koridor saat laporan dibuat.'), 8, false, '0.39 0.45 0.55'); }
+    h1(tr('Koridor pada jam terpilih')); table([[tr('Indikator'), tr('Nilai'), tr('Keterangan')], ...D.kpis], [30, 18, 52], { head: true });
+    h1(tr('Ringkasan harian')); table(D.daily, [40, 60]);
+    newPage(); h1(tr('Hasil per jam')); table([D.cols, ...D.rows.map(r => r.map((v, j) => cell(D, r, j)))], [5, 6, 7, 5, 6, 6, 7, 6, 6, 6, 7, 7, 7, 6, 5], { head: true, sz: 7, right: D.cols.map((c, j) => j).slice(1) });
+    if (D.hot.length) { h1(tr('Titik kerumunan pada jam terpilih')); table([[tr('Titik'), 'LOS', tr('Pejalan kaki') + '/' + tr('jam'), tr('Relatif')], ...D.hot], [30, 20, 30, 20], { head: true }); }
+    if (D.poles.length) { h1(tr('Tiang lampu') + ' (' + D.poles.length + ')'); table([[tr('Tiang'), 'Lat', 'Lng', tr('Jumlah lampu'), tr('Daya') + ' (W)'], ...D.poles], [24, 22, 22, 16, 16], { head: true, sz: 7.5, right: [1, 2, 3, 4] }); }
+    h1(tr('Catatan')); D.notes.forEach(n => para('• ' + n, 8.5));
+    newPage();
+    // rakit objek
+    const objs = [], add = s => { objs.push(s); return objs.length; }, enc = s => typeof s === 'string' ? u8(s) : s;
+    const fF1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), fF2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    let im = 0; if (imgObj) { const hd = u8(`<< /Type /XObject /Subtype /Image /Width ${imgObj.w} /Height ${imgObj.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgObj.data.length} >>\nstream\n`), tl = u8('\nendstream'), b = new Uint8Array(hd.length + imgObj.data.length + tl.length); b.set(hd); b.set(imgObj.data, hd.length); b.set(tl, hd.length + imgObj.data.length); im = add(b); }
+    const pagesId = objs.length + 1 + pages.length * 2; const kids = [];
+    pages.forEach((o, k) => { const foot = `BT /F1 7 Tf 0.39 0.45 0.55 rg ${M} 20 Td ${pstr('Urban Sensor · ' + D.meta[0][1])} Tj ET BT /F1 7 Tf 0.39 0.45 0.55 rg ${PW - M - 40} 20 Td ${pstr((isEN() ? 'Page ' : 'Hlm. ') + (k + 1) + '/' + pages.length)} Tj ET`;
+      const content = o.join('\n') + '\n' + foot, cid = add(`<< /Length ${u8(content).length} >>\nstream\n${content}\nendstream`);
+      kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 ${fF1} 0 R /F2 ${fF2} 0 R >>${im ? ` /XObject << /Im1 ${im} 0 R >>` : ''} >> /Contents ${cid} 0 R >>`)); });
+    add(`<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`);
+    const cat = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`), info = add(`<< /Title ${pstr(D.title)} /Producer (Urban Sensor) >>`);
+    const chunks = [u8('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n')], offs = []; let pos = chunks[0].length;
+    objs.forEach((o, k) => { const head = u8(`${k + 1} 0 obj\n`), body = enc(o), tail = u8('\nendobj\n'); offs.push(pos); chunks.push(head, body, tail); pos += head.length + body.length + tail.length; });
+    const xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R /Info ${info} 0 R >>\nstartxref\n${pos}\n%%EOF\n`;
+    chunks.push(u8(xref)); const out = new Uint8Array(chunks.reduce((a, b) => a + b.length, 0)); let p = 0; for (const c of chunks) { out.set(c, p); p += c.length; } return out;
+  }
+
+  // ------------------------------------------------------------ unduh & dialog
+  const MIME = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', csv: 'text/csv;charset=utf-8' };
+  function save(name, data, type) { const b = new Blob([data], { type }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  async function build(fmt) {
+    const D = collect(); const img = (fmt === 'pdf' || fmt === 'docx') ? await toJpeg(D.image, 1400) : null;
+    const data = fmt === 'pdf' ? pdf(D, img) : fmt === 'xlsx' ? xlsx(D) : fmt === 'docx' ? docx(D, img) : csv(D);
+    return { name: D.fname + (fmt === 'csv' ? '_per-jam' : '') + '.' + fmt, data, type: MIME[fmt] };
+  }
+  async function download(fmt) {
+    const run = () => build(fmt).then(r => { save(r.name, r.data, r.type); return r; });
+    try { return root.US_BUSY ? await root.US_BUSY.run(tr('Menyusun laporan') + ' ' + fmt.toUpperCase() + '…', run) : await run(); }
+    catch (e) { const t = root.US_APP && root.US_APP.toast; if (t) t(String(e && e.message || e)); else alert(String(e && e.message || e)); }
+  }
+  function dialog() {
+    const S2 = root.US_SIMPLE; if (!S2 || !S2.modal) return;
+    const has = !!(S2.st && S2.st.sim);
+    S2.modal(`<h3>📄 ${tr('Unduh laporan')}</h3><p class="s-note">${has ? tr('Laporan memuat lokasi, cuaca, kartu koridor pada jam terpilih, ringkasan harian, tabel 24 jam, titik kerumunan, daftar tiang lampu, dan tampilan 3D.') : tr('Jalankan simulasi dulu sebelum membuat laporan.')}</p>
+      <div class="s-row" style="flex-wrap:wrap;gap:8px">${[['pdf', 'PDF'], ['xlsx', 'Excel (.xlsx)'], ['docx', 'Word (.docx)'], ['csv', 'CSV ' + tr('per jam')]].map(([f, l]) => `<button class="btn ${f === 'pdf' ? 'pri' : 'ghost'} sm" data-rep="${f}"${has ? '' : ' disabled'}>⬇ ${l}</button>`).join('')}</div>
+      <p class="s-note" style="margin-top:10px">${tr('Laporan pencahayaan rinci (zona, silau, energi):')} <button class="btn ghost sm" id="repHtml">⬇ HTML</button></p>`);
+    document.querySelectorAll('[data-rep]').forEach(b => b.onclick = () => download(b.dataset.rep));
+    const hb = document.getElementById('repHtml'); if (hb) hb.onclick = () => { const b = document.getElementById('btnReport'); if (b) b.click(); };
+  }
+  root.US_REPORT = { collect, csv, xlsx, docx, pdf, zip, crc32, build, download, dialog };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
