@@ -1,7 +1,7 @@
 {
-  "version": "2.5.23",
+  "version": "2.5.24",
   "electron": 38,
-  "asar": "app-e38-2.5.23.asar.bin",
-  "size": 39064785,
-  "notes": "Space Syntax & UNA disamakan dengan Ruang Syntax: mesin depthmapX 0.9.1 (Tulip 1024 + Choice, semua kolom + NACH/NAIN per radius), UNA modul Ruang Syntax; peta bisa digeser & zoom; tampilan warna lengkap; alamat lokasi otomatis dari OSM; buku panduan bab baru."
+  "asar": "app-e38-2.5.24.asar.bin",
+  "size": 39066022,
+  "notes": "Pembaruan saat membuka aplikasi lebih cepat dan andal: info versi dan berkas diambil dari urbansensor.labkota.com (CDN GitHub Pages), batas tunggu 8 detik, API GitHub sebagai cadangan — tampilan versi lama tidak muncul lebih dulu."
 }
