@@ -1,7 +1,7 @@
 {
-  "version": "2.5.21",
+  "version": "2.5.22",
   "electron": 38,
-  "asar": "app-e38-2.5.21.asar.bin",
-  "size": 35898786,
-  "notes": "Laporan simulasi koridor dalam PDF, Excel (.xlsx), Word (.docx), dan CSV: lokasi, cuaca, kartu koridor, ringkasan harian, tabel 24 jam, kerumunan, tiang lampu, gambar 3D."
+  "asar": "app-e38-2.5.22.asar.bin",
+  "size": 35937418,
+  "notes": "Menu baru Space Syntax & UNA (integrasi/choice segmen angular; Reach, Gravity, Closeness, Straightness, Betweenness). Nama proyek dan laporan memakai alamat dari peta (mis. Hirosaka, Kanazawa, Ishikawa, Jepang); pencarian alamat di peta kini mencakup luar Indonesia."
 }

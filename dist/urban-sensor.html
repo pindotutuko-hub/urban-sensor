@@ -1144,6 +1144,22 @@ body[data-view="indikator"] #vInd{display:block}
 
 .ix-legend{margin:10px 0 12px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:12.5px;line-height:1.9;color:#334155}.ix-legend>span{display:inline-flex;align-items:center;gap:4px;margin-right:14px;white-space:nowrap}
 @media (max-width:900px){.ix-legend>span{white-space:normal}}
+/* Space Syntax & UNA */
+body[data-view="jaringan"] #vNet{display:block}
+.net-wrap{display:grid;grid-template-columns:300px 1fr;gap:14px;margin:12px 0}
+.net-side{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px}
+.net-side .s-fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#475569}
+.net-side select,.net-side input{padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;font-size:13px;background:#fff}
+.net-stat{font-size:12.5px;line-height:1.55;color:#334155}
+.net-main{position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-width:0}
+.net-main canvas{width:100%;height:min(62vh,620px);display:block;border-radius:10px;cursor:crosshair}
+.net-leg{position:absolute;left:22px;top:22px;background:rgba(255,255,255,.92);border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:12px;min-width:190px}
+.net-leg:empty,.net-info:empty{display:none}
+.net-leg .s-bar{height:9px;border-radius:5px;margin:5px 0 3px}
+.net-leg .s-ticks{display:flex;justify-content:space-between;color:#475569}
+.net-info{position:absolute;right:22px;top:22px;background:rgba(255,255,255,.95);border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:12px;max-width:280px;line-height:1.5}
+#nTop h3{font-size:13px;margin:12px 2px 6px}
+@media (max-width:900px){.net-wrap{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -14685,7 +14701,7 @@ return a / b;`,fee=`
   const tzName = z => ({ 7: 'WIB', 8: 'WITA', 9: 'WIT' })[z] || ('UTC+' + z);
 
   async function nominatim(q, opts) {
-    const u = `${NOMINATIM}/search?format=jsonv2&countrycodes=id&addressdetails=1&limit=${(opts && opts.limit) || 8}&accept-language=${(root.I18N && root.I18N.lang) || 'id'}&q=${encodeURIComponent(q)}`;
+    const u = `${NOMINATIM}/search?format=jsonv2${opts && opts.all ? '' : '&countrycodes=id'}&addressdetails=1&limit=${(opts && opts.limit) || 8}&accept-language=${(root.I18N && root.I18N.lang) || 'id'}&q=${encodeURIComponent(q)}`;
     const r = await fetch(u, { headers: { 'Accept': 'application/json' } }); if (!r.ok) throw new Error('Nominatim ' + r.status);
     return (await r.json()).map(x => ({
       name: x.name || x.display_name.split(',')[0], label: x.display_name, lat: +x.lat, lng: +x.lon, type: x.type, cls: x.category || x.class,
@@ -14695,7 +14711,8 @@ return a / b;`,fee=`
   }
   async function reverse(lat, lng) {
     const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&addressdetails=1&accept-language=${(root.I18N && root.I18N.lang) || 'id'}&lat=${lat}&lon=${lng}`); if (!r.ok) return null; const x = await r.json();
-    return { label: x.display_name, state: x.address && (x.address.state || x.address.region), city: x.address && (x.address.city || x.address.town || x.address.county), road: x.address && x.address.road };
+    const a = x.address || {}, area = a.quarter || a.neighbourhood || a.suburb || a.village || a.hamlet || '', city = a.city || a.town || a.municipality || a.county || '';
+    return { label: x.display_name, state: a.state || a.region || a.province, city, road: a.road, area, country: a.country || '', short: [area, city, a.state || a.province || a.region, a.country].filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join(', ') };
   }
 
   // beberapa server Overpass dicoba bertahap (jeda 4 s) dan yang pertama berhasil dipakai; sisanya dibatalkan
@@ -20709,7 +20726,57 @@ window.US_EN = {
   "Tiang lampu": "Lamp poles",
   "Titik kerumunan pada jam terpilih": "Crowding points at the selected hour",
   "Zona waktu": "Time zone",
-  "per jam": "hourly"
+  "per jam": "hourly",
+  "10 teratas": "Top 10",
+  "Analisis konfigurasi jaringan jalan: integrasi dan choice (Space Syntax), serta aksesibilitas bangunan (Urban Network Analysis).": "Street network configuration analysis: integration and choice (Space Syntax), and building accessibility (Urban Network Analysis).",
+  "Analisis segmen angular pada garis as jalan OSM (road-centre-line): kedalaman = jumlah sudut belok / 90°. NAIN = NC^1,2 / TD; NACH = log(CH + 1) / log(TD + 3) (Hillier, Yang & Turner 2012). Radius = jarak metrik antartitik tengah segmen. Hasil DER, indikatif; tepi peta memengaruhi nilai global (efek tepi).": "Angular segment analysis on OSM road-centre lines: depth = sum of turn angles / 90°. NAIN = NC^1.2 / TD; NACH = log(CH + 1) / log(TD + 3) (Hillier, Yang & Turner 2012). Radius = metric distance between segment midpoints. DER results, indicative; the map edge affects global values (edge effect).",
+  "Belum ada data jalan OSM. Pilih lokasi di menu Koridor (Pilih lokasi di peta / Contoh 3D Kayutangan) agar jalan dan bangunan termuat.": "No OSM road data yet. Choose a location in the Corridor menu (Pick a location on the map / Kayutangan 3D example) so roads and buildings are loaded.",
+  "Betweenness ruas": "Segment betweenness",
+  "Bobot bangunan": "Building weight",
+  "Choice (jumlah lintasan)": "Choice (path count)",
+  "Choice ternormalisasi (NACH)": "Normalised choice (NACH)",
+  "Closeness": "Closeness",
+  "Contoh 3D Kayutangan": "Kayutangan 3D example",
+  "Data jalan dan bangunan © kontributor OpenStreetMap (ODbL).": "Road and building data © OpenStreetMap contributors (ODbL).",
+  "Gravity": "Gravity",
+  "Hitung": "Compute",
+  "Integrasi ternormalisasi (NAIN)": "Normalised integration (NAIN)",
+  "Intelligibility": "Intelligibility",
+  "Jalan kendaraan saja": "Vehicle roads only",
+  "Jaringan": "Network",
+  "Kedalaman rerata (Mean Depth)": "Mean depth",
+  "Konfigurasi jaringan jalan: integrasi & choice (Space Syntax), aksesibilitas bangunan (UNA)": "Street network configuration: integration & choice (Space Syntax), building accessibility (UNA)",
+  "Luas lantai (tapak × lantai)": "Floor area (footprint × floors)",
+  "Luas tapak (m²)": "Footprint area (m²)",
+  "Pejalan kaki & kendaraan": "Pedestrians & vehicles",
+  "Radius": "Radius",
+  "Radius jarak jaringan": "Network distance radius",
+  "Reach": "Reach",
+  "Ruas": "Segment",
+  "Sama (1 per bangunan)": "Equal (1 per building)",
+  "Semua jalur (termasuk pejalan kaki)": "All paths (including pedestrian)",
+  "Space Syntax & UNA": "Space Syntax & UNA",
+  "Space Syntax: analisis segmen angular": "Space Syntax: angular segment analysis",
+  "Straightness": "Straightness",
+  "Tekan Hitung untuk menjalankan analisis.": "Press Compute to run the analysis.",
+  "UNA (Sevtsuk & Mekonnen 2012): bangunan dihubungkan ke ruas terdekat. Reach = Σ W; Gravity = Σ W / e^(β·d); Closeness = 1 / Σ d·W; Straightness = Σ (jarak lurus / jarak jaringan)·W, untuk bangunan dalam radius jarak jaringan. Betweenness ruas = bobot tujuan yang dilalui jalur terpendek. Hasil DER, indikatif.": "UNA (Sevtsuk & Mekonnen 2012): buildings are linked to the nearest segment. Reach = Σ W; Gravity = Σ W / e^(β·d); Closeness = 1 / Σ d·W; Straightness = Σ (straight-line / network distance)·W, for buildings within the network radius. Segment betweenness = destination weight passing along shortest paths. DER results, indicative.",
+  "UNA: aksesibilitas bangunan": "UNA: building accessibility",
+  "Ukuran": "Measure",
+  "analisis garis as jalan": "road-centre-line analysis",
+  "konektivitas vs NAIN": "connectivity vs NAIN",
+  "lantai": "floors",
+  "maks": "max",
+  "median": "median",
+  "radius": "radius",
+  "ruas": "segments",
+  "segmen": "segments",
+  "segmen jalan": "street segments",
+  "simpul": "nodes",
+  "tanpa nama": "unnamed",
+  "Alamat": "Address",
+  "Mencari alamat…": "Finding address…",
+  "Jalan (tanpa trotoar & jalan setapak)": "Streets (no sidewalks or footpaths)",
+  "Semua jalur (termasuk trotoar & jalan setapak)": "All paths (including sidewalks and footpaths)"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23056,7 +23123,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     $('#pkGps').onclick = () => navigator.geolocation && navigator.geolocation.getCurrentPosition(g => { map.setView([g.coords.latitude, g.coords.longitude], 17); choose(g.coords.latitude, g.coords.longitude); }, () => $('#pkNote').textContent = tr('GPS tidak tersedia'));
     const search = async () => { const q = $('#pkQ').value.trim(); if (!q) return; const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)\s*$/);
       if (m) { map.setView([+m[1], +m[2]], 17); return choose(+m[1], +m[2]); }
-      $('#pkList').innerHTML = '…'; try { const Lx = await USITE.nominatim(q); $('#pkList').innerHTML = Lx.slice(0, 8).map((c, i) => `<button class="btn ghost sm" data-pi="${i}">${esc(c.label)}</button>`).join('') || tr('Tidak ditemukan');
+      $('#pkList').innerHTML = '…'; try { const Lx = await USITE.nominatim(q, { all: true }); $('#pkList').innerHTML = Lx.slice(0, 8).map((c, i) => `<button class="btn ghost sm" data-pi="${i}">${esc(c.label)}</button>`).join('') || tr('Tidak ditemukan');
         $$('#pkList [data-pi]').forEach(b => b.onclick = () => { const c = Lx[+b.dataset.pi]; $('#pkList').innerHTML = ''; map.setView([c.lat, c.lng], 16); choose(c.lat, c.lng); }); } catch (e) { $('#pkList').innerHTML = tr('Gagal (butuh internet)') + ': ' + esc(e.message); } };
     $('#pkGo').onclick = search; $('#pkQ').onkeydown = e => { if (e.key === 'Enter') search(); };
     $('#pkMake').onclick = async () => {
@@ -23065,7 +23132,11 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       $('#pkNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, size / 2 + 50); lamps = X.lamps; } catch (e) { }
       const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng, pt.lat); np.calc.tz = tz.tz; if (!(pt.lat > -11.5 && pt.lat < 6.5 && pt.lng > 94.5 && pt.lng < 141.5)) np.climate = Object.assign({}, np.climate || {}, { preset: 'nyata', date: new Date().toISOString().slice(0, 10) });
-      if (kind === 'kawasan') { np.simArea = areaAround(np, pick.lat, pick.lng, size); np.name = tr('Kawasan') + ' ' + (road.name || '') + ' (' + size + ' × ' + size + ' m)'; }
+      let adr = null; try { $('#pkNote').textContent = tr('Mencari alamat…'); adr = await USITE.reverse(pick.lat, pick.lng); } catch (e) { }
+      const rn = road.name && road.name !== tr('Titik terpilih') ? road.name : '';
+      if (adr) { np.site = np.site || {}; np.site.address = adr.label; np.site.place = adr.short; }
+      if (kind === 'kawasan') { np.simArea = areaAround(np, pick.lat, pick.lng, size); np.name = tr('Kawasan') + ' ' + [rn, adr && adr.short].filter(Boolean).join(', ') + ' (' + size + ' × ' + size + ' m)'; }
+      else if (adr && adr.short) np.name = tr('Koridor') + ' ' + [rn, adr.short].filter(Boolean).join(', ');
       closeModal(); st.sim = null; st.camSet = false; st.sel = null; fixPoles(np); A().loadProject(np, tr('Lokasi dibuat dari peta')); $('#sCase').value = 'cur'; writeInputs();
       await fetchOsm(false); syncScene(true); show3d(kind === 'kawasan' ? tr('Kawasan 3D dibuat. Tekan Jalankan simulasi untuk peta iklim; Bangunan 3D riil memakai tinggi dari Google 3D bila ada kunci API.') : '');
     };
@@ -24576,6 +24647,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const ver = (root.usDesktop && root.usDesktop.version) || (root.US_VERSION || '');
     const meta = [
       [tr('Proyek'), P.name || '–'],
+      [tr('Alamat'), (P.site && (P.site.address || P.site.place)) || '–'],
       [tr('Lokasi (lat, lng)'), num(+P.origin.lat, 6) + ', ' + num(+P.origin.lng, 6)],
       [tr('Zona waktu'), (c.tz ? c.tz + ' · ' : '') + 'UTC' + (sim.S.tz >= 0 ? '+' : '') + sim.S.tz],
       [tr('Tanggal'), sim.S.date || '–'],
@@ -24595,7 +24667,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       c.src === 'open-meteo' ? tr('Data cuaca: Open-Meteo') + ' (' + tr(c.wxSrc || '') + ', CC BY 4.0).' : tr('Cuaca memakai preset asumsi, bukan data tanggal ini.'),
       tr('Bangunan dan jalan © kontributor OpenStreetMap (ODbL).')
     ];
-    return { title: tr('Laporan Simulasi Koridor — Urban Sensor'), meta, kpis, cols, rows, DEC, daily, hot, poles, image, notes, fname: ('Laporan_Urban_Sensor_' + (P.name || 'proyek')).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_' + (sim.S.date || '') };
+    return { title: tr('Laporan Simulasi Koridor — Urban Sensor'), meta, kpis, cols, rows, DEC, daily, hot, poles, image, notes, fname: ('Laporan_Urban_Sensor_' + (P.name || 'proyek')).replace(/[^\p{L}\p{N}\- ]+/gu, '').trim().replace(/\s+/g, '_') + '_' + (sim.S.date || '') };
   }
   const cell = (D, r, j) => { const v = r[j]; return typeof v === 'number' ? loc(v, D.DEC[j]) : v; };
   const cellN = (D, r, j) => { const v = r[j]; return typeof v === 'number' ? (isFinite(v) ? +num(v, D.DEC[j]) : null) : v; };
@@ -24738,7 +24810,17 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   // ------------------------------------------------------------ unduh & dialog
   const MIME = { pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', csv: 'text/csv;charset=utf-8' };
   function save(name, data, type) { const b = new Blob([data], { type }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  // alamat dari peta (Nominatim) bila belum ada; nama proyek disesuaikan bila tidak memuat kota lokasi
+  async function ensurePlace() {
+    const A = root.US_APP, P = A && A.P; if (!P || !P.origin || !root.USITE || !root.USITE.reverse) return;
+    const key = (+P.origin.lat).toFixed(5) + ',' + (+P.origin.lng).toFixed(5); P.site = P.site || {};
+    if (P.site.address && P.site.addrAt === key) return;
+    try { const a = await root.USITE.reverse(+P.origin.lat, +P.origin.lng); if (!a) return; P.site.address = a.label; P.site.place = a.short; P.site.addrAt = key;
+      const city = a.city || a.state || ''; if (a.short && city && !(P.name || '').includes(city)) P.name = tr('Kawasan') + ' ' + [a.road, a.short].filter(Boolean).join(', ');
+      if (A.persist) A.persist(); } catch (e) { }
+  }
   async function build(fmt) {
+    await ensurePlace();
     const D = collect(); const img = (fmt === 'pdf' || fmt === 'docx') ? await toJpeg(D.image, 1400) : null;
     const data = fmt === 'pdf' ? pdf(D, img) : fmt === 'xlsx' ? xlsx(D) : fmt === 'docx' ? docx(D, img) : csv(D);
     return { name: D.fname + (fmt === 'csv' ? '_per-jam' : '') + '.' + fmt, data, type: MIME[fmt] };
@@ -24762,6 +24844,253 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
 
 </script>
 <script>
+/* Urban Sensor — menu Space Syntax & UNA (analisis jaringan jalan).
+ * Space Syntax: analisis segmen angular pada garis as jalan OSM (road-centre-line; Turner 2007), ukuran NAIN dan NACH
+ *   (Hillier, Yang & Turner 2012), Mean Depth, Choice, Connectivity, radius metrik n/400/800/1200/2000 m.
+ * UNA (Urban Network Analysis; Sevtsuk & Mekonnen 2012): Reach, Gravity, Closeness, Straightness per bangunan,
+ *   dan Betweenness per ruas jalan, berbobot bangunan (1, luas tapak, atau luas lantai), radius jarak jaringan.
+ * Data: P.site.roads (OSM, [lat,lng]) dan P.site.buildings. Hasil model (DER), indikatif.
+ * API: UNET.segments(P, opt) · UNET.syntax(net, opt) · UNET.una(P, net, opt) · UNET.render(tab) · UNET.TABS */
+(function (root) {
+  'use strict';
+  const tr = s => (root.I18N && root.I18N.t ? root.I18N.t(s) : s);
+  const D2R = Math.PI / 180;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // ------------------------------------------------------------ jaringan: simpul OSM + segmen antar-verteks
+  const MOTOR = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|service|road)(_link)?$/;
+  function segments(P, opt) {
+    opt = opt || {}; const E = root.US, roads = ((P.site && P.site.roads) || []).filter(r => (r.line || []).length > 1 && (opt.mode !== 'motor' || MOTOR.test(r.hw || '')));
+    if (!roads.length) return null;
+    const id = new Map(), X = [], Y = [], node = (u, v) => { const k = Math.round(u * 2) + ',' + Math.round(v * 2); let i = id.get(k); if (i == null) { i = X.length; id.set(k, i); X.push(u); Y.push(v); } return i; };
+    const S = [];
+    roads.forEach((r, ri) => { let prev = null; r.line.forEach(q => { const l = E.geoToLocal(q[0], q[1], P.origin), i = node(l.u, l.v); if (prev != null && prev !== i) { const len = Math.hypot(X[i] - X[prev], Y[i] - Y[prev]); if (len > 0.3) S.push({ a: prev, b: i, len, road: ri, name: r.name || '', hw: r.hw || '' }); } prev = i; }); });
+    // buang segmen ganda (dua way OSM berimpit)
+    const seen = new Set(), seg = S.filter(s => { const k = s.a < s.b ? s.a + '-' + s.b : s.b + '-' + s.a; if (seen.has(k)) return false; seen.add(k); return true; });
+    const inc = Array.from({ length: X.length }, () => []); seg.forEach((s, k) => { inc[s.a].push(k); inc[s.b].push(k); });
+    return { X, Y, seg, inc, roads, mode: opt.mode || 'all' };
+  }
+
+  // ------------------------------------------------------------ heap biner sederhana
+  function Heap() { const H = []; return { get size() { return H.length; }, push(d, i) { H.push([d, i]); let c = H.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (H[p][0] <= H[c][0]) break; [H[p], H[c]] = [H[c], H[p]]; c = p; } },
+    pop() { const t = H[0], l = H.pop(); if (H.length) { H[0] = l; let c = 0; for (;;) { const a = 2 * c + 1, b = a + 1; let m = c; if (a < H.length && H[a][0] < H[m][0]) m = a; if (b < H.length && H[b][0] < H[m][0]) m = b; if (m === c) break; [H[m], H[c]] = [H[c], H[m]]; c = m; } } return t; } }; }
+
+  // ------------------------------------------------------------ Space Syntax: analisis segmen angular
+  // graf segmen: dua segmen yang berbagi simpul terhubung; bobot = sudut belok / 90° (lurus = 0, siku = 1).
+  function segGraph(net) {
+    const { X, Y, seg, inc } = net, N = seg.length, adj = Array.from({ length: N }, () => []);
+    const dirAt = (s, n) => { const o = s.a === n ? s.b : s.a; const dx = X[n] - X[o], dy = Y[n] - Y[o], m = Math.hypot(dx, dy) || 1; return [dx / m, dy / m]; }; // arah menuju simpul n
+    inc.forEach((L, n) => { for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) { if (i === j) continue; const s = seg[L[i]], t = seg[L[j]], d1 = dirAt(s, n), d2 = dirAt(t, n);
+      // keluar dari n lewat t = kebalikan arah menuju n
+      const dot = Math.max(-1, Math.min(1, d1[0] * -d2[0] + d1[1] * -d2[1])), ang = Math.acos(dot) / D2R; adj[L[i]].push(L[j], ang / 90, (s.len + t.len) / 2); } });
+    return adj;
+  }
+  // opt: { radius: Infinity|meter, onProgress(f) } → { NAIN, NACH, MD, TD, NC, CH, CONN } per segmen
+  async function syntax(net, opt) {
+    opt = opt || {}; const R = opt.radius || Infinity, adj = segGraph(net), N = net.seg.length;
+    const TD = new Float64Array(N), NC = new Float64Array(N), CH = new Float64Array(N), CONN = new Float64Array(N);
+    for (let i = 0; i < N; i++) { const s = net.seg[i]; CONN[i] = net.inc[s.a].length + net.inc[s.b].length - 2; }
+    const done = new Uint8Array(N), ang = new Float64Array(N).fill(Infinity), met = new Float64Array(N).fill(Infinity), sig = new Float64Array(N), del = new Float64Array(N), inR = new Uint8Array(N), P = Array.from({ length: N }, () => []);
+    const t0 = Date.now();
+    for (let o = 0; o < N; o++) {
+      // 1) cakupan radius metrik (jarak tengah-ke-tengah segmen)
+      const touched = [];
+      if (isFinite(R)) { met[o] = 0; const H = Heap(); H.push(0, o); touched.push(o); inR[o] = 1;
+        while (H.size) { const [d, i] = H.pop(); if (d > met[i]) continue; const A = adj[i]; for (let k = 0; k < A.length; k += 3) { const j = A[k], nd = d + A[k + 2]; if (nd <= R && nd < met[j]) { if (met[j] === Infinity) touched.push(j); met[j] = nd; inR[j] = 1; H.push(nd, j); } } } }
+      // 2) Dijkstra angular + Brandes (choice)
+      const order = [], H = Heap(); ang[o] = 0; sig[o] = 1; H.push(0, o); const seenA = [o];
+      while (H.size) { const [d, i] = H.pop(); if (done[i] || d > ang[i] + 1e-12) continue; done[i] = 1; order.push(i); const A = adj[i];
+        for (let k = 0; k < A.length; k += 3) { const j = A[k]; if (done[j] || (isFinite(R) && !inR[j])) continue; const nd = d + A[k + 1];
+          if (nd < ang[j] - 1e-9) { if (ang[j] === Infinity) seenA.push(j); ang[j] = nd; sig[j] = sig[i]; P[j] = [i]; H.push(nd, j); }
+          else if (Math.abs(nd - ang[j]) <= 1e-9) { sig[j] += sig[i]; P[j].push(i); } } }
+      let td = 0; for (const i of order) td += ang[i]; TD[o] = td; NC[o] = order.length;
+      for (let q = order.length - 1; q >= 0; q--) { const w = order[q]; for (const v of P[w]) del[v] += sig[v] / sig[w] * (1 + del[w]); if (w !== o) CH[w] += del[w]; }
+      for (const i of seenA) { ang[i] = Infinity; sig[i] = 0; del[i] = 0; P[i] = []; done[i] = 0; }
+      for (const i of touched) { met[i] = Infinity; inR[i] = 0; }
+      if (o % 40 === 39) { if (opt.onProgress) opt.onProgress((o + 1) / N); await sleep(0); }
+    }
+    for (let i = 0; i < N; i++) CH[i] /= 2; // pasangan tak berarah dihitung dua kali
+    const NAIN = new Float64Array(N), NACH = new Float64Array(N), MD = new Float64Array(N);
+    for (let i = 0; i < N; i++) { NAIN[i] = TD[i] > 0 ? Math.pow(NC[i], 1.2) / TD[i] : NaN; NACH[i] = Math.log(CH[i] + 1) / Math.log(TD[i] + 3); MD[i] = NC[i] > 1 ? TD[i] / (NC[i] - 1) : NaN; }
+    return { NAIN, NACH, MD, TD, NC, CH, CONN, LEN: Float64Array.from(net.seg, s => s.len), radius: R, ms: Date.now() - t0 };
+  }
+
+  // ------------------------------------------------------------ UNA: bangunan sebagai asal/tujuan pada jaringan metrik
+  function polyArea(pts) { let a = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j].u + pts[i].u) * (pts[j].v - pts[i].v); return Math.abs(a / 2); }
+  function buildingsOn(P, net, weight) {
+    const E = root.US, { X, Y, seg } = net, cell = 60, grid = new Map();
+    seg.forEach((s, k) => { const x0 = Math.min(X[s.a], X[s.b]), x1 = Math.max(X[s.a], X[s.b]), y0 = Math.min(Y[s.a], Y[s.b]), y1 = Math.max(Y[s.a], Y[s.b]);
+      for (let a = Math.floor(x0 / cell); a <= Math.floor(x1 / cell); a++) for (let b = Math.floor(y0 / cell); b <= Math.floor(y1 / cell); b++) { const key = a + ',' + b; (grid.get(key) || grid.set(key, []).get(key)).push(k); } });
+    const out = [];
+    ((P.site && P.site.buildings) || []).filter(b => !b.part && (b.poly || []).length > 2).forEach(b => {
+      const pts = b.poly.map(q => E.geoToLocal(q[0], q[1], P.origin)), cu = pts.reduce((a, p) => a + p.u, 0) / pts.length, cv = pts.reduce((a, p) => a + p.v, 0) / pts.length;
+      let best = null; for (let r = 1; r <= 4 && !best; r++) { const ca = Math.floor(cu / cell), cb = Math.floor(cv / cell), cand = new Set();
+        for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) (grid.get((ca + a) + ',' + (cb + c)) || []).forEach(k => cand.add(k));
+        cand.forEach(k => { const s = seg[k], ax = X[s.a], ay = Y[s.a], dx = X[s.b] - ax, dy = Y[s.b] - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((cu - ax) * dx + (cv - ay) * dy) / L2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(cu - px, cv - py);
+          if (!best || d < best.d) best = { k, t, d }; }); }
+      if (!best || best.d > 150) return;
+      const area = polyArea(pts), fl = Math.max(1, Math.round(((b.h1 || 0) - (b.h0 || 0)) / 3.2) || +b.levels || 1);
+      out.push({ id: b.id, name: b.name || '', u: cu, v: cv, poly: pts, seg: best.k, t: best.t, link: best.d, area, floors: fl, W: weight === 'area' ? area : weight === 'floor' ? area * fl : 1 });
+    });
+    return out;
+  }
+  // opt: { radius, weight: 'one'|'area'|'floor', beta, onProgress } → per bangunan: reach, gravity, closeness, straightness; per segmen: btw
+  async function una(P, net, opt) {
+    opt = opt || {}; const R = opt.radius || 600, beta = opt.beta != null ? +opt.beta : 0.002, B = buildingsOn(P, net, opt.weight || 'one');
+    const { X, Y, seg, inc } = net, Nn = X.length, nb = B.length, t0 = Date.now();
+    const adjN = Array.from({ length: Nn }, () => []); seg.forEach((s, k) => { adjN[s.a].push(s.b, s.len, k); adjN[s.b].push(s.a, s.len, k); });
+    const bySeg = new Map(); B.forEach((b, i) => (bySeg.get(b.seg) || bySeg.set(b.seg, []).get(b.seg)).push(i));
+    const reach = new Float64Array(nb), grav = new Float64Array(nb), clo = new Float64Array(nb), str = new Float64Array(nb), btw = new Float64Array(seg.length);
+    const D = new Float64Array(Nn).fill(Infinity), pe = new Int32Array(Nn).fill(-1), pn = new Int32Array(Nn).fill(-1), flow = new Float64Array(Nn);
+    for (let i = 0; i < nb; i++) {
+      const bi = B[i], si = seg[bi.seg], H = Heap(), touched = [], order = [];
+      const seed = (n, d) => { if (d < D[n]) { if (D[n] === Infinity) touched.push(n); D[n] = d; pe[n] = -1; pn[n] = -1; H.push(d, n); } };
+      seed(si.a, bi.link + bi.t * si.len); seed(si.b, bi.link + (1 - bi.t) * si.len);
+      while (H.size) { const [d, n] = H.pop(); if (d > D[n]) continue; order.push(n); const A = adjN[n];
+        for (let k = 0; k < A.length; k += 3) { const m = A[k], nd = d + A[k + 1]; if (nd <= R + 200 && nd < D[m]) { if (D[m] === Infinity) touched.push(m); D[m] = nd; pe[m] = A[k + 2]; pn[m] = n; H.push(nd, m); } } }
+      let sd = 0;
+      for (let j = 0; j < nb; j++) { if (j === i) continue; const bj = B[j], sj = seg[bj.seg]; let d, end = -1, part = 0;
+        if (bj.seg === bi.seg) d = bi.link + Math.abs(bi.t - bj.t) * si.len + bj.link;
+        else { const da = D[sj.a] + bj.t * sj.len, db = D[sj.b] + (1 - bj.t) * sj.len; if (da <= db) { d = da; end = sj.a; part = bj.t; } else { d = db; end = sj.b; part = 1 - bj.t; } d += bj.link; }
+        if (!(d <= R)) continue;
+        const w = bj.W, eu = Math.hypot(bi.u - bj.u, bi.v - bj.v);
+        reach[i] += w; grav[i] += w / Math.exp(beta * d); sd += d * w; str[i] += (d > 0 ? eu / d : 1) * w;
+        if (end >= 0) { flow[end] += w; btw[bj.seg] += w * part; }
+      }
+      clo[i] = sd > 0 ? 1 / sd : NaN;
+      // aliran ke tujuan disalurkan balik sepanjang pohon jalur terpendek → betweenness ruas (berbobot tujuan)
+      for (let q = order.length - 1; q >= 0; q--) { const n = order[q], f = flow[n]; if (!f) continue; if (pn[n] >= 0) { btw[pe[n]] += f; flow[pn[n]] += f; } }
+      for (const n of touched) { D[n] = Infinity; pe[n] = -1; pn[n] = -1; flow[n] = 0; }
+      if (i % 25 === 24) { if (opt.onProgress) opt.onProgress((i + 1) / nb); await sleep(0); }
+    }
+    return { B, reach, grav, clo, str, btw, radius: R, beta, weight: opt.weight || 'one', ms: Date.now() - t0 };
+  }
+
+  // ------------------------------------------------------------ antarmuka
+  const TABS = [['syntax', 'Space Syntax'], ['una', 'UNA']];
+  let tab = 'syntax', NET = null, SS = null, UN = null, sel = null;
+  const st = { ssR: 'n', ssMode: 'motor', ssM: 'NAIN', unaR: 600, unaW: 'floor', unaB: 0.002, unaM: 'reach' };
+  const $ = q => document.querySelector(q), esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const fmt = (x, d) => { if (x == null || !isFinite(x)) return '–'; const s = (+x).toFixed(d == null ? 2 : d); return root.I18N && root.I18N.lang === 'en' ? s : s.replace('.', ','); };
+  const SSM = [['NAIN', 'Integrasi ternormalisasi (NAIN)', 3], ['NACH', 'Choice ternormalisasi (NACH)', 3], ['MD', 'Kedalaman rerata (Mean Depth)', 2], ['CH', 'Choice (jumlah lintasan)', 0], ['CONN', 'Konektivitas', 0]];
+  const UNM = [['reach', 'Reach', 0], ['grav', 'Gravity', 1], ['clo', 'Closeness', 8], ['str', 'Straightness', 1], ['btw', 'Betweenness ruas', 0]];
+  const P = () => root.US_APP && root.US_APP.P;
+  const ramp = t => { const s = [[43, 80, 170], [80, 170, 220], [120, 200, 120], [250, 210, 60], [240, 120, 40], [200, 30, 40]], x = Math.max(0, Math.min(1, t)) * (s.length - 1), i = Math.min(s.length - 2, Math.floor(x)), f = x - i; return s[i].map((c, k) => Math.round(c + (s[i + 1][k] - c) * f)); };
+  function qnorm(vals) { const v = Array.from(vals).filter(isFinite).sort((a, b) => a - b); if (!v.length) return () => NaN; const q = p => v[Math.min(v.length - 1, Math.floor(p * (v.length - 1)))], lo = q(0.02), hi = q(0.98); return x => isFinite(x) ? (hi > lo ? (x - lo) / (hi - lo) : 0.5) : NaN; }
+  function busy(label, fn) { return root.US_BUSY ? root.US_BUSY.run(label, fn) : fn(() => { }); }
+
+  function ensureNet(mode) { const p = P(); if (!p) return null; const key = JSON.stringify([p.origin, ((p.site && p.site.roads) || []).length, mode]); if (!NET || NET.key !== key) { NET = segments(p, { mode }); if (NET) NET.key = key; SS = null; UN = null; } return NET; }
+
+  function render(t) {
+    if (t && TABS.some(x => x[0] === t)) tab = t; const el = $('#vNet'); if (!el) return;
+    const p = P(), hasRoads = !!(p && p.site && (p.site.roads || []).length);
+    const tabs = TABS.map(([k, l]) => `<button class="${k === tab ? 'on' : ''}" data-ntab="${k}">${esc(tr(l))}</button>`).join('');
+    const ctl = tab === 'syntax' ? `
+      <label class="s-fld">${tr('Radius')}<select id="nR">${[['n', 'n (global)'], [400, '400 m'], [800, '800 m'], [1200, '1200 m'], [2000, '2000 m']].map(([v, l]) => `<option value="${v}"${String(st.ssR) === String(v) ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="s-fld">${tr('Jaringan')}<select id="nMode"><option value="motor"${st.ssMode === 'motor' ? ' selected' : ''}>${tr('Jalan (tanpa trotoar & jalan setapak)')}</option><option value="all"${st.ssMode === 'all' ? ' selected' : ''}>${tr('Semua jalur (termasuk trotoar & jalan setapak)')}</option></select></label>
+      <label class="s-fld">${tr('Ukuran')}<select id="nM">${SSM.map(([k, l]) => `<option value="${k}"${st.ssM === k ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>`
+      : `
+      <label class="s-fld">${tr('Radius jarak jaringan')}<select id="nR">${[200, 400, 600, 800, 1200].map(v => `<option value="${v}"${+st.unaR === v ? ' selected' : ''}>${v} m</option>`).join('')}</select></label>
+      <label class="s-fld">${tr('Bobot bangunan')}<select id="nW"><option value="one"${st.unaW === 'one' ? ' selected' : ''}>${tr('Sama (1 per bangunan)')}</option><option value="area"${st.unaW === 'area' ? ' selected' : ''}>${tr('Luas tapak (m²)')}</option><option value="floor"${st.unaW === 'floor' ? ' selected' : ''}>${tr('Luas lantai (tapak × lantai)')}</option></select></label>
+      <label class="s-fld">β (gravity, /m)<input type="number" id="nB" step="0.0005" min="0" value="${st.unaB}"></label>
+      <label class="s-fld">${tr('Ukuran')}<select id="nM">${UNM.map(([k, l]) => `<option value="${k}"${st.unaM === k ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>`;
+    el.innerHTML = `<div class="mod-head"><div><h2>${tr('Space Syntax & UNA')}</h2><p class="mod-sub">${tr('Analisis konfigurasi jaringan jalan: integrasi dan choice (Space Syntax), serta aksesibilitas bangunan (Urban Network Analysis).')}</p></div><div class="mod-tabs">${tabs}</div></div>
+      <div class="net-wrap"><aside class="net-side">
+        ${hasRoads ? '' : `<p class="s-note" style="color:#b45309">${tr('Belum ada data jalan OSM. Pilih lokasi di menu Koridor (Pilih lokasi di peta / Contoh 3D Kayutangan) agar jalan dan bangunan termuat.')}</p>`}
+        ${ctl}<button class="btn pri" id="nRun"${hasRoads ? '' : ' disabled'}>▶ ${tr('Hitung')}</button>
+        <div id="nStat" class="net-stat"></div>
+        <div class="s-row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn ghost sm" id="nCsv">⬇ CSV</button><button class="btn ghost sm" id="nGeo">⬇ GeoJSON</button></div>
+        <p class="s-note">${tab === 'syntax' ? tr('Analisis segmen angular pada garis as jalan OSM (road-centre-line): kedalaman = jumlah sudut belok / 90°. NAIN = NC^1,2 / TD; NACH = log(CH + 1) / log(TD + 3) (Hillier, Yang & Turner 2012). Radius = jarak metrik antartitik tengah segmen. Hasil DER, indikatif; tepi peta memengaruhi nilai global (efek tepi).')
+          : tr('UNA (Sevtsuk & Mekonnen 2012): bangunan dihubungkan ke ruas terdekat. Reach = Σ W; Gravity = Σ W / e^(β·d); Closeness = 1 / Σ d·W; Straightness = Σ (jarak lurus / jarak jaringan)·W, untuk bangunan dalam radius jarak jaringan. Betweenness ruas = bobot tujuan yang dilalui jalur terpendek. Hasil DER, indikatif.')}</p>
+      </aside><div class="net-main"><canvas id="nCv"></canvas><div class="net-leg" id="nLeg"></div><div class="net-info" id="nInfo"></div><div id="nTop"></div></div></div>
+      <p class="mod-credit">${tr('Rujukan')}: Turner (2007) ${tr('analisis garis as jalan')}; Hillier, Yang & Turner (2012) NAIN/NACH; Sevtsuk & Mekonnen (2012) Urban Network Analysis. ${tr('Data jalan dan bangunan © kontributor OpenStreetMap (ODbL).')}</p>
+      <div class="x-rel" data-rel="jaringan"></div>`;
+    el.querySelectorAll('[data-ntab]').forEach(b => b.onclick = () => { if (root.US_SHELL) root.US_SHELL.go('jaringan', { tab: b.dataset.ntab }); else render(b.dataset.ntab); });
+    const on = (id, f) => { const e = $(id); if (e) e.onchange = f; };
+    if (tab === 'syntax') { on('#nR', e => { st.ssR = e.target.value; SS = null; draw(); }); on('#nMode', e => { st.ssMode = e.target.value; SS = null; draw(); }); on('#nM', e => { st.ssM = e.target.value; draw(); }); }
+    else { on('#nR', e => { st.unaR = +e.target.value; UN = null; draw(); }); on('#nW', e => { st.unaW = e.target.value; UN = null; draw(); }); on('#nB', e => { st.unaB = +e.target.value || 0; UN = null; draw(); }); on('#nM', e => { st.unaM = e.target.value; draw(); }); }
+    $('#nRun').onclick = run; $('#nCsv').onclick = () => exportData('csv'); $('#nGeo').onclick = () => exportData('geojson');
+    const cv = $('#nCv'); cv.onclick = ev => pick(ev);
+    if (root.US_SHELL && root.US_SHELL.relStrips) root.US_SHELL.relStrips();
+    setTimeout(draw, 0);
+  }
+  async function run() {
+    const p = P(); if (!p) return; const mode = tab === 'syntax' ? st.ssMode : 'all', net = ensureNet(mode); if (!net) return;
+    try {
+      if (tab === 'syntax') { const R = st.ssR === 'n' ? Infinity : +st.ssR; SS = await busy(tr('Space Syntax: analisis segmen angular') + ` (${net.seg.length} ${tr('segmen')})…`, set => syntax(net, { radius: R, onProgress: f => set(f) })); SS.mode = mode; }
+      else UN = await busy(tr('UNA: aksesibilitas bangunan') + '…', set => una(p, net, { radius: st.unaR, weight: st.unaW, beta: st.unaB, onProgress: f => set(f) }));
+    } catch (e) { const t = root.US_APP && root.US_APP.toast; if (t) t(String(e && e.message || e)); }
+    draw();
+  }
+  function view() {
+    const cv = $('#nCv'); if (!cv || !NET) return null; const w = cv.clientWidth || 800, h = cv.clientHeight || 560, dpr = root.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; NET.X.forEach((x, i) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, NET.Y[i]); y1 = Math.max(y1, NET.Y[i]); });
+    const s = Math.min((w - 30) / (x1 - x0 || 1), (h - 30) / (y1 - y0 || 1)); return { cv, w, h, dpr, s, ox: w / 2 - s * (x0 + x1) / 2, oy: h / 2 + s * (y0 + y1) / 2, X: u => w / 2 + s * (u - (x0 + x1) / 2), Y: v => h / 2 - s * (v - (y0 + y1) / 2) };
+  }
+  function current() {
+    if (tab === 'syntax') { if (!SS) return null; const m = SSM.find(x => x[0] === st.ssM); return { kind: 'seg', vals: SS[st.ssM], label: tr(m[1]), d: m[2] }; }
+    if (!UN) return null; const m = UNM.find(x => x[0] === st.unaM); return st.unaM === 'btw' ? { kind: 'seg', vals: UN.btw, label: tr(m[1]), d: m[2] } : { kind: 'bld', vals: UN[st.unaM], label: tr(m[1]), d: m[2] };
+  }
+  function draw() {
+    const p = P(); if (!$('#vNet') || !p) return; ensureNet(tab === 'syntax' ? st.ssMode : 'all'); const V = view(), stat = $('#nStat'), leg = $('#nLeg'), top = $('#nTop');
+    if (!V) { if (stat) stat.innerHTML = ''; return; }
+    const g = V.cv.getContext('2d'); g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); g.clearRect(0, 0, V.w, V.h); g.fillStyle = '#f8fafc'; g.fillRect(0, 0, V.w, V.h);
+    const C = current(), N = C ? qnorm(C.vals) : null, B = UN && UN.B || null;
+    // bangunan
+    const blds = B || [];
+    if (!B) { const E = root.US; ((p.site && p.site.buildings) || []).filter(b => !b.part && (b.poly || []).length > 2).forEach(b => { g.beginPath(); b.poly.forEach((q, k) => { const l = E.geoToLocal(q[0], q[1], p.origin); k ? g.lineTo(V.X(l.u), V.Y(l.v)) : g.moveTo(V.X(l.u), V.Y(l.v)); }); g.closePath(); g.fillStyle = '#e2e8f0'; g.fill(); }); }
+    blds.forEach((b, i) => { g.beginPath(); b.poly.forEach((q, k) => k ? g.lineTo(V.X(q.u), V.Y(q.v)) : g.moveTo(V.X(q.u), V.Y(q.v))); g.closePath(); let col = '#e2e8f0'; if (C && C.kind === 'bld') { const t = N(C.vals[i]); if (isFinite(t)) col = 'rgb(' + ramp(t).join(',') + ')'; } g.fillStyle = col; g.fill(); if (sel && sel.k === 'bld' && sel.i === i) { g.strokeStyle = '#111'; g.lineWidth = 2; g.stroke(); } });
+    // segmen: nilai rendah digambar dulu supaya garis bernilai tinggi tampak di atas
+    const idx = NET.seg.map((s, k) => k); if (C && C.kind === 'seg') idx.sort((a, b) => (C.vals[a] || 0) - (C.vals[b] || 0));
+    idx.forEach(k => { const s = NET.seg[k]; let col = '#94a3b8', lw = 1.2; if (C && C.kind === 'seg') { const t = N(C.vals[k]); if (isFinite(t)) { col = 'rgb(' + ramp(t).join(',') + ')'; lw = 1.2 + 2.6 * t; } } else if (C) col = '#64748b';
+      g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(V.X(NET.X[s.a]), V.Y(NET.Y[s.a])); g.lineTo(V.X(NET.X[s.b]), V.Y(NET.Y[s.b])); g.stroke();
+      if (sel && sel.k === 'seg' && sel.i === k) { g.strokeStyle = '#111'; g.lineWidth = lw + 3; g.globalAlpha = .35; g.stroke(); g.globalAlpha = 1; } });
+    // legenda, statistik, 10 teratas
+    if (C) { const v = Array.from(C.vals).filter(isFinite).sort((a, b) => a - b), q = f => v[Math.floor(f * (v.length - 1))];
+      leg.innerHTML = `<b>${esc(C.label)}</b><div class="s-bar" style="background:linear-gradient(90deg,${[0, .2, .4, .6, .8, 1].map(t => `rgb(${ramp(t).join(',')}) ${t * 100}%`).join(',')})"></div><div class="s-ticks"><span>${fmt(q(0.02), C.d)}</span><span>${fmt(q(0.5), C.d)}</span><span>${fmt(q(0.98), C.d)}</span></div>`;
+      const mean = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+      stat.innerHTML = tab === 'syntax' ? `<div><b>${NET.seg.length}</b> ${tr('segmen')} · ${tr('radius')} ${st.ssR === 'n' ? 'n' : st.ssR + ' m'}</div><div>${esc(C.label)}: ${tr('rerata')} ${fmt(mean, C.d)} · ${tr('median')} ${fmt(q(0.5), C.d)} · ${tr('maks')} ${fmt(v[v.length - 1], C.d)}</div><div>${tr('Intelligibility')} (R², ${tr('konektivitas vs NAIN')}): ${fmt(r2(SS.CONN, SS.NAIN), 2)}</div><div class="s-note">${fmt(SS.ms / 1000, 1)} s</div>`
+        : `<div><b>${UN.B.length}</b> ${tr('bangunan')} · ${NET.seg.length} ${tr('ruas')} · ${tr('radius')} ${UN.radius} m</div><div>${esc(C.label)}: ${tr('rerata')} ${fmt(mean, C.d)} · ${tr('median')} ${fmt(q(0.5), C.d)} · ${tr('maks')} ${fmt(v[v.length - 1], C.d)}</div><div class="s-note">${fmt(UN.ms / 1000, 1)} s</div>`;
+      const order = Array.from(C.vals, (x, i) => [x, i]).filter(a => isFinite(a[0])).sort((a, b) => b[0] - a[0]).slice(0, 10);
+      top.innerHTML = `<h3>${tr('10 teratas')} — ${esc(C.label)}</h3><table class="ix-t"><tr><th>#</th><th>${C.kind === 'seg' ? tr('Ruas') : tr('Bangunan')}</th><th>${tr('Nilai')}</th></tr>${order.map(([x, i], r) => `<tr data-pk="${C.kind}:${i}" style="cursor:pointer"><td>${r + 1}</td><td>${esc(C.kind === 'seg' ? (NET.seg[i].name || NET.seg[i].hw || tr('tanpa nama')) + ' · #' + i : (UN.B[i].name || UN.B[i].id))}</td><td>${fmt(x, C.d)}</td></tr>`).join('')}</table>`;
+      top.querySelectorAll('[data-pk]').forEach(tr2 => tr2.onclick = () => { const [k, i] = tr2.dataset.pk.split(':'); sel = { k, i: +i }; draw(); info(); });
+    } else { leg.innerHTML = ''; top.innerHTML = ''; stat.innerHTML = `<div><b>${NET.seg.length}</b> ${tr('segmen jalan')} · ${NET.X.length} ${tr('simpul')}</div><div class="s-note">${tr('Tekan Hitung untuk menjalankan analisis.')}</div>`; }
+  }
+  function r2(a, b) { let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i]; if (!isFinite(x) || !isFinite(y)) continue; n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; } const c = n * sxy - sx * sy, d = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy)); return d ? (c / d) ** 2 : NaN; }
+  function pick(ev) {
+    const V = view(); if (!V) return; const r = V.cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top, C = current();
+    let best = null; if (C && C.kind === 'bld') UN.B.forEach((b, i) => { const d = Math.hypot(V.X(b.u) - mx, V.Y(b.v) - my); if (!best || d < best.d) best = { d, k: 'bld', i }; });
+    else NET.seg.forEach((s, k) => { const ax = V.X(NET.X[s.a]), ay = V.Y(NET.Y[s.a]), bx = V.X(NET.X[s.b]), by = V.Y(NET.Y[s.b]), dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / L)), d = Math.hypot(mx - ax - t * dx, my - ay - t * dy); if (!best || d < best.d) best = { d, k: 'seg', i: k }; });
+    sel = best && best.d < 25 ? best : null; draw(); info();
+  }
+  function info() {
+    const el = $('#nInfo'); if (!el) return; if (!sel) { el.innerHTML = ''; return; }
+    if (sel.k === 'seg') { const s = NET.seg[sel.i]; el.innerHTML = `<b>${esc(s.name || s.hw || tr('Ruas'))}</b> #${sel.i} · ${fmt(s.len, 0)} m` + (SS ? SSM.map(([k, l, d]) => `<div>${esc(tr(l))}: <b>${fmt(SS[k][sel.i], d)}</b></div>`).join('') : '') + (UN ? `<div>${tr('Betweenness ruas')}: <b>${fmt(UN.btw[sel.i], 0)}</b></div>` : ''); }
+    else { const b = UN.B[sel.i]; el.innerHTML = `<b>${esc(b.name || b.id)}</b> · ${fmt(b.area, 0)} m² · ${b.floors} ${tr('lantai')}` + UNM.filter(m => m[0] !== 'btw').map(([k, l, d]) => `<div>${esc(tr(l))}: <b>${fmt(UN[k][sel.i], d)}</b></div>`).join(''); }
+  }
+  function exportData(fmtX) {
+    const p = P(), E = root.US; if (!NET || (!SS && !UN)) { const t = root.US_APP && root.US_APP.toast; if (t) t(tr('Tekan Hitung untuk menjalankan analisis.')); return; }
+    const dl = (name, data, type) => { const b = new Blob([data], { type }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
+    const geo = (u, v) => { const g = E.localToGeo(u, v, p.origin); return [+g.lng.toFixed(7), +g.lat.toFixed(7)]; };
+    if (tab === 'syntax' && SS) {
+      const rows = NET.seg.map((s, k) => ({ id: k, name: s.name, highway: s.hw, length_m: +s.len.toFixed(1), NAIN: +SS.NAIN[k].toFixed(4), NACH: +SS.NACH[k].toFixed(4), mean_depth: +SS.MD[k].toFixed(3), choice: Math.round(SS.CH[k]), total_depth: +SS.TD[k].toFixed(2), node_count: SS.NC[k], connectivity: SS.CONN[k] }));
+      const name = 'space-syntax-segmen-r' + st.ssR;
+      if (fmtX === 'csv') dl(name + '.csv', '﻿' + Object.keys(rows[0]).join(';') + '\r\n' + rows.map(r => Object.values(r).map(v => /[;"]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'), 'text/csv');
+      else dl(name + '.geojson', JSON.stringify({ type: 'FeatureCollection', features: NET.seg.map((s, k) => ({ type: 'Feature', properties: rows[k], geometry: { type: 'LineString', coordinates: [geo(NET.X[s.a], NET.Y[s.a]), geo(NET.X[s.b], NET.Y[s.b])] } })) }), 'application/geo+json');
+    } else if (UN) {
+      const rows = UN.B.map((b, i) => ({ id: b.id, name: b.name, area_m2: +b.area.toFixed(1), floors: b.floors, weight: +b.W.toFixed(1), reach: +UN.reach[i].toFixed(2), gravity: +UN.grav[i].toFixed(3), closeness: UN.clo[i], straightness: +UN.str[i].toFixed(3) }));
+      const name = 'una-bangunan-r' + UN.radius;
+      if (fmtX === 'csv') dl(name + '.csv', '﻿' + Object.keys(rows[0] || { id: '' }).join(';') + '\r\n' + rows.map(r => Object.values(r).map(v => /[;"]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(';')).join('\r\n'), 'text/csv');
+      else dl(name + '.geojson', JSON.stringify({ type: 'FeatureCollection', features: UN.B.map((b, i) => ({ type: 'Feature', properties: rows[i], geometry: { type: 'Polygon', coordinates: [b.poly.map(q => geo(q.u, q.v)).concat([geo(b.poly[0].u, b.poly[0].v)])] } })).concat(NET.seg.map((s, k) => ({ type: 'Feature', properties: { segment: k, name: s.name, betweenness: +UN.btw[k].toFixed(2) }, geometry: { type: 'LineString', coordinates: [geo(NET.X[s.a], NET.Y[s.a]), geo(NET.X[s.b], NET.Y[s.b])] } }))) }), 'application/geo+json');
+    }
+  }
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (document.body.dataset.view === 'jaringan') draw(); });
+  root.UNET = { segments, segGraph, syntax, una, buildingsOn, render, draw, TABS, tab: () => tab, results: () => ({ SS, UN, NET }) };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Urban Sensor — kerangka aplikasi: menu kategori (rel kiri), Beranda, ruang kerja per kategori,
  * modul RTH Kota (SIM RTH Kota Malang) dan Peta Riset (Smart Heritage Urbanism Map), serta "Opsi lanjutan".
  * Dikembangkan oleh Respati Wikantiyoso dan Pindo Tutuko. Modul RTH Kota & Peta Riset memakai materi Laboratorium Kota dan Permukiman UNMER
@@ -24778,6 +25107,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
 
   // ikon garis sederhana (24×24)
   const I = {
+    net: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h10M6.5 7.5l4 3M17.5 7.5l-4 3M10.5 13.5l-4 3M13.5 13.5l4 3M5 8v8M19 8v8"/>',
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
     heat: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7"/>',
@@ -24801,6 +25131,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     { id: 'iklim', icon: 'heat', label: 'Iklim & UHI', view: 'work', cat: 'iklim', field: 'LST', hour: 13, desc: 'Suhu permukaan & udara, UTCI, skenario mitigasi, intervensi biru-hijau' },
     { id: 'cahaya', icon: 'light', label: 'Cahaya', view: 'work', cat: 'cahaya', field: 'lux', hour: 20, desc: 'Pencahayaan malam dan pola lampu' },
     { id: 'mobilitas', icon: 'move', label: 'Mobilitas', view: 'work', cat: 'mobilitas', field: 'ped', desc: 'Pejalan kaki, kendaraan, CCTV, kebisingan & emisi' },
+    { id: 'jaringan', icon: 'net', label: 'Space Syntax & UNA', view: 'jaringan', desc: 'Konfigurasi jaringan jalan: integrasi & choice (Space Syntax), aksesibilitas bangunan (UNA)' },
     { id: 'sensor', icon: 'sensor', label: 'Sensor', view: 'work', cat: 'sensor', field: 'TaF', desc: 'Usulan sensor di tiang lampu, IoT langsung, biaya' },
     { id: 'rth', icon: 'tree', label: 'RTH Kota', view: 'rth', desc: 'SIM RTH Kota Malang: RTH 30 %, peta BWP, taman, kalkulator, strategi' },
     { id: 'riset', icon: 'graph', label: 'Peta Riset', view: 'riset', desc: 'Smart Heritage Urbanism Map: 619 referensi, kerangka, lensa tren 2022–2026' },
@@ -24809,7 +25140,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     { id: 'panduan', icon: 'help', label: 'Panduan', view: 'panduan', hide: 1, desc: 'Buku panduan akademis (PDF), rumus, glosarium, rujukan, dan disklamer' }
   ];
   // urutan alur kerja (Sebelumnya / Berikutnya)
-  const FLOW = ['home', 'koridor', 'iklim', 'cahaya', 'mobilitas', 'sensor', 'rth', 'riset', 'indikator', 'laporan', 'panduan'];
+  const FLOW = ['home', 'koridor', 'iklim', 'cahaya', 'mobilitas', 'jaringan', 'sensor', 'rth', 'riset', 'indikator', 'laporan', 'panduan'];
   // tautan terkait per menu: "menu[/tab][!aksi[:arg]][|label]"
   const REL = {
     home: ['koridor!pick|Pilih lokasi di peta', 'koridor!k3d|Contoh 3D Kayutangan', 'iklim!run|Jalankan simulasi', 'rth/area|Cek target RTH 30 %', 'riset/peta|Jelajahi peta riset', 'panduan|Panduan & rumus'],
@@ -24818,6 +25149,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     cahaya: ['cahaya!case:pln|Kasus Gedung PLN (DIALux)', 'mobilitas|Kepadatan pejalan kaki malam', 'sensor|Sensor cahaya di tiang', 'iklim|Iklim & UHI', 'laporan|Laporan'],
     mobilitas: ['mobilitas!env|Kebisingan & emisi kendaraan', 'mobilitas!field:NOISE|Peta kebisingan', 'mobilitas!field:NOX|Peta polusi NOx', 'mobilitas!cctv|Buka penghitung CCTV', 'cahaya|Penerangan jalur pejalan kaki', 'iklim!field:UTCIF|Kenyamanan termal pejalan kaki', 'sensor|Sensor penghitung orang', 'laporan|Laporan'],
     sensor: ['sensor!iot|Sambungkan sensor IoT', 'iklim|Validasi suhu model', 'cahaya|Peredupan lampu', 'mobilitas|Data lalu lintas', 'laporan|Perangkat & biaya'],
+    jaringan: ['mobilitas|Pejalan kaki & kendaraan', 'indikator/ruang|Morfologi, SVF & walkability', 'koridor!pick|Pilih lokasi di peta', 'koridor!k3d|Contoh 3D Kayutangan', 'laporan|Laporan'],
     rth: ['iklim!bgi|Tambah RTH ke simulasi', 'iklim!field:LST|Pengaruh RTH ke suhu permukaan', 'koridor|Ubah lokasi/area studi', 'rth/strategi|Strategi RTH', 'riset/peta|Riset terkait', 'laporan|Laporan'],
     riset: ['iklim!case:brantas|Model CFD Brantas–Kayutangan', 'iklim!scen:D3|Desain III biru-hijau terpadu', 'iklim!case:pasarbesar|Kasus Pasar Besar (ENVI-met)', 'cahaya!case:pln|Kasus Gedung PLN (DIALux)', 'rth/data|Data RTH Kota Malang'],
     laporan: ['laporan!report|Unduh laporan', 'iklim|Kembali ke simulasi', 'rth/area|Capaian RTH area studi', 'riset/kolaborasi|Studi & kolaborasi', 'panduan|Panduan, rumus & rujukan'],
@@ -24846,7 +25178,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
         <div class="x-rel" data-rel="riset"></div>
         <p class="mod-credit">${tr('Materi')}: <b>Smart Heritage Urbanism Map</b> — Prof. Ir. Respati Wikantiyoso, MSA., Ph.D. (${tr('Laboratorium Kota dan Permukiman UNMER')}). ${tr('Alat pemetaan literatur, bukan tinjauan sistematis; periksa tiap artikel di sumbernya sebelum mengutip.')} <a href="https://wikantiyoso.labkota.com/research-map/" target="_blank" rel="noopener">wikantiyoso.labkota.com ↗</a></p></section>
       <section class="view" id="vPanduan"></section>
-      <section class="view" id="vInd"></section>`;
+      <section class="view" id="vInd"></section>
+      <section class="view" id="vNet"></section>`;
     document.querySelector('.layout').after(v);
     document.body.classList.add('has-rail');
   }
@@ -24872,10 +25205,11 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   // ------------------------------------------------------------------ navigasi
   const hist = [];
   const indTab = () => (window.UIND && UIND.tab()) || 'uqi';
+  const netTab = () => (window.UNET && UNET.tab()) || 'syntax';
   function go(id, opt) {
     opt = opt || {}; DEVS = lang() === 'en' ? 'Respati Wikantiyoso and Pindo Tutuko' : DEVS0; if (window.UGLOSS) UGLOSS.hide();
     const m = MENU.find(x => x.id === id) || MENU[0];
-    const prev = S.menu + (S.menu === 'rth' ? '/' + rthTab : S.menu === 'riset' ? '/' + risetTab : S.menu === 'indikator' && window.UIND ? '/' + indTab() : '');
+    const prev = S.menu + (S.menu === 'rth' ? '/' + rthTab : S.menu === 'riset' ? '/' + risetTab : S.menu === 'indikator' && window.UIND ? '/' + indTab() : S.menu === 'jaringan' ? '/' + netTab() : '');
     S.menu = m.id; store.set('us.menu', m.id);
     $$('.rail-i[data-menu]').forEach(b => b.classList.toggle('on', b.dataset.menu === m.id));
     $('#railHelp') && $('#railHelp').classList.toggle('on', m.id === 'panduan');
@@ -24894,8 +25228,9 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     if (m.view === 'riset') risetOpen(opt.tab);
     if (m.view === 'panduan') renderPanduan(opt.tab);
     if (m.view === 'indikator' && window.UIND) UIND.render(opt.tab);
+    if (m.view === 'jaringan' && window.UNET) UNET.render(opt.tab);
     redock();
-    const cur = m.id + (m.id === 'rth' ? '/' + rthTab : m.id === 'riset' ? '/' + risetTab : m.id === 'indikator' && window.UIND ? '/' + indTab() : '');
+    const cur = m.id + (m.id === 'rth' ? '/' + rthTab : m.id === 'riset' ? '/' + risetTab : m.id === 'indikator' && window.UIND ? '/' + indTab() : m.id === 'jaringan' ? '/' + netTab() : '');
     if (!opt.noHist && prev && prev !== cur && opt.from !== 'pop') { hist.push(prev); if (hist.length > 30) hist.shift(); }
     crumb(m);
     relStrips();
@@ -24904,7 +25239,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   }
   // judul halaman = jejak navigasi: Beranda › Menu › Tab, dengan tombol kembali
   function crumb(m) {
-    const tabName = m.id === 'rth' ? (RTH_TABS.find(t => t[0] === rthTab) || [])[1] : m.id === 'riset' ? (RISET_TABS.find(t => t[0] === risetTab) || [])[1] : m.id === 'panduan' ? (PAN_TABS.find(t => t[0] === panTab) || [])[1] : m.id === 'indikator' && window.UIND ? (UIND.TABS.find(t => t[0] === indTab()) || [])[1] : '';
+    const tabName = m.id === 'jaringan' && window.UNET ? (UNET.TABS.find(t => t[0] === netTab()) || [])[1] : m.id === 'rth' ? (RTH_TABS.find(t => t[0] === rthTab) || [])[1] : m.id === 'riset' ? (RISET_TABS.find(t => t[0] === risetTab) || [])[1] : m.id === 'panduan' ? (PAN_TABS.find(t => t[0] === panTab) || [])[1] : m.id === 'indikator' && window.UIND ? (UIND.TABS.find(t => t[0] === indTab()) || [])[1] : '';
     $('#pgTitle').innerHTML = (hist.length ? `<button class="pg-back" data-back="1" title="${esc(tr('Kembali'))}">‹</button>` : '') +
       (m.id !== 'home' ? `<button class="pg-cr" data-go="home">${esc(tr('Beranda'))}</button><i>›</i>` : '') +
       `${icon(m.icon, 18)}<b>${esc(tr(m.label))}</b>` + (tabName ? `<i>›</i><b class="pg-tab">${esc(tr(tabName))}</b>` : '') +
@@ -24945,7 +25280,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   function linkLabel(spec) {
     const [s0, lab] = String(spec).split('|'); if (lab) return tr(lab);
     const [id, tab] = s0.split('!')[0].split('/'), m = MENU.find(x => x.id === id);
-    const t = tab && ((RTH_TABS.find(x => x[0] === tab) || RISET_TABS.find(x => x[0] === tab) || (id === 'indikator' && window.UIND ? UIND.TABS.find(x => x[0] === tab) : null) || [])[1]);
+    const t = tab && ((RTH_TABS.find(x => x[0] === tab) || RISET_TABS.find(x => x[0] === tab) || (id === 'indikator' && window.UIND ? UIND.TABS.find(x => x[0] === tab) : null) || (id === 'jaringan' && window.UNET ? UNET.TABS.find(x => x[0] === tab) : null) || [])[1]);
     return (m ? tr(m.label) : id) + (t ? ' › ' + tr(t) : '');
   }
   function linkIcon(spec) { const m = MENU.find(x => x.id === String(spec).split(/[\/!|]/)[0]); return m ? icon(m.icon, 15) : ''; }
