@@ -26421,16 +26421,19 @@ function analyse(msg) {
     st.metric[tab] = name; render(); toast(name + ' ' + tr('ditambahkan; lihat tab Grafik untuk korelasi.'));
   }
   // lapisan peta: gate, fasilitas, garis layanan, usulan lokasi
+  // label tidak saling menimpa: label yang bertabrakan disembunyikan (tampil saat diperbesar)
+  function labelFits(boxes, g, t, x, y) { const w = g.measureText(t).width, b = [x - 1, y - 10, x + w + 1, y + 3]; if (boxes.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) return false; boxes.push(b); return true; }
   function overlay(g, V, run) {
+    const LB = [];
     if (tab === 'akses' && (!run || st.aPick)) { const p = P(), E = root.US; st.aEx = st.aEx || {};
       aksesBase(p).concat(st.aAdd || []).forEach(f => { const l = E.geoToLocal(f.lat, f.lng, p.origin), x = V.X(l.u), y = V.Y(l.v), off = f.kind !== 'manual' && st.aEx[fKey(f)];
         g.fillStyle = off ? '#cbd5e1' : f.kind === 'manual' ? '#0f766e' : '#7c3aed'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.rect(x - 5, y - 5, 10, 10); g.fill(); g.stroke();
-        g.font = '10px system-ui'; g.lineWidth = 3; const t = (f.name || '').slice(0, 24); g.strokeText(t, x + 7, y + 3); g.fillStyle = off ? '#94a3b8' : '#1e1b4b'; g.fillText(t, x + 7, y + 3); });
+        g.font = '10px system-ui'; g.lineWidth = 3; const t = (f.name || '').slice(0, 24); if (labelFits(LB, g, t, x + 7, y + 3)) { g.strokeText(t, x + 7, y + 3); g.fillStyle = off ? '#94a3b8' : '#1e1b4b'; g.fillText(t, x + 7, y + 3); } });
       if (!run) return; }
     if (run && run.mode === 'AKSES') { const R = run.R, k = st.aSpoke;
       if (k >= 0 && R.radii[k]) { g.strokeStyle = 'rgba(15,118,110,.35)'; g.lineWidth = 0.8; g.beginPath(); run.B.forEach((b, i) => { const j = R.nearF[i]; if (j < 0 || !(R.near[i] <= R.radii[k])) return; g.moveTo(V.X(b.u), V.Y(b.v)); g.lineTo(V.X(run.F[j].u), V.Y(run.F[j].v)); }); g.stroke(); }
       g.font = 'bold 11px system-ui'; run.F.forEach((f, j) => { const x = V.X(f.u), y = V.Y(f.v); g.fillStyle = '#7c3aed'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.rect(x - 5, y - 5, 10, 10); g.fill(); g.stroke();
-        if (k >= 0 && R.radii[k]) { const t = (f.name || '').slice(0, 22) + ' · ' + Math.round(R.nearR[j][k]) + ' ' + tr('hunian'); g.lineWidth = 3; g.strokeText(t, x + 7, y - 6); g.fillStyle = '#4c1d95'; g.fillText(t, x + 7, y - 6); } });
+        if (k >= 0 && R.radii[k]) { const t = (f.name || '').slice(0, 22) + ' · ' + Math.round(R.nearR[j][k]) + ' ' + tr('hunian'); g.lineWidth = 3; if (labelFits(LB, g, t, x + 7, y - 6)) { g.strokeText(t, x + 7, y - 6); g.fillStyle = '#4c1d95'; g.fillText(t, x + 7, y - 6); } } });
       st.aSites.forEach((s, q) => { const x = V.X(s.u), y = V.Y(s.v); g.fillStyle = '#dc2626'; g.font = 'bold 18px system-ui'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeText('★', x - 7, y + 6); g.fillText('★', x - 7, y + 6); g.font = 'bold 11px system-ui'; g.fillText(String(q + 1), x + 8, y - 6); });
       return; }
     if (!st.gates.length || !run) return; const z = st.gateRes && st.gateRes.z;

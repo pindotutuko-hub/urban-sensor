@@ -1,7 +1,7 @@
 {
-  "version": "2.5.29",
+  "version": "2.5.30",
   "electron": 38,
-  "asar": "app-e38-2.5.29.asar.bin",
-  "size": 39372838,
-  "notes": "Akses Fasilitas: daftar fasilitas yang dapat disunting (kecualikan POI OSM yang salah/usang, tambah titik di peta, tautan lihat di OSM), label nama di peta, pengenalan jenjang sekolah lebih ketat."
+  "asar": "app-e38-2.5.30.asar.bin",
+  "size": 39382140,
+  "notes": "Akses Fasilitas: label nama fasilitas di peta tidak lagi saling menimpa (label yang bertabrakan muncul saat diperbesar)."
 }
