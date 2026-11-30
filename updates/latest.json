@@ -1,7 +1,7 @@
 {
-  "version": "2.5.36",
+  "version": "2.5.37",
   "electron": 38,
-  "asar": "app-e38-2.5.36.asar.bin",
-  "size": 40373030,
-  "notes": "Buku panduan ID/EN: gambar Space Syntax & UNA diambil ulang (peta menghadap utara), gambar baru tab Akses Fasilitas, dan bab rumus ditambah validasi gate count, intelligibility, studi rasio, serta aksesibilitas fasilitas (jangkauan, gravitasi, kelurusan, 2SFCA, Gini)."
+  "asar": "app-e38-2.5.37.asar.bin",
+  "size": 40376456,
+  "notes": "Pilih lokasi di peta: ukuran kawasan/koridor bertahap sampai 10 km (300 m – 1, 1,5, 2, 3, 4, 5, 6, 8, 10 km); kawasan besar mengambil jalan & POI seluas kawasan, bangunan 3D dibatasi radius 1,5 km."
 }
