@@ -1,7 +1,7 @@
 {
-  "version": "2.5.25",
+  "version": "2.5.26",
   "electron": 38,
-  "asar": "app-e38-2.5.25.asar.bin",
-  "size": 39142080,
-  "notes": "Space Syntax & UNA: analisis Axial line (depthmapX AXIAL), riwayat proses, tampilan Peta 2D, 3D, Grafik, Tabel, dan Belajar seperti Ruang Syntax; buku panduan diperbarui."
+  "asar": "app-e38-2.5.26.asar.bin",
+  "size": 39369711,
+  "notes": "Space Syntax & UNA: balon penjelasan ukuran dan istilah dengan rujukan dan tautan; validasi gate count (Tabel 5.3), kategori intelligibility, studi rasio, impor peta rujukan GeoJSON/DXF, atribut POI/NDVI per ruas; tab baru Akses Fasilitas (jangkauan, gravitasi, kelurusan, 2SFCA, cakupan 400/800/2.500 m, Gini/Lorenz, usulan lokasi baru) berdasarkan buku Perhitungan Sintaksis Ruang dan Mobilitas Urban."
 }
