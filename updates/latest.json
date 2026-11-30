@@ -1,7 +1,7 @@
 {
-  "version": "2.5.37",
+  "version": "2.5.38",
   "electron": 38,
-  "asar": "app-e38-2.5.37.asar.bin",
-  "size": 40376456,
-  "notes": "Pilih lokasi di peta: ukuran kawasan/koridor bertahap sampai 10 km (300 m – 1, 1,5, 2, 3, 4, 5, 6, 8, 10 km); kawasan besar mengambil jalan & POI seluas kawasan, bangunan 3D dibatasi radius 1,5 km."
+  "asar": "app-e38-2.5.38.asar.bin",
+  "size": 40384007,
+  "notes": "Ukuran kawasan bertahap 300 m – 1, 2, 3, 4, 5 km (maksimum 5 km karena 10 km terlalu berat). Akses Fasilitas: SD, SMP, SMA/SMK, dan perguruan tinggi dapat dipisah negeri/swasta; status dapat dikoreksi di Daftar fasilitas."
 }
