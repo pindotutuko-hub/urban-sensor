@@ -1,7 +1,7 @@
 {
-  "version": "2.5.32",
+  "version": "2.5.33",
   "electron": 38,
-  "asar": "app-e38-2.5.32.asar.bin",
-  "size": 39400257,
-  "notes": "Akses Fasilitas diselaraskan dengan Ruang Syntax web 3.5.1: kategori fasilitas dari tag OSM (TK, SD, SMP, SMA, PT, kesehatan, apotek, pasar/supermarket, ibadah, taman, halte, layanan publik), bangunan bertanda ikut menjadi fasilitas di sentroid poligon, titik ganda digabung, peta bergaris tepi dengan penanda bintang."
+  "asar": "app-e38-2.5.33.asar.bin",
+  "size": 39401395,
+  "notes": "Akses Fasilitas: tombol ★ di peta untuk mode sunting — klik peta menambah fasilitas, klik bintang menghapus/memulihkan."
 }

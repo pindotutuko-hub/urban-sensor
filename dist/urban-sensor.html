@@ -21161,7 +21161,9 @@ window.US_EN = {
   "Fasilitas umum lainnya (polisi, damkar, pos, perpustakaan, balai warga, bank, terminal, olahraga)": "Other public facilities (police, fire, post, library, community hall, bank, bus terminal, sports)",
   "Semua POI OSM": "All OSM POIs",
   "Tampilkan garis hunian → fasilitas terdekat (peta jari-jari roda)": "Show dwelling → closest facility lines (wheel-spoke map)",
-  "Radius untuk angka layanan di peta": "Radius for service counts on the map"
+  "Radius untuk angka layanan di peta": "Radius for service counts on the map",
+  "Tambah/hapus fasilitas di peta": "Add/remove facilities on the map",
+  "Mode sunting fasilitas: klik peta untuk menambah, klik bintang untuk menghapus/memulihkan, lalu tekan Hitung aksesibilitas": "Facility edit mode: click the map to add, click a star to remove/restore, then press Compute accessibility"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -26000,8 +26002,8 @@ function analyse(msg) {
       </aside><div class="net-main"><div class="net-runs">${runChips()}</div>
         <div class="mod-tabs net-vtabs">${[['map', 'Peta 2D'], ['three', '3D'], ['charts', 'Grafik'], ['table', 'Tabel'], ['learn', 'Belajar']].map(([k, l]) => `<button class="${st.vw === k ? 'on' : ''}" data-vw="${k}">${tr(l)}</button>`).join('')}</div>
         <div class="net-view" data-v="map"${st.vw === 'map' ? '' : ' hidden'}><div class="net-cv"><canvas id="nCv"></canvas><div class="net-leg" id="nLeg"></div><div class="net-info" id="nInfo"></div>
-        <div class="net-zoom"><button data-z="in" title="${tr('Perbesar')}">+</button><button data-z="out" title="${tr('Perkecil')}">−</button><button data-z="fit" title="${tr('Tampilkan semua')}">⤢</button><button data-z="names" title="${tr('Nama jalan')}"${st.roadNames ? ' class="on"' : ''}>Aa</button></div>
-        <div class="net-hint">${tr('Seret untuk menggeser · roda tetikus/cubit untuk zoom · klik untuk nilai')}</div></div><div id="nTop"></div></div>
+        <div class="net-zoom"><button data-z="in" title="${tr('Perbesar')}">+</button><button data-z="out" title="${tr('Perkecil')}">−</button><button data-z="fit" title="${tr('Tampilkan semua')}">⤢</button><button data-z="names" title="${tr('Nama jalan')}"${st.roadNames ? ' class="on"' : ''}>Aa</button>${tab === 'akses' ? `<button data-z="fac" title="${tr('Tambah/hapus fasilitas di peta')}"${st.aPick ? ' class="on"' : ''}>★</button>` : ''}</div>
+        <div class="net-hint">${tab === 'akses' && st.aPick ? '<b>' + tr('Mode sunting fasilitas: klik peta untuk menambah, klik bintang untuk menghapus/memulihkan, lalu tekan Hitung aksesibilitas') + '</b>' : tr('Seret untuk menggeser · roda tetikus/cubit untuk zoom · klik untuk nilai')}</div></div><div id="nTop"></div></div>
         <div class="net-view" data-v="three"${st.vw === 'three' ? '' : ' hidden'}><div class="net-3d" id="n3d"></div><div class="s-row net-3dbar"><label class="net-c">${tr('Tinggi (eksagerasi)')} <input type="range" id="n3x" min="0.2" max="4" step="0.1" value="${st.exag}"></label><button class="btn ghost sm" data-v3="top">${tr('Atas')}</button><button class="btn ghost sm" data-v3="iso">${tr('Isometri')}</button><span class="s-note">${tr('Seret untuk memutar · klik kanan/dua jari untuk menggeser · roda/cubit untuk zoom')}</span></div></div>
         <div class="net-view" data-v="charts"${st.vw === 'charts' ? '' : ' hidden'}><div class="net-charts" id="nCharts"></div></div>
         <div class="net-view" data-v="table"${st.vw === 'table' ? '' : ' hidden'}><div id="nTable"></div></div>
@@ -26027,7 +26029,7 @@ function analyse(msg) {
     on('#sMan', 'change', e => { S.manual = e.target.checked; $('#sManBox').hidden = !S.manual; if (S.manual && !isFinite(S.mn)) { S.mn = CC.sorted[0]; S.mx = CC.sorted[CC.sorted.length - 1]; $('#sMin').value = S.mn; $('#sMax').value = S.mx; } drawSoon(); });
     on('#sMin', 'change', e => { S.mn = parseFloat(e.target.value); drawSoon(); }); on('#sMax', 'change', e => { S.mx = parseFloat(e.target.value); drawSoon(); });
     $('#nRun').onclick = run_; on('#nCsv', 'click', () => exportData('csv')); on('#nGeo', 'click', () => exportData('geojson')); on('#nGraph', 'click', () => run && run.graph && dl('urban-sensor-segmen.graph', run.graph, 'application/octet-stream'));
-    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { const z = b.dataset.z, cv = $('#nCv'); if (z === 'names') { st.roadNames = !st.roadNames; b.classList.toggle('on', st.roadNames); } else if (z === 'fit') st.view = { k: 1, x: 0, y: 0 }; else zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, z === 'in' ? 1.5 : 1 / 1.5); drawSoon(); });
+    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { const z = b.dataset.z, cv = $('#nCv'); if (z === 'fac') { st.aPick = !st.aPick; render(); return; } if (z === 'names') { st.roadNames = !st.roadNames; b.classList.toggle('on', st.roadNames); } else if (z === 'fit') st.view = { k: 1, x: 0, y: 0 }; else zoomAt(cv.clientWidth / 2, cv.clientHeight / 2, z === 'in' ? 1.5 : 1 / 1.5); drawSoon(); });
     bindPanZoom($('#nCv'));
     if (root.US_SHELL && root.US_SHELL.relStrips) root.US_SHELL.relStrips();
     stats(); top10(); setTimeout(() => { draw(); showView(); }, 0);
@@ -26278,7 +26280,11 @@ function analyse(msg) {
   }
   function pick(ev) {
     if (tab === 'akses' && st.aPick) { const V = base(), p = P(); if (!V || !p) return; const r0 = V.cv.getBoundingClientRect(), u = (ev.clientX - r0.left - V.w / 2 - st.view.x) / V.s + V.cx, v = -(ev.clientY - r0.top - V.h / 2 - st.view.y) / V.s + V.cy, g = root.US.localToGeo(u, v, p.origin);
-      st.aAdd = st.aAdd || []; st.aAdd.push({ lat: g.lat, lng: g.lng, name: tr('Fasilitas tambahan') + ' ' + (st.aAdd.length + 1), kind: 'manual', cap: NaN }); render(); return; }
+      st.aAdd = st.aAdd || []; st.aEx = st.aEx || {}; const mx = ev.clientX - r0.left, my = ev.clientY - r0.top, E = root.US;
+      const hit = (f) => { const l = E.geoToLocal(f.lat, f.lng, p.origin); return Math.hypot(V.X(l.u) - mx, V.Y(l.v) - my) <= 10; };
+      const mi = st.aAdd.findIndex(hit); if (mi >= 0) { st.aAdd.splice(mi, 1); render(); return; }
+      const ob = aksesBase(p).find(hit); if (ob) { const k = fKey(ob); st.aEx[k] = !st.aEx[k]; render(); return; }
+      st.aAdd.push({ lat: g.lat, lng: g.lng, name: tr('Fasilitas tambahan') + ' ' + (st.aAdd.length + 1), kind: 'manual', cap: NaN }); render(); return; }
     const V = base(), run = RUN[tab]; if (!V || !run) return; const r0 = V.cv.getBoundingClientRect(), mx = ev.clientX - r0.left, my = ev.clientY - r0.top; let best = null, bd = 18;
     if (run.B) run.B.forEach((b, i) => { const d = Math.hypot(V.X(b.u) - mx, V.Y(b.v) - my); if (d < bd) { bd = d; best = i; } });
     else { const h = run.h; run.rows.forEach((r, i) => { const ax = V.X(r[h.x1]), ay = V.Y(r[h.y1]), dx = V.X(r[h.x2]) - ax, dy = V.Y(r[h.y2]) - ay, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / L)), d = Math.hypot(mx - ax - t * dx, my - ay - t * dy); if (d < bd) { bd = d; best = i; } }); }
