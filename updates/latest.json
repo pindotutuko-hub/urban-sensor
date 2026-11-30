@@ -1,7 +1,7 @@
 {
-  "version": "2.5.22",
+  "version": "2.5.23",
   "electron": 38,
-  "asar": "app-e38-2.5.22.asar.bin",
-  "size": 35937418,
-  "notes": "Menu baru Space Syntax & UNA (integrasi/choice segmen angular; Reach, Gravity, Closeness, Straightness, Betweenness). Nama proyek dan laporan memakai alamat dari peta (mis. Hirosaka, Kanazawa, Ishikawa, Jepang); pencarian alamat di peta kini mencakup luar Indonesia."
+  "asar": "app-e38-2.5.23.asar.bin",
+  "size": 39064785,
+  "notes": "Space Syntax & UNA disamakan dengan Ruang Syntax: mesin depthmapX 0.9.1 (Tulip 1024 + Choice, semua kolom + NACH/NAIN per radius), UNA modul Ruang Syntax; peta bisa digeser & zoom; tampilan warna lengkap; alamat lokasi otomatis dari OSM; buku panduan bab baru."
 }
