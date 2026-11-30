@@ -14677,8 +14677,9 @@ return a / b;`,fee=`
     8: ['Bali', 'Nusa Tenggara Barat', 'West Nusa Tenggara', 'Nusa Tenggara Timur', 'East Nusa Tenggara', 'Kalimantan Selatan', 'South Kalimantan', 'Kalimantan Timur', 'East Kalimantan', 'Kalimantan Utara', 'North Kalimantan', 'Sulawesi Utara', 'North Sulawesi', 'Gorontalo', 'Sulawesi Tengah', 'Central Sulawesi', 'Sulawesi Barat', 'West Sulawesi', 'Sulawesi Selatan', 'South Sulawesi', 'Sulawesi Tenggara', 'Southeast Sulawesi'],
     9: ['Maluku', 'Maluku Utara', 'North Maluku', 'Papua', 'Papua Barat', 'West Papua', 'Papua Barat Daya', 'Southwest Papua', 'Papua Tengah', 'Central Papua', 'Papua Pegunungan', 'Highland Papua', 'Papua Selatan', 'South Papua']
   };
-  function tzFor(state, lng) {
+  function tzFor(state, lng, lat) {
     if (state) { const s = state.toLowerCase(); for (const z of [9, 8, 7]) if (TZ[z].some(n => s === n.toLowerCase() || s.includes(n.toLowerCase()))) return { tz: z, src: 'provinsi' }; }
+    if (lat != null && !(lat > -11.5 && lat < 6.5 && lng > 94.5 && lng < 141.5)) return { tz: Math.round(lng / 15), src: 'perkiraan bujur (luar Indonesia)' };
     return { tz: lng < 114.6 ? 7 : lng < 125.5 ? 8 : 9, src: 'perkiraan bujur' };
   }
   const tzName = z => ({ 7: 'WIB', 8: 'WITA', 9: 'WIT' })[z] || ('UTC+' + z);
@@ -16436,18 +16437,34 @@ return a / b;`,fee=`
   }
 
   // ---------------------------------------------------------------- cuaca nyata (Open-Meteo, tanpa kunci; butuh internet)
+  // Prakiraan (api.open-meteo.com) mencakup ±92 hari ke belakang s.d. 16 hari ke depan; tanggal lebih lama memakai arsip
+  // reanalisis ERA5 (archive-api.open-meteo.com, tersedia s.d. ±5 hari sebelum hari ini). Zona waktu = lokasi (timezone=auto).
+  function wxUrls(lat, lng, date) {
+    const q = `latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover&wind_speed_unit=ms&timezone=auto&start_date=${date}&end_date=${date}`;
+    const fc = ['https://api.open-meteo.com/v1/forecast?' + q, 'prakiraan Open-Meteo'], ar = ['https://archive-api.open-meteo.com/v1/archive?' + q, 'arsip ERA5 Open-Meteo'];
+    const days = Math.round((Date.now() - Date.parse(date + 'T12:00:00Z')) / 864e5);
+    if (!isFinite(days)) throw new Error('tanggal tidak valid');
+    if (days < -16) throw new Error('tanggal di luar jangkauan prakiraan (maks. 16 hari ke depan)');
+    return days > 80 ? [ar, fc] : days > 5 ? [fc, ar] : [fc];
+  }
   async function fetchWeather(lat, lng, date) {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${(+lat).toFixed(4)}&longitude=${(+lng).toFixed(4)}&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover&wind_speed_unit=ms&timezone=auto&start_date=${date}&end_date=${date}`;
-    const r = await fetch(url); if (!r.ok) throw new Error('Open-Meteo ' + r.status); const j = await r.json(), H = j.hourly; if (!H || !H.temperature_2m) throw new Error('data cuaca kosong');
-    const T = H.temperature_2m.slice(0, 24), RH = H.relative_humidity_2m.slice(0, 24), Td = H.dew_point_2m.slice(0, 24), ws = H.wind_speed_10m.slice(0, 24), wd = H.wind_direction_10m.slice(0, 24), cc = H.cloud_cover.slice(0, 24);
-    const mean = a => a.filter(x => x != null).reduce((s, x) => s + x, 0) / a.filter(x => x != null).length;
-    const day = [9, 10, 11, 12, 13, 14, 15, 16]; const vx = mean(day.map(h => ws[h] * Math.sin(wd[h] * D2R))), vy = mean(day.map(h => ws[h] * Math.cos(wd[h] * D2R)));
-    return { name: 'Open-Meteo ' + date + ' (' + (j.timezone || '') + ')', Tmin: Math.min(...T), Tmax: Math.max(...T), Td: mean(Td), wind: mean(day.map(h => ws[h])), windDir: (Math.atan2(vx, vy) * R2D + 360) % 360, cloud: mean(day.map(h => cc[h])) / 100, hourly: { T, RH, Td }, src: 'open-meteo', date };
+    let last = null;
+    for (const [url, srcName] of wxUrls(lat, lng, date)) {
+      try {
+        const r = await fetch(url); if (!r.ok) throw new Error('Open-Meteo ' + r.status); const j = await r.json(), H = j.hourly;
+        if (!H || !H.temperature_2m || H.temperature_2m.slice(0, 24).filter(x => x != null).length < 20) throw new Error('data cuaca kosong untuk tanggal ini');
+        const T = H.temperature_2m.slice(0, 24), RH = H.relative_humidity_2m.slice(0, 24), Td = H.dew_point_2m.slice(0, 24), ws = H.wind_speed_10m.slice(0, 24), wd = H.wind_direction_10m.slice(0, 24), cc = H.cloud_cover.slice(0, 24);
+        const mean = a => a.filter(x => x != null).reduce((s, x) => s + x, 0) / a.filter(x => x != null).length;
+        const day = [9, 10, 11, 12, 13, 14, 15, 16]; const vx = mean(day.map(h => ws[h] * Math.sin(wd[h] * D2R))), vy = mean(day.map(h => ws[h] * Math.cos(wd[h] * D2R)));
+        return { name: 'Open-Meteo ' + date + ' (' + (j.timezone || '') + ', ' + srcName + ')', Tmin: Math.min(...T.filter(x => x != null)), Tmax: Math.max(...T.filter(x => x != null)), Td: mean(Td), wind: mean(day.map(h => ws[h])), windDir: (Math.atan2(vx, vy) * R2D + 360) % 360, cloud: mean(day.map(h => cc[h])) / 100, hourly: { T, RH, Td }, src: 'open-meteo', wxSrc: srcName, tz: j.timezone || '', utcOff: j.utc_offset_seconds != null ? j.utc_offset_seconds / 3600 : null, date };
+      } catch (e) { last = e; }
+    }
+    throw last || new Error('Open-Meteo gagal');
   }
 
   const USIM = { solarPos, clearSkyGHI, sunDirLocal, airTemp, rhFromTd, dewPoint, heatIndex, hiClass, HI_CLASSES, windAt, makeGrid, sampleGrid, shadeGrid, lstRefField, lbm, airHeat,
     PROFILES, MOBILITY_DEFAULT, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
-    SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
+    SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, wxUrls, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
   if (typeof module !== 'undefined' && module.exports) module.exports = USIM; else root.USIM = USIM;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -20624,7 +20641,17 @@ window.US_EN = {
   "Warna “Tren 2022–2026” menunjukkan porsi publikasi lima tahun terakhir pada tiap istilah, sehingga topik yang sedang menguat langsung terlihat.": "The “Trend 2022–2026” colour shows each term's share of publications from the last five years, so rising topics stand out at once.",
   "Smart Heritage Urbanism — kerangka konseptual empat pilar dan dua potensi menuju inovasi arsitektur berkarakter lokal dan identitas kota, dengan lensa tren riset 2022–2026": "Smart Heritage Urbanism — a conceptual framework of four pillars and two potentials leading to architectural innovation with local character and city identity, with a 2022–2026 research-trend lens",
   "Kerangka konseptual (Wikantiyoso, {#}): empat pilar (integrasi teknologi digital, pendekatan partisipatif, keberlanjutan ekonomi-sosial-lingkungan, penguatan identitas tempat), dua potensi (cultural heritage Indonesia dan kajian akademisi cultural heritage), atmosfer perancangan yang didukung big data kearifan budaya lokal Nusantara, dan keluaran inovasi arsitektur berkarakter lokal serta identitas kota.": "Conceptual framework (Wikantiyoso, {#}): four pillars (digital technology integration, participatory approach, economic-social-environmental sustainability, strengthening place identity), two potentials (Indonesian cultural heritage and academic cultural-heritage studies), a design atmosphere supported by big data on Nusantara local cultural wisdom, and the output of architectural innovation with local character and city identity.",
-  "Atlas Budaya Nusantara": "Atlas Budaya Nusantara"
+  "Atlas Budaya Nusantara": "Atlas Budaya Nusantara",
+  "Cuaca nyata gagal diambil": "Real weather could not be fetched",
+  "Dipakai asumsi hari cerah, bukan data tanggal ini.": "A clear-day assumption is used instead, not data for this date.",
+  "latar Open-Meteo": "Open-Meteo background",
+  "Cuaca nyata": "Real weather",
+  "Jalankan simulasi untuk memakainya.": "Run the simulation to use it.",
+  "prakiraan Open-Meteo": "Open-Meteo forecast",
+  "arsip ERA5 Open-Meteo": "Open-Meteo ERA5 archive",
+  "tanggal di luar jangkauan prakiraan (maks. 16 hari ke depan)": "date outside the forecast range (max. 16 days ahead)",
+  "data cuaca kosong untuk tanggal ini": "no weather data for this date",
+  "tanggal tidak valid": "invalid date"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -22606,8 +22633,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       readInputs(); const p = P();
       if (p.climate.preset === 'nyata') {
         progress(0.02, tr('Mengambil cuaca Open-Meteo…'));
-        try { const w = await USIM.fetchWeather(+p.origin.lat, +p.origin.lng, p.climate.date); Object.assign(p.climate, w, { preset: 'nyata' }); }
-        catch (e) { A().toast(tr('Cuaca nyata gagal diambil (butuh internet); dipakai kondisi hari cerah')); Object.assign(p.climate, USIM.CLIMATE_PRESETS.malang, { preset: 'malang' }); $('#sClim').value = 'malang'; }
+        try { const w = await USIM.fetchWeather(+p.origin.lat, +p.origin.lng, p.climate.date); Object.assign(p.climate, w, { preset: 'nyata' }); if (w.utcOff != null && isFinite(w.utcOff)) { p.calc = p.calc || {}; p.calc.tz = w.utcOff; } }
+        catch (e) { A().toast(tr('Cuaca nyata gagal diambil') + ' (' + tr(String(e && e.message || e)) + '). ' + tr('Dipakai asumsi hari cerah, bukan data tanggal ini.')); Object.assign(p.climate, USIM.CLIMATE_PRESETS.malang, { preset: 'malang' }); delete p.climate.hourly; $('#sClim').value = 'malang'; }
       }
       A().run(false); const r = R();
       progress(0.04, tr('Menyiapkan grid…')); await sleep(20);
@@ -22709,7 +22736,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const GOK = { 'Kebisingan di trotoar': 'mobilitas!field:NOISE', 'Polusi kendaraan (NOx)': 'mobilitas!field:NOX', 'Suhu udara': 'iklim!field:TaF', 'Suhu permukaan maks': 'iklim!field:LST', 'Indeks panas': 'iklim!field:HIF', 'Teduh di trotoar': 'rth/area', 'Angin pejalan kaki': 'iklim', 'Pejalan kaki': 'mobilitas!field:ped', 'Kendaraan': 'mobilitas', 'Lampu': 'cahaya!field:lux' };
     const card = (ic, lab, val, sub, col) => `<div class="s-kpi"${col ? ` style="border-left-color:${col}"` : ''}${GOK[lab] ? ` data-go="${GOK[lab]}" role="button" tabindex="0" title="${esc(tr('Buka menu terkait'))}"` : ''}><span>${ic}</span><div><small>${esc(tr(lab))} <span class="ix-b ix-mod" title="${esc(tr('Kelas bukti: model atau simulasi (MOD); belum pengukuran'))}">MOD</span></small><b>${val}</b>${sub ? `<em>${sub}</em>` : ''}</div></div>`;
     $('#sKpis').innerHTML =
-      card('🌡', 'Suhu udara', fmt(avgOf(F.TaF, G, [1, 2]), 1) + ' °C', `${tr('RH')} ${fmt(avgOf(F.RHF, G, [1, 2]), 0)}%`) +
+      card('🌡', 'Suhu udara', fmt(avgOf(F.TaF, G, [1, 2]), 1) + ' °C', `${tr('RH')} ${fmt(avgOf(F.RHF, G, [1, 2]), 0)}%` + (sim.S.c && sim.S.c.src === 'open-meteo' ? ` · ${tr('latar Open-Meteo')} ${fmt(USIM.airTemp(st.hour, sim.S.c, sim.S.sr), 1)} °C` : '')) +
       card('🔥', 'Suhu permukaan maks', fmt(maxOf(F.LST), 1) + ' °C', `${tr('rerata')} ${fmt(avgOf(F.LST, G, [1, 2]), 1)} °C`) +
       card('🥵', 'Indeks panas', fmt(hiAvg, 1) + ' °C', esc(tr(hc.name)), hc.color) +
       card('⛱', 'Teduh di trotoar', F.night ? '–' : fmt(avgOf(F.shade, G, [2]) * 100, 0) + '%', F.night ? tr('malam') : '') +
@@ -22974,7 +23001,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const sm = USITE.roadSamples(road, 10); let pt = sm[0] || { lat: pick.lat, lng: pick.lng, br: 90 }; sm.forEach(q => { if (US.haversine(q.lat, q.lng, pick.lat, pick.lng) < US.haversine(pt.lat, pt.lng, pick.lat, pick.lng)) pt = q; });
       $('#pkNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, size / 2 + 50); lamps = X.lamps; } catch (e) { }
-      const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng); np.calc.tz = tz.tz;
+      const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng, pt.lat); np.calc.tz = tz.tz;
       if (kind === 'kawasan') { np.simArea = areaAround(np, pick.lat, pick.lng, size); np.name = tr('Kawasan') + ' ' + (road.name || '') + ' (' + size + ' × ' + size + ' m)'; }
       closeModal(); st.sim = null; st.camSet = false; st.sel = null; fixPoles(np); A().loadProject(np, tr('Lokasi dibuat dari peta')); $('#sCase').value = 'cur'; writeInputs();
       await fetchOsm(false); syncScene(true); show3d(kind === 'kawasan' ? tr('Kawasan 3D dibuat. Tekan Jalankan simulasi untuk peta iklim; Bangunan 3D riil memakai tinggi dari Google 3D bila ada kunci API.') : '');
@@ -23001,7 +23028,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const road = roads[+$('#sRoad').value]; if (!road || !samples.length) return; const pt = samples[Math.round(+$('#sRoadPos').value / 100 * (samples.length - 1))], len = +$('#sLen').value;
       $('#sMakeNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, len / 2 + 50); lamps = X.lamps; } catch (e) { }
-      const np = USD.corridorFromRoad(road, pt, len, lamps); const tz = USITE.tzFor(city && city.state, pt.lng); np.calc.tz = tz.tz; np.uhi = { pts: [] };
+      const np = USD.corridorFromRoad(road, pt, len, lamps); const tz = USITE.tzFor(city && city.state, pt.lng, pt.lat); np.calc.tz = tz.tz; np.uhi = { pts: [] };
       closeModal(); st.sim = null; st.camSet = false; fixPoles(np); A().loadProject(np, tr('Koridor dibuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
     });
   }
@@ -23582,6 +23609,11 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       if (st.view === 'map') { ensureMap(); setTimeout(() => { st.map.invalidateSize(); const p = P(); st.map.setView([+p.origin.lat, +p.origin.lng], 17); drawMap(); }, 30); } legend(); });
     $$('#sCam button').forEach(b => b.onclick = () => st.viz && st.viz.setCamera(b.dataset.c));
     $$('#sQual button').forEach(b => b.onclick = () => { $$('#sQual button').forEach(x => x.classList.toggle('on', x === b)); st.viz && st.viz.setQuality(b.dataset.q); try { localStorage.setItem('us.q', b.dataset.q); } catch (e) { } });
+    const wxNote = async () => { const p = P(); if ($('#sClim').value !== 'nyata' || !p.origin) return; const el = $('#sRunNote');
+      try { const w = await (window.US_BUSY ? US_BUSY.run(tr('Mengambil cuaca Open-Meteo…'), () => USIM.fetchWeather(+p.origin.lat, +p.origin.lng, $('#sDate').value)) : USIM.fetchWeather(+p.origin.lat, +p.origin.lng, $('#sDate').value));
+        el.textContent = `${tr('Cuaca nyata')}: ${w.date} · ${w.tz} · ${fmt(w.Tmin, 1)}–${fmt(w.Tmax, 1)} °C (${tr(w.wxSrc)}). ${tr('Jalankan simulasi untuk memakainya.')}`; }
+      catch (e) { el.textContent = tr('Cuaca nyata gagal diambil') + ' (' + tr(String(e && e.message || e)) + ').'; } };
+    ['#sClim', '#sDate'].forEach(id => $(id).addEventListener('change', () => setTimeout(wxNote, 0)));
     ['#sClim', '#sDate', '#sScen', '#sDay', '#sDim', '#sPed', '#sVeh', '#sLanes', '#sWalk', '#sMotor', '#sBus', '#sTruck', '#sLand'].forEach(id => $(id).addEventListener('change', () => { readInputs(); $('#sRunNote').textContent = tr('Pengaturan berubah: jalankan simulasi lagi.'); }));
     $$('#segMode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
     $$('#sAreaCtl [data-am]').forEach(bt => bt.onclick = () => moveArea(bt.dataset.am));

@@ -1,7 +1,7 @@
 {
-  "version": "2.5.18",
+  "version": "2.5.19",
   "electron": 38,
-  "asar": "app-e38-2.5.18.asar.bin",
-  "size": 35856701,
-  "notes": "Buku panduan: tangkapan layar berbahasa Inggris untuk buku EN (27 gambar), gambar Peta Riset SHU dari aplikasi (ID & EN), gambar Mobilitas siang hari, kaki halaman PDF EN berbahasa Inggris."
+  "asar": "app-e38-2.5.19.asar.bin",
+  "size": 35859877,
+  "notes": "Cuaca nyata: tanggal lebih dari ±3 bulan lalu memakai arsip ERA5 Open-Meteo (sebelumnya gagal diam-diam dan jatuh ke asumsi hari cerah Malang); zona waktu matahari mengikuti lokasi (mis. Jepang UTC+9); kartu Suhu udara menampilkan suhu latar Open-Meteo sebagai pembanding."
 }
