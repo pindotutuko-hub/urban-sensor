@@ -1,7 +1,7 @@
 {
-  "version": "2.5.24",
+  "version": "2.5.25",
   "electron": 38,
-  "asar": "app-e38-2.5.24.asar.bin",
-  "size": 39066022,
-  "notes": "Pembaruan saat membuka aplikasi lebih cepat dan andal: info versi dan berkas diambil dari urbansensor.labkota.com (CDN GitHub Pages), batas tunggu 8 detik, API GitHub sebagai cadangan — tampilan versi lama tidak muncul lebih dulu."
+  "asar": "app-e38-2.5.25.asar.bin",
+  "size": 39142080,
+  "notes": "Space Syntax & UNA: analisis Axial line (depthmapX AXIAL), riwayat proses, tampilan Peta 2D, 3D, Grafik, Tabel, dan Belajar seperti Ruang Syntax; buku panduan diperbarui."
 }
