@@ -1,7 +1,7 @@
 {
-  "version": "2.5.31",
+  "version": "2.5.32",
   "electron": 38,
-  "asar": "app-e38-2.5.31.asar.bin",
-  "size": 39392781,
-  "notes": "Akses Fasilitas: kategori baru (kantor, mal, kawasan komersial/CBD, perumahan, fasilitas umum lainnya, semua POI); nama jalan OSM di peta (tombol Aa); daftar fasilitas menampilkan jalan terdekat, alamat OSM, dan tautan objek OSM."
+  "asar": "app-e38-2.5.32.asar.bin",
+  "size": 39400257,
+  "notes": "Akses Fasilitas diselaraskan dengan Ruang Syntax web 3.5.1: kategori fasilitas dari tag OSM (TK, SD, SMP, SMA, PT, kesehatan, apotek, pasar/supermarket, ibadah, taman, halte, layanan publik), bangunan bertanda ikut menjadi fasilitas di sentroid poligon, titik ganda digabung, peta bergaris tepi dengan penanda bintang."
 }
