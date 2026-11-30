@@ -1,7 +1,7 @@
 {
-  "version": "2.5.19",
+  "version": "2.5.20",
   "electron": 38,
-  "asar": "app-e38-2.5.19.asar.bin",
-  "size": 35859877,
-  "notes": "Cuaca nyata: tanggal lebih dari ±3 bulan lalu memakai arsip ERA5 Open-Meteo (sebelumnya gagal diam-diam dan jatuh ke asumsi hari cerah Malang); zona waktu matahari mengikuti lokasi (mis. Jepang UTC+9); kartu Suhu udara menampilkan suhu latar Open-Meteo sebagai pembanding."
+  "asar": "app-e38-2.5.20.asar.bin",
+  "size": 35861985,
+  "notes": "Lokasi di luar Indonesia otomatis memakai cuaca nyata Open-Meteo (preset tropis Malang tidak dipakai); suhu permukaan (LST) diperkirakan per material bila tidak ada titik CFD."
 }

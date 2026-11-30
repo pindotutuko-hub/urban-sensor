@@ -16060,7 +16060,17 @@ return a / b;`,fee=`
     if (cfd) cfd.points.forEach(p => { if (isFinite(p.props.T)) { const q = E.geoToLocal(p.lat, p.lng, P.origin); src.push([q.u, q.v, p.props.T]); } });
     else { const S = (root.USD || (typeof require !== 'undefined' ? require('./data.js') : {})).UHI, sc = S && S.scen.find(s => s.id === (scen || 'E'));
       (P.uhi.pts || []).forEach(p => { const val = sc && sc.v[p.n - 1]; if (val != null) { const q = E.geoToLocal(p.lat, p.lng, P.origin); src.push([q.u, q.v, val]); } }); }
-    const out = new Float32Array(G.nx * G.ny); if (!src.length) { out.fill(NaN); return { field: out, n: 0, src: 'tidak ada' }; }
+    const out = new Float32Array(G.nx * G.ny), TaR = 34;
+    // tanpa titik CFD (lokasi di luar kasus Malang): perkiraan LST acuan per material pada siang terik (Ta 34 °C).
+    // Asumsi kasar: aspal jalan +15 °C, trotoar/perkerasan +12 °C, area terbuka campuran +8 °C di atas suhu udara.
+    // Sumbangannya ke suhu udara diskalakan 0,15 agar kenaikan suhu udara koridor tetap ±0,5–1,5 °C (setara rentang kasus Malang).
+    if (!src.length) {
+      const EXC = [8, 15, 12, 0];
+      for (let k = 0; k < out.length; k++) out[k] = G.cls[k] === 3 ? NaN : TaR + EXC[G.cls[k]];
+      const base0 = out.slice(), L0 = bgiLocal(P);
+      if (L0.length) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const k = j * G.nx + i; if (G.cls[k] === 3) continue; const [u, v] = cellUV(G, i, j); out[k] += bgiDelta(L0, u, v); }
+      return { field: out, base: base0, bgi: L0.length, n: 0, est: true, src: 'perkiraan material (tanpa titik CFD)' + (L0.length ? ' + ' + L0.length + ' intervensi biru-hijau' : '') };
+    }
     const mean = src.reduce((a, s) => a + s[2], 0) / src.length;
     for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
       const [u, v] = cellUV(G, i, j); let w = 0, s = 0, dmin = 1e9;
@@ -16280,7 +16290,7 @@ return a / b;`,fee=`
     // jadi respons dihitung sekali untuk sumber acuan (siang terik) lalu diskalakan dengan intensitas matahari jam ini.
     let dTa = null;
     if (S.flow && !opt.noAir) {
-      if (!S.airUnit) { const ref = new Float32Array(n); for (let k = 0; k < n; k++) ref[k] = G.cls[k] === 3 ? 0 : Math.max(0, S.lstRef.field[k] - TaRef) * 0.004; S.airUnit = airHeat(G, S.flow, ref, { iter: opt.airIter || 600 }); }
+      if (!S.airUnit) { const ref = new Float32Array(n); for (let k = 0; k < n; k++) ref[k] = G.cls[k] === 3 ? 0 : Math.max(0, S.lstRef.field[k] - TaRef) * 0.004 * (S.lstRef.est ? 0.15 : 1); S.airUnit = airHeat(G, S.flow, ref, { iter: opt.airIter || 600 }); }
       const scale = night ? resid : (ghi / ghiRef) * (1 - 0.65 * meanOf(shade)); dTa = { a: S.airUnit, s: scale };
     }
     const TaF = new Float32Array(n), RHF = new Float32Array(n), HIF = new Float32Array(n);
@@ -20651,7 +20661,9 @@ window.US_EN = {
   "arsip ERA5 Open-Meteo": "Open-Meteo ERA5 archive",
   "tanggal di luar jangkauan prakiraan (maks. 16 hari ke depan)": "date outside the forecast range (max. 16 days ahead)",
   "data cuaca kosong untuk tanggal ini": "no weather data for this date",
-  "tanggal tidak valid": "invalid date"
+  "tanggal tidak valid": "invalid date",
+  "Preset cuaca adalah kondisi tropis Malang; untuk lokasi ini dipakai cuaca nyata Open-Meteo.": "The weather presets are tropical Malang conditions; real Open-Meteo weather is used for this location.",
+  "perkiraan material (tanpa titik CFD)": "material estimate (no CFD points)"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -22631,6 +22643,11 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     if (st.busy) return; st.busy = true; $('#sRun').disabled = true; const t0 = performance.now(); $('#sViz').hidden = true; $('#sBusy').hidden = false; $('#sBusy').innerHTML = '<div class="s-note">' + tr('Menghitung… tampilan 3D dijeda agar lebih cepat') + '</div>';
     try {
       readInputs(); const p = P();
+      const inID = la => la && +la.lat > -11.5 && +la.lat < 6.5 && +la.lng > 94.5 && +la.lng < 141.5;
+      if (p.climate.preset !== 'nyata' && p.origin && !inID(p.origin)) { // preset cuaca tropis Malang tidak berlaku di luar Indonesia
+        A().toast(tr('Preset cuaca adalah kondisi tropis Malang; untuk lokasi ini dipakai cuaca nyata Open-Meteo.'));
+        p.climate.preset = 'nyata'; $('#sClim').value = 'nyata';
+      }
       if (p.climate.preset === 'nyata') {
         progress(0.02, tr('Mengambil cuaca Open-Meteo…'));
         try { const w = await USIM.fetchWeather(+p.origin.lat, +p.origin.lng, p.climate.date); Object.assign(p.climate, w, { preset: 'nyata' }); if (w.utcOff != null && isFinite(w.utcOff)) { p.calc = p.calc || {}; p.calc.tz = w.utcOff; } }
@@ -22661,7 +22678,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const hot = []; for (let h = 0; h < 24; h++) hot.push(USIM.hotspots(ps, mob, h, 8));
       st.bgiImpact = USIM.bgiImpact(S, p); bgiNote();
       st.sim = { S, hourly, ps, mob, dim, hot, env, envSum, rec: st.sim && st.sim.rec || null, recN: st.sim && st.sim.recN || 0, luxGrid: G, cal: USIM.calibration(p, p.mob), t: performance.now() - t0 };
-      progress(1, `${tr('Selesai')} · ${fmt(st.sim.t / 1000, 1)} s · ${tr('grid')} ${S.G.nx}×${S.G.ny} (${fmt(S.G.du, 1)} m) · LST: ${String(S.lstRef.src).replace('CFD impor', tr('CFD impor')).replace(/titik/g, tr('titik')).replace('intervensi biru-hijau', tr('intervensi biru-hijau'))}${st.sim.cal.n ? ' · ' + tr('dikalibrasi') + ' ' + st.sim.cal.n + ' ' + tr('data hitung') : ''}`);
+      progress(1, `${tr('Selesai')} · ${fmt(st.sim.t / 1000, 1)} s · ${tr('grid')} ${S.G.nx}×${S.G.ny} (${fmt(S.G.du, 1)} m) · LST: ${String(S.lstRef.src).replace('perkiraan material (tanpa titik CFD)', tr('perkiraan material (tanpa titik CFD)')).replace('CFD impor', tr('CFD impor')).replace(/titik/g, tr('titik')).replace('intervensi biru-hijau', tr('intervensi biru-hijau'))}${st.sim.cal.n ? ' · ' + tr('dikalibrasi') + ' ' + st.sim.cal.n + ' ' + tr('data hitung') : ''}`);
       $('#sRecNote').textContent = tr('Siap: tekan “Usulkan sensor”.'); A().persist();
       syncScene(true); paintHour(true);
     } catch (e) { console.error(e); progress(0, tr('Simulasi gagal') + ': ' + (e.message || e)); }
@@ -23001,7 +23018,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const sm = USITE.roadSamples(road, 10); let pt = sm[0] || { lat: pick.lat, lng: pick.lng, br: 90 }; sm.forEach(q => { if (US.haversine(q.lat, q.lng, pick.lat, pick.lng) < US.haversine(pt.lat, pt.lng, pick.lat, pick.lng)) pt = q; });
       $('#pkNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, size / 2 + 50); lamps = X.lamps; } catch (e) { }
-      const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng, pt.lat); np.calc.tz = tz.tz;
+      const np = USD.corridorFromRoad(road, pt, size, lamps); np.uhi = { pts: [] }; const tz = USITE.tzFor(null, pt.lng, pt.lat); np.calc.tz = tz.tz; if (!(pt.lat > -11.5 && pt.lat < 6.5 && pt.lng > 94.5 && pt.lng < 141.5)) np.climate = Object.assign({}, np.climate || {}, { preset: 'nyata', date: new Date().toISOString().slice(0, 10) });
       if (kind === 'kawasan') { np.simArea = areaAround(np, pick.lat, pick.lng, size); np.name = tr('Kawasan') + ' ' + (road.name || '') + ' (' + size + ' × ' + size + ' m)'; }
       closeModal(); st.sim = null; st.camSet = false; st.sel = null; fixPoles(np); A().loadProject(np, tr('Lokasi dibuat dari peta')); $('#sCase').value = 'cur'; writeInputs();
       await fetchOsm(false); syncScene(true); show3d(kind === 'kawasan' ? tr('Kawasan 3D dibuat. Tekan Jalankan simulasi untuk peta iklim; Bangunan 3D riil memakai tinggi dari Google 3D bila ada kunci API.') : '');
@@ -23028,7 +23045,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const road = roads[+$('#sRoad').value]; if (!road || !samples.length) return; const pt = samples[Math.round(+$('#sRoadPos').value / 100 * (samples.length - 1))], len = +$('#sLen').value;
       $('#sMakeNote').textContent = tr('Mengambil lampu jalan OSM…'); let lamps = [];
       try { const X = await USITE.corridorExtras(pt.lat, pt.lng, len / 2 + 50); lamps = X.lamps; } catch (e) { }
-      const np = USD.corridorFromRoad(road, pt, len, lamps); const tz = USITE.tzFor(city && city.state, pt.lng, pt.lat); np.calc.tz = tz.tz; np.uhi = { pts: [] };
+      const np = USD.corridorFromRoad(road, pt, len, lamps); const tz = USITE.tzFor(city && city.state, pt.lng, pt.lat); np.calc.tz = tz.tz; if (!(pt.lat > -11.5 && pt.lat < 6.5 && pt.lng > 94.5 && pt.lng < 141.5)) np.climate = Object.assign({}, np.climate || {}, { preset: 'nyata', date: new Date().toISOString().slice(0, 10) }); np.uhi = { pts: [] };
       closeModal(); st.sim = null; st.camSet = false; fixPoles(np); A().loadProject(np, tr('Koridor dibuat')); $('#sCase').value = 'cur'; writeInputs(); fetchOsm(false);
     });
   }
