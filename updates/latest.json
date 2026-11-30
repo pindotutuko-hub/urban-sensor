@@ -1,7 +1,7 @@
 {
-  "version": "2.5.40",
+  "version": "2.5.41",
   "electron": 38,
-  "asar": "app-e38-2.5.40.asar.bin",
-  "size": 34432744,
-  "notes": "Tombol Reset ke awal (batalkan kawasan terlalu besar); ukuran kawasan maksimum 4 km; aplikasi lebih ringan dibuka (berkas 13,8 MB → 7,7 MB karena buku PDF tidak lagi disematkan)."
+  "asar": "app-e38-2.5.41.asar.bin",
+  "size": 34420455,
+  "notes": "Logo baru Urban Sensor (tiang lampu pintar, sinar, sinyal sensor, siluet kota) dan layar pembuka dengan bilah kemajuan pemuatan 0–100 %; tampilan aplikasi muncul setelah siap."
 }
