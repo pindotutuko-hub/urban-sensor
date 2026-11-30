@@ -21248,7 +21248,8 @@ window.US_EN = {
   "Perguruan tinggi — swasta": "Higher education — private",
   "Klik untuk mengganti negeri/swasta": "Click to switch public/private",
   "negeri": "public",
-  "swasta": "private"
+  "swasta": "private",
+  "Kawasan besar: data OSM tidak diambil otomatis saat membuka aplikasi. Tekan Ambil data OSM bila diperlukan.": "Large area: OSM data is not fetched automatically when the app opens. Press Fetch OSM data when needed."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -21494,8 +21495,15 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
 
   /* ================= proyek ================= */
   function load() {
-    const s = store.get('us.project');
+    let s = store.get('us.project');
+    // mode aman: ?reset atau ?baru membuka contoh bawaan tanpa memuat proyek tersimpan (pemulihan bila aplikasi macet)
+    if (/[?&](reset|baru)\b/.test(location.search)) { try { localStorage.removeItem('us.project'); } catch (e) { } s = null; }
     if (s) { try { P = JSON.parse(s); } catch (e) { P = null; } }
+    if (P) { // proyek kawasan terlalu besar dari versi lama (6–10 km): pangkas ke 5 km dan buang data OSM yang berat
+      const A = P.simArea || {}, big = A.mode === 'custom' && (+A.u1 - +A.u0 > 5000 || +A.v1 - +A.v0 > 5000);
+      if (big) ['u', 'v'].forEach(k => { const a = +A[k + '0'], b = +A[k + '1']; if (b - a > 5000) { const m = (a + b) / 2; A[k + '0'] = m - 2500; A[k + '1'] = m + 2500; } });
+      const S = P.site || {}; if (big || (S.buildings || []).length > 20000 || (S.roads || []).length > 40000) { S.buildings = []; S.roads = []; S.pois = []; S.trees = []; S.walks = []; P._trimmed = true; }
+    }
     if (!P) P = USD.sampleCorridor ? USD.sampleCorridor('Zona 2') : USD.samplePLN();
     normalize();
   }
@@ -23541,7 +23549,9 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const p = P(), z = p.zones.find(q => q.kind === 'ground'); let c = { lat: +p.origin.lat, lng: +p.origin.lng }, rad = 250;
     if (z) { const g = US.localToGeo((+z.u0 + +z.u1) / 2, (+z.a0 + +z.a1) / 2, p.origin); c = { lat: g.lat, lng: g.lng }; rad = Math.min(700, Math.hypot(+z.u1 - +z.u0, +z.a1 - +z.a0) / 2 + 60); }
     const CA = p.simArea || {}; if (CA.mode === 'custom' && [CA.u0, CA.u1, CA.v0, CA.v1].every(isFinite)) { // kawasan: ambil data seluas area simulasi
+      for (const [k0, k1] of [['u0', 'u1'], ['v0', 'v1']]) if (+CA[k1] - +CA[k0] > AREA_MAX) { const m = (+CA[k0] + +CA[k1]) / 2; CA[k0] = +(m - AREA_MAX / 2).toFixed(1); CA[k1] = +(m + AREA_MAX / 2).toFixed(1); } // proyek lama 6–10 km → 5 km
       const g = US.localToGeo((+CA.u0 + +CA.u1) / 2, (+CA.v0 + +CA.v1) / 2, p.origin); c = { lat: g.lat, lng: g.lng }; rad = Math.min(3700, Math.max(rad, Math.hypot(+CA.u1 - +CA.u0, +CA.v1 - +CA.v0) / 2 + 40)); }
+    if (auto && rad > 1200) { $('#sOsmNote').textContent = tr('Kawasan besar: data OSM tidak diambil otomatis saat membuka aplikasi. Tekan Ambil data OSM bila diperlukan.'); return; }
     $('#sOsmNote').textContent = tr('Mengambil data OSM…'); const seq = st.osmSeq = (st.osmSeq || 0) + 1, pid = p;
     try {
       const radB = Math.min(rad, BLD_MAX); if (rad > 1200) $('#sOsmNote').textContent = tr('Mengambil data OSM kawasan besar (1–3 menit)…');
@@ -23567,6 +23577,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const d = $('#sModal .s-dlg'); d.ondragover = e => e.preventDefault(); d.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files.length) A().gisOpen([...e.dataTransfer.files]); };
   }
   // ---------------------------------------------------------------- pilih lokasi bebas di peta (OSM / citra satelit Esri / CARTO) → kawasan 3D atau koridor
+  const AREA_MAX = 5000; // sisi kawasan maksimum (m)
   const BLD_MAX = 1500; // radius maksimum pengambilan bangunan (m) — 3D & UNA tetap ringan pada kawasan besar
   function areaAround(np, lat, lng, size) { const c = US.geoToLocal(lat, lng, np.origin), h = size / 2; return { mode: 'custom', u0: +(c.u - h).toFixed(1), u1: +(c.u + h).toFixed(1), v0: +(c.v - h).toFixed(1), v1: +(c.v + h).toFixed(1), rot: 0 }; }
   function show3d(note) { const hr = $('#sHour'); if (hr && (+hr.value < 7 || +hr.value > 17)) { hr.value = 10; hr.dispatchEvent(new Event('input')); } st.camSet = false; st.field = 'LST'; const b = $('#sView [data-v="3d"]'); if (b) b.click(); if (st.viz) setTimeout(() => st.viz.setCamera('overview', true), 400); if (note) $('#sRunNote').textContent = note; }

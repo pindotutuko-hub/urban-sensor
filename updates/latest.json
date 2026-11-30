@@ -1,7 +1,7 @@
 {
-  "version": "2.5.38",
+  "version": "2.5.39",
   "electron": 38,
-  "asar": "app-e38-2.5.38.asar.bin",
-  "size": 40384007,
-  "notes": "Ukuran kawasan bertahap 300 m – 1, 2, 3, 4, 5 km (maksimum 5 km karena 10 km terlalu berat). Akses Fasilitas: SD, SMP, SMA/SMK, dan perguruan tinggi dapat dipisah negeri/swasta; status dapat dikoreksi di Daftar fasilitas."
+  "asar": "app-e38-2.5.39.asar.bin",
+  "size": 40385577,
+  "notes": "Pembukaan aplikasi lebih cepat: proyek kawasan besar tidak lagi mengambil data OSM otomatis saat dibuka; proyek lama berukuran 6–10 km dipangkas menjadi 5 km."
 }
