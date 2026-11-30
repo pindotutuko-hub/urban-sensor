@@ -1,7 +1,7 @@
 {
-  "version": "2.5.35",
+  "version": "2.5.36",
   "electron": 38,
-  "asar": "app-e38-2.5.35.asar.bin",
-  "size": 39437384,
-  "notes": "Akses Fasilitas: 29 kategori + 3 gabungan seperti Ruang Syntax web 3.5.2 (pendidikan, kesehatan, kantor pemerintahan, perkantoran, mal, pasar, CBD, ruko, industri, bank, kuliner, hotel, SPBU, perumahan, ibadah, taman, olahraga, halte/stasiun, polisi/damkar, layanan publik, budaya, makam); terjemahan Inggris lengkap untuk menu Space Syntax & UNA."
+  "asar": "app-e38-2.5.36.asar.bin",
+  "size": 40373030,
+  "notes": "Buku panduan ID/EN: gambar Space Syntax & UNA diambil ulang (peta menghadap utara), gambar baru tab Akses Fasilitas, dan bab rumus ditambah validasi gate count, intelligibility, studi rasio, serta aksesibilitas fasilitas (jangkauan, gravitasi, kelurusan, 2SFCA, Gini)."
 }
