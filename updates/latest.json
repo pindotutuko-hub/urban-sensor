@@ -1,7 +1,7 @@
 {
-  "version": "2.5.39",
+  "version": "2.5.40",
   "electron": 38,
-  "asar": "app-e38-2.5.39.asar.bin",
-  "size": 40385577,
-  "notes": "Pembukaan aplikasi lebih cepat: proyek kawasan besar tidak lagi mengambil data OSM otomatis saat dibuka; proyek lama berukuran 6–10 km dipangkas menjadi 5 km."
+  "asar": "app-e38-2.5.40.asar.bin",
+  "size": 34432744,
+  "notes": "Tombol Reset ke awal (batalkan kawasan terlalu besar); ukuran kawasan maksimum 4 km; aplikasi lebih ringan dibuka (berkas 13,8 MB → 7,7 MB karena buku PDF tidak lagi disematkan)."
 }
