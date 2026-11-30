@@ -21140,7 +21140,9 @@ window.US_EN = {
   "Rasio = nilai kawasan yang dikaji ÷ nilai kawasan rujukan (mis. Depth dan Connectivity kota kolonial terhadap Amsterdam/Delft). Mendekati {#} = pola spasial berdekatan. Syarat: skala peta, luas cakupan, kaidah penggambaran, dan tahun peta yang sebanding.": "Ratio = value of the studied area ÷ value of the reference area (e.g. Depth and Connectivity of colonial cities against Amsterdam/Delft). Close to {#} = similar spatial patterns. Conditions: comparable map scale, coverage, drawing rules and map years.",
   "Jumlah POI per ruas": "POI count per segment",
   "Banyaknya titik kegiatan (POI OSM) dalam jarak penyangga dari ruas; dikorelasikan dengan Integration untuk membaca integrasi tata guna lahan di kawasan CBD.": "Number of activity points (OSM POIs) within a buffer of the segment; correlated with Integration to read land-use integration in CBD areas.",
-  "Semua hunian sudah terlayani pada radius ini; pilih radius yang lebih kecil.": "All dwellings are already served at this radius; choose a smaller radius."
+  "Semua hunian sudah terlayani pada radius ini; pilih radius yang lebih kecil.": "All dwellings are already served at this radius; choose a smaller radius.",
+  "Radius harus berupa angka meter; dipakai 400, 800, 2.500 m.": "Radii must be numbers in metres; using 400, 800, 2,500 m.",
+  "fasilitas diabaikan karena lebih dari 300 m dari jaringan jalan.": "facilities ignored because they are more than 300 m from the street network."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -25317,7 +25319,7 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
   // ------------------------------------------------------------ gate count (§5.5)
   // teks: lat,lng,jumlah per jam[,nama] — pemisah koma/titik koma/tab; baris judul boleh ada; desimal titik
   function parseGates(text) {
-    const out = []; String(text || '').split(/\r?\n/).forEach(line => { const s = line.trim(); if (!s || /^#/.test(s)) return; const c = s.split(/\t|;|,(?=\s*[-\d.])|,/).map(x => x.trim());
+    const out = []; String(text || '').split(/\r?\n/).forEach(line => { const s = line.trim(); if (!s || /^#/.test(s)) return; const c = (/[;\t]/.test(s) ? s.split(/[;\t]/) : s.split(',')).map(x => x.trim());
       const lat = parseFloat(c[0]), lng = parseFloat(c[1]); if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
       const cnt = c[2] === undefined || c[2] === '' ? NaN : parseFloat(String(c[2]).replace(',', '.')); out.push({ lat, lng, count: cnt, name: c.slice(3).join(', ') || '' }); });
     return out;
@@ -25348,9 +25350,9 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
   }
 
   // ------------------------------------------------------------ garis rujukan (peta lama/master plan) dari GeoJSON atau DXF
-  const UNIT_M = { in: 0.0254, ft: 0.3048, mi: 1609.344, mm: 0.001, cm: 0.01, m: 1, km: 1000, yd: 0.9144, dm: 0.1 };
-  function linesFromFC(fc, toLocal, scale) {
-    const out = [], deg = isDegFC(fc); scale = scale || 1;
+  const UNIT_M = { in: 0.0254, ft: 0.3048, mi: 1609.344, mm: 0.001, cm: 0.01, m: 1, km: 1000, yd: 0.9144, dm: 0.1, dam: 10, hm: 100 };
+  function linesFromFC(fc, toLocal, scale, cad) {
+    const out = [], deg = !cad && isDegFC(fc); scale = scale || 1;
     const seq = cs => { let prev = null; cs.forEach(c => { if (!c || !isFinite(c[0]) || !isFinite(c[1])) return; const p = deg ? toLocal(c[1], c[0]) : [c[0] * scale, c[1] * scale]; if (prev && (prev[0] !== p[0] || prev[1] !== p[1])) out.push([+prev[0].toFixed(3), +prev[1].toFixed(3), +p[0].toFixed(3), +p[1].toFixed(3)]); prev = p; }); };
     (fc.features || []).forEach(f => { const g = f && f.geometry; if (!g) return; if (g.type === 'LineString') seq(g.coordinates); else if (g.type === 'MultiLineString') g.coordinates.forEach(seq); else if (g.type === 'Polygon') g.coordinates.forEach(seq); else if (g.type === 'MultiPolygon') g.coordinates.forEach(p => p.forEach(seq)); });
     return { lines: out, deg };
@@ -25379,7 +25381,7 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
     const { X, Y, seg } = net, cell = 60, grid = new Map();
     seg.forEach((s, k) => { const x0 = Math.min(X[s.a], X[s.b]), x1 = Math.max(X[s.a], X[s.b]), y0 = Math.min(Y[s.a], Y[s.b]), y1 = Math.max(Y[s.a], Y[s.b]);
       for (let a = Math.floor(x0 / cell); a <= Math.floor(x1 / cell); a++) for (let b = Math.floor(y0 / cell); b <= Math.floor(y1 / cell); b++) { const key = a + ',' + b; (grid.get(key) || grid.set(key, []).get(key)).push(k); } });
-    return (u, v, maxD) => { let best = null; for (let r = 1; r <= 6 && !best; r++) { const ca = Math.floor(u / cell), cb = Math.floor(v / cell), cand = new Set();
+    return (u, v, maxD) => { let best = null; for (let r = 1; r <= 6 && !(best && best.link <= (r - 1) * cell); r++) { const ca = Math.floor(u / cell), cb = Math.floor(v / cell), cand = new Set();
       for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) (grid.get((ca + a) + ',' + (cb + c)) || []).forEach(k => cand.add(k));
       cand.forEach(k => { const s = seg[k], ax = X[s.a], ay = Y[s.a], dx = X[s.b] - ax, dy = Y[s.b] - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((u - ax) * dx + (v - ay) * dy) / L2)), d = Math.hypot(u - ax - t * dx, v - ay - t * dy); if (!best || d < best.link) best = { seg: k, t, link: d }; }); }
       return best && best.link <= (maxD || 300) ? best : null; };
@@ -25398,7 +25400,7 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
   /* B: bangunan/hunian {u,v,seg,t,link,W}; F: fasilitas {u,v,seg,t,link,cap}; opt { radii:[400,800,2500], beta, catch (2SFCA), onProgress }
    * → per bangunan: jarak & fasilitas terdekat, jangkauan per radius, gravitasi, kelurusan, 2SFCA; per fasilitas: hunian dalam jangkauan & dilayani (terdekat) per radius */
   async function access(net, B, F, opt) {
-    opt = opt || {}; const radii = (opt.radii || [400, 800, 2500]).slice().sort((a, b) => a - b), Rmax = Math.max(radii[radii.length - 1], opt.catch || 0), beta = opt.beta != null ? opt.beta : Math.LN2 / 400, d0 = opt.catch || Rmax;
+    opt = opt || {}; let radii = (opt.radii || []).filter(r => isFinite(r) && r > 0).sort((a, b) => a - b); if (!radii.length) radii = [400, 800, 2500]; const rTop = radii[radii.length - 1], Rmax = Math.max(radii[radii.length - 1], opt.catch || 0), beta = opt.beta != null ? opt.beta : Math.LN2 / 400, d0 = opt.catch || Rmax;
     const nb = B.length, nf = F.length, adj = graph(net), D = new Float64Array(net.X.length).fill(Infinity), touched = [];
     const near = new Float64Array(nb).fill(Infinity), nearF = new Int32Array(nb).fill(-1), reach = radii.map(() => new Float64Array(nb)), grav = new Float64Array(nb), strS = new Float64Array(nb), strN = new Float64Array(nb);
     const inR = F.map(() => radii.map(() => 0)), dem = new Float64Array(nf), pairs = []; // pasangan (i,j,d) dalam radius 2SFCA
@@ -25407,7 +25409,7 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
       for (let i = 0; i < nb; i++) { const b = B[i], d = dist(b); if (!(d <= Rmax)) continue;
         if (d < near[i]) { near[i] = d; nearF[i] = j; }
         radii.forEach((r, k) => { if (d <= r) { reach[k][i]++; inR[j][k] += b.W; } });
-        grav[i] += Math.exp(-beta * d); const eu = Math.hypot(b.u - f.u, b.v - f.v); strS[i] += d > 0 ? Math.min(1, eu / d) : 1; strN[i]++;
+        if (d <= rTop) { grav[i] += Math.exp(-beta * d); const eu = Math.hypot(b.u - f.u, b.v - f.v); strS[i] += d > 0 ? Math.min(1, eu / d) : 1; strN[i]++; }
         if (d <= d0) { dem[j] += b.W; pairs.push(i, j); } }
       for (const n of touched) D[n] = Infinity;
       if (opt.onProgress && j % 4 === 3) { opt.onProgress((j + 1) / nf * 0.9); await sleep(0); }
@@ -25796,7 +25798,7 @@ function analyse(msg) {
     const out = [];
     ((P.site && P.site.buildings) || []).filter(b => !b.part && (b.poly || []).length > 2).forEach(b => {
       const pts = b.poly.map(q => E.geoToLocal(q[0], q[1], P.origin)), cu = pts.reduce((a, p) => a + p.u, 0) / pts.length, cv = pts.reduce((a, p) => a + p.v, 0) / pts.length;
-      let best = null; for (let r = 1; r <= 4 && !best; r++) { const ca = Math.floor(cu / cell), cb = Math.floor(cv / cell), cand = new Set();
+      let best = null; for (let r = 1; r <= 4 && !(best && best.d <= (r - 1) * cell); r++) { const ca = Math.floor(cu / cell), cb = Math.floor(cv / cell), cand = new Set();
         for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) (grid.get((ca + a) + ',' + (cb + c)) || []).forEach(k => cand.add(k));
         cand.forEach(k => { const s = seg[k], ax = X[s.a], ay = Y[s.a], dx = X[s.b] - ax, dy = Y[s.b] - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((cu - ax) * dx + (cv - ay) * dy) / L2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(cu - px, cv - py);
           if (!best || d < best.d) best = { k, t, d }; }); }
@@ -25920,7 +25922,7 @@ function analyse(msg) {
       <label class="s-fld">${tr('Bobot bangunan')}<select id="nW"><option value="one"${st.bldW === 'one' ? ' selected' : ''}>${tr('Sama (1 per bangunan)')}</option><option value="area"${st.bldW === 'area' ? ' selected' : ''}>${tr('Luas tapak (m²)')}</option><option value="floor"${st.bldW === 'floor' ? ' selected' : ''}>${tr('Luas lantai (tapak × lantai)')}</option></select></label>
       <label class="s-fld">${tr('Jarak paruh Gravity (m) — bobot tujuan menjadi ½ pada jarak ini')}<input type="number" id="nHalf" min="10" value="${st.unaHalf}"></label>`}`;
     const metr = run ? `<label class="s-fld net-mlab">${tr('Ukuran')} <span class="g-i" id="nMi" data-g="${esc(measureKey(st.metric[tab]) || '')}" tabindex="0" role="button" title="${tr('Penjelasan istilah')}">i</span><select id="nM">${run.metrics.map(m => `<option${m === st.metric[tab] ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>` : '';
-    const S = st.style, sty = run ? `<details class="net-sty"><summary>${tr('Tampilan warna')}</summary>
+    const S = st.style, sty = run ? `<details class="net-sty" data-k="sty"><summary>${tr('Tampilan warna')}</summary>
       <label class="s-fld">${tr('Palet warna')}<select id="sPal">${[['depthmap', 'Spektral (DepthmapX)'], ['viridis', 'Viridis (ramah buta warna)'], ['magma', 'Magma'], ['rdylbu', 'RdYlBu']].map(([v, l]) => `<option value="${v}"${S.pal === v ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
       <label class="s-fld">${tr('Klasifikasi (Colour Range)')}<select id="sCls">${[['cont', 'Kontinu'], ['equal', 'Interval sama (7 kelas)'], ['quant', 'Kuantil (7 kelas)'], ['sd', 'Simpangan baku']].map(([v, l]) => `<option value="${v}"${S.cls === v ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
       <label class="net-c"><input type="checkbox" id="sInv"${S.inv ? ' checked' : ''}> ${tr('Balik urutan warna')}</label>
@@ -25962,6 +25964,7 @@ function analyse(msg) {
     on('#nM', 'change', e => { st.metric[tab] = e.target.value; st.style.manual = false; drawSoon(); stats(); top10(); info(); showView(); gateCalc(false); explainMetric(e.target); });
     on('#nSrcL', 'change', e => { st.src = e.target.value; render(); }); on('#nImpF', 'change', e => e.target.files[0] && importLines(e.target.files[0]));
     bindExtras(el, on);
+    st.open = st.open || {}; el.querySelectorAll('details[data-k]').forEach(d => { if (st.open[d.dataset.k] != null) d.open = st.open[d.dataset.k]; d.addEventListener('toggle', () => { st.open[d.dataset.k] = d.open; if (d.open && d.dataset.k === 'fac') drawLorenz(); }); });
     on('#sPal', 'change', e => { S.pal = e.target.value; drawSoon(); showView(); }); on('#sCls', 'change', e => { S.cls = e.target.value; drawSoon(); showView(); }); on('#sInv', 'change', e => { S.inv = e.target.checked; drawSoon(); showView(); });
     on('#sWid', 'change', e => { S.width = e.target.checked; drawSoon(); }); on('#sTop', 'change', e => { S.top = e.target.checked; drawSoon(); });
     on('#sMan', 'change', e => { S.manual = e.target.checked; $('#sManBox').hidden = !S.manual; if (S.manual && !isFinite(S.mn)) { S.mn = CC.sorted[0]; S.mx = CC.sorted[CC.sorted.length - 1]; $('#sMin').value = S.mn; $('#sMax').value = S.mx; } drawSoon(); });
@@ -25981,7 +25984,7 @@ function analyse(msg) {
         const ax = st.ssRep === 'axial'; if (ax && st.axStraight) L = straighten(L, 5);
         const type = ax ? 'axial' : st.ssType, radii = ax ? parseRadii(st.axRadii) : st.ssType === 'tulip' ? parseRadii(st.ssRadii) : st.ssType === 'angular' ? parseRadii(st.angRadii, true) : 'n';
         const r = await busy(tr('Space Syntax: depthmapX') + ` (${L.length} ${tr('garis')})…`, set => runSyntax({ lines: L, type, radii, radiusType: st.ssRT, onStep: (i, n) => set((i + 0.5) / n) }));
-        r.lines = L.length; r.config.straight = ax && st.axStraight; r.src = st.src === 'imp' && st.imp ? st.imp.name : 'OSM'; r.pick = ax ? (r.metrics.find(m => m === 'Integration [HH]') || r.metrics.find(m => /Integration/.test(m)) || r.metrics[0]) : (r.metrics.find(m => m === 'NACH') || r.metrics.find(m => /^NACH/.test(m)) || r.metrics.find(m => /Integration/.test(m)) || r.metrics[0]);
+        r.lines = L.length; r.config.straight = ax && st.axStraight; r.src = st.src === 'imp' && st.imp ? st.imp.name : 'OSM'; r.cad = st.src === 'imp' && !!st.imp && !st.imp.deg; r.pick = ax ? (r.metrics.find(m => m === 'Integration [HH]') || r.metrics.find(m => /Integration/.test(m)) || r.metrics[0]) : (r.metrics.find(m => m === 'NACH') || r.metrics.find(m => /^NACH/.test(m)) || r.metrics.find(m => /Integration/.test(m)) || r.metrics[0]);
         addRun(r); st.metric.syntax = r.metrics.includes(st.metric.syntax) ? st.metric.syntax : r.pick;
       } else if (st.unaSrc === 'seg') {
         const radii = parseRadii(st.unaRadii).split(',');
@@ -26247,9 +26250,9 @@ function analyse(msg) {
     const p = P(); try {
       const txt = await file.text(), X = NX(), E = root.US; let fc, units = 'm', scale = 1;
       if (/\.dxf$/i.test(file.name)) { const G = root.UGIS && root.UGIS._ && root.UGIS._.dxfToLayers; if (!G) throw new Error(tr('Pustaka DXF belum dimuat')); const r = G(txt, file.name);
-        fc = { type: 'FeatureCollection', features: [].concat(...r.layers.map(l => l.fc.features)) }; units = (r.layers[0] && r.layers[0].meta.units) || 'm'; scale = X.UNIT_M[units] || 1; }
+        fc = { type: 'FeatureCollection', features: [].concat(...r.layers.map(l => l.fc.features)) }; const fr = r.layers[0] && r.layers[0].frame; units = (r.layers[0] && r.layers[0].meta.units) || 'm'; scale = (fr && fr.scale) || X.UNIT_M[units] || 1; }
       else fc = JSON.parse(txt);
-      const o = X.linesFromFC(fc, (lat, lng) => { const l = E.geoToLocal(lat, lng, p.origin); return [l.u, l.v]; }, scale);
+      const o = X.linesFromFC(fc, (lat, lng) => { const l = E.geoToLocal(lat, lng, p.origin); return [l.u, l.v]; }, scale, /\.dxf$/i.test(file.name));
       if (!o.lines.length) throw new Error(tr('Tidak ada garis pada berkas'));
       st.imp = { name: file.name, L: o.deg ? o.lines : X.centre(o.lines), deg: o.deg, units: o.deg ? 'WGS84' : units }; st.view = { k: 1, x: 0, y: 0 }; render();
     } catch (e) { toast(tr('Berkas tidak terbaca') + ': ' + (e.message || e)); }
@@ -26265,7 +26268,7 @@ function analyse(msg) {
       <label class="s-fld">${tr('Asal (hunian)')}<select id="aOrig"><option value="res"${st.aOrig === 'res' ? ' selected' : ''}>${tr('Bangunan hunian + tanpa jenis (building=yes)')}</option><option value="all"${st.aOrig === 'all' ? ' selected' : ''}>${tr('Semua bangunan OSM')}</option></select></label>
       <label class="s-fld">${tr('Radius jaringan (m) — Tabel 4.2: 400 jalan kaki, 800 sepeda, 2.500 kendaraan bermotor')}<input id="aRad" value="${esc(st.aRadii)}"></label>
       <label class="s-fld">${tr('Jarak paruh Gravity (m) — bobot tujuan menjadi ½ pada jarak ini')}<input type="number" id="aHalf" min="10" value="${st.aHalf}"></label>
-      <details class="net-sty"><summary>${tr('2SFCA (persaingan daya tampung)')}</summary>
+      <details class="net-sty" data-k="s2"><summary>${tr('2SFCA (persaingan daya tampung)')}</summary>
         <label class="s-fld">${tr('Daya tampung baku per fasilitas (bila tidak ada di data)')}<input type="number" id="aCap" min="0" value="${st.aCap}"></label>
         <label class="s-fld">${tr('Radius tangkapan 2SFCA (m)')}<input type="number" id="aCatch" min="100" value="${st.aCatch}"></label>
         <label class="s-fld">${tr('Permintaan per hunian')}<select id="aW"><option value="one"${st.aW === 'one' ? ' selected' : ''}>${tr('Sama (1 per bangunan)')}</option><option value="floor"${st.aW === 'floor' ? ' selected' : ''}>${tr('Luas lantai (tapak × lantai)')}</option></select></label></details>`;
@@ -26278,7 +26281,9 @@ function analyse(msg) {
     const snap = X.snapper(net), E = root.US, F = [];
     facs.forEach(f => { const l = E.geoToLocal(f.lat, f.lng, p.origin), s = snap(l.u, l.v, 300); if (s) F.push(Object.assign({ u: l.u, v: l.v, name: f.name || tr(f.kind || ''), cap: f.cap }, s)); });
     if (!F.length) throw new Error(tr('Fasilitas berada jauh dari jaringan jalan (> 300 m).')); if (!B.length) throw new Error(tr('Tidak ada bangunan hunian pada jaringan.'));
-    const radii = parseRadii(st.aRadii).split(',').map(Number).filter(v => v > 0), t0 = Date.now();
+    let radii = String(st.aRadii).split(/[,;\s]+/).map(Number).filter(v => isFinite(v) && v > 0); if (!radii.length) { radii = [400, 800, 2500]; st.aRadii = '400,800,2500'; toast(tr('Radius harus berupa angka meter; dipakai 400, 800, 2.500 m.')); }
+    if (F.length < facs.length) toast((facs.length - F.length) + ' ' + tr('fasilitas diabaikan karena lebih dari 300 m dari jaringan jalan.'));
+    const t0 = Date.now();
     const R = await busy(tr('Aksesibilitas fasilitas') + ` (${F.length} × ${B.length})…`, set => X.access(net, B, F, { radii, beta: Math.LN2 / (st.aHalf || 400), catch: st.aCatch, cap: st.aCap, onProgress: set }));
     const Rm = R.radii[R.radii.length - 1], s2 = '2SFCA R' + R.catch;
     const headers = ['Bangunan', 'Jarak fasilitas terdekat (m)'].concat(R.radii.map(r => 'Jangkauan R' + r), ['Gravitasi R' + Rm, 'Kelurusan R' + Rm, s2]);
@@ -26302,11 +26307,11 @@ function analyse(msg) {
   }
   function facTable(run) {
     const R = run.R, ord = run.F.map((f, j) => j).sort((a, b) => R.nearR[b][0] - R.nearR[a][0]);
-    return `<details class="net-sty" open><summary>${tr('Daerah layanan per fasilitas')}</summary><div class="net-scroll"><table class="ix-t"><tr><th>${tr('Fasilitas')}</th>${R.radii.map(r => `<th title="${tr('Hunian yang fasilitas terdekatnya adalah fasilitas ini')}">${tr('Dilayani')} ${r}</th>`).join('')}${R.radii.map(r => `<th title="${tr('Semua hunian dalam radius (boleh bertumpang tindih)')}">${tr('Dalam')} ${r}</th>`).join('')}</tr>
+    return `<details class="net-sty" data-k="fac" open><summary>${tr('Daerah layanan per fasilitas')}</summary><div class="net-scroll"><table class="ix-t"><tr><th>${tr('Fasilitas')}</th>${R.radii.map(r => `<th title="${tr('Hunian yang fasilitas terdekatnya adalah fasilitas ini')}">${tr('Dilayani')} ${r}</th>`).join('')}${R.radii.map(r => `<th title="${tr('Semua hunian dalam radius (boleh bertumpang tindih)')}">${tr('Dalam')} ${r}</th>`).join('')}</tr>
       ${ord.map(j => `<tr><td>${esc(run.F[j].name || '#' + (j + 1))}</td>${R.nearR[j].map(x => `<td>${fmt(x, 0)}</td>`).join('')}${R.inR[j].map(x => `<td>${fmt(x, 0)}</td>`).join('')}</tr>`).join('')}</table></div>
       <p class="s-note">${tr('Seperti Tabel 6.3 buku Mobilitas Urban: penggandaan radius 400 → 800 m biasanya melipatgandakan hunian terlayani sekitar empat kali (luas lingkaran).')}</p>
       <label class="s-fld">${tr('Garis hunian → fasilitas terdekat (peta jari-jari roda)')}<select id="aSpoke"><option value="-1">${tr('Tidak ditampilkan')}</option>${R.radii.map((r, k) => `<option value="${k}"${st.aSpoke === k ? ' selected' : ''}>${tr('Radius')} ${r} m</option>`).join('')}</select></label></details>
-      <details class="net-sty"><summary>${tr('Usulan lokasi fasilitas baru')}</summary><p class="s-note">${tr('Ruas yang paling banyak menambah hunian terlayani (buku Mobilitas Urban §7.2). Cara rakus: pilih ruas terbaik, anggap terlayani, ulangi.')}</p>
+      <details class="net-sty" data-k="sug"><summary>${tr('Usulan lokasi fasilitas baru')}</summary><p class="s-note">${tr('Ruas yang paling banyak menambah hunian terlayani (buku Mobilitas Urban §7.2). Cara rakus: pilih ruas terbaik, anggap terlayani, ulangi.')}</p>
       <div class="s-row"><label class="s-fld" style="flex:1">${tr('Radius')}<select id="aSR">${R.radii.map((r, k) => `<option value="${r}"${k === Math.min(1, R.radii.length - 1) ? ' selected' : ''}>${r} m</option>`).join('')}</select></label><label class="s-fld" style="flex:1">${tr('Jumlah')}<input type="number" id="aK" min="1" max="5" value="${st.aK}"></label></div>
       <button class="btn ghost sm" id="aSug">${tr('Cari lokasi')}</button><div id="aSugOut">${sitesHtml()}</div></details>`;
   }
@@ -26322,14 +26327,14 @@ function analyse(msg) {
   function extrasHtml(run) {
     if (!run) return ''; if (run.mode === 'AKSES') return facTable(run);
     const others = RUNS.filter(r => r !== run && r.mode === run.mode), seg = run.h.x1 !== undefined, hasL = !!(P() && P().landsat && P().landsat.ndvi);
-    return `<details class="net-sty"${st.gates.length ? ' open' : ''}><summary>${tr('Validasi gate count')}</summary>
+    return `<details class="net-sty" data-k="gate"${st.gates.length ? ' open' : ''}><summary>${tr('Validasi gate count')}</summary>
       <p class="s-note">${tr('Buku Perhitungan Sintaksis Ruang §5.5: 10–20 titik tersebar pada seluruh rentang nilai, hitung pejalan kaki 5 menit (beberapa periode, minimal 3 hari termasuk akhir pekan), rata-rata per jam, lalu uji korelasi dengan Integration atau Choice.')}</p>
       <div class="s-row"><label class="s-fld" style="flex:1">${tr('Jumlah titik')}<input type="number" id="gN" min="5" max="30" value="${st.gateN}"></label><button class="btn ghost sm" id="gSug" style="align-self:end">${tr('Sarankan titik')}</button><button class="btn ghost sm" id="gSheet" style="align-self:end"${st.gates.length ? '' : ' disabled'}>⬇ ${tr('Lembar survei')}</button></div>
       <label class="s-fld">${tr('Data hitungan: lat, lng, jumlah per jam [, nama] — satu titik per baris')}<textarea id="gTxt" rows="5" placeholder="-7.9666, 112.6326, 420, Jl. Basuki Rahmat">${esc(st.gateTxt)}</textarea></label>
       <div class="s-row"><input type="file" id="gFile" accept=".csv,.txt" style="flex:1"><button class="btn sm" id="gRun">${tr('Hitung korelasi')}</button></div><div id="gOut">${gateHtml()}</div></details>
-      ${others.length ? `<details class="net-sty"${st.ratioRef ? ' open' : ''}><summary>${tr('Studi rasio (banding hasil lain)')}</summary><p class="s-note">${tr('Rasio = nilai kawasan yang dikaji ÷ nilai kawasan rujukan; mendekati 1,0 berarti pola spasial keduanya berdekatan (buku Perhitungan Sintaksis Ruang §11.6).')}</p>
+      ${others.length ? `<details class="net-sty" data-k="ratio"${st.ratioRef ? ' open' : ''}><summary>${tr('Studi rasio (banding hasil lain)')}</summary><p class="s-note">${tr('Rasio = nilai kawasan yang dikaji ÷ nilai kawasan rujukan; mendekati 1,0 berarti pola spasial keduanya berdekatan (buku Perhitungan Sintaksis Ruang §11.6).')}</p>
         <label class="s-fld">${tr('Hasil rujukan')}<select id="rRef"><option value="">—</option>${others.map(r => `<option value="${r.id}"${st.ratioRef === r.id ? ' selected' : ''}>${esc((r.src || 'OSM') + ' · ' + r.id)}</option>`).join('')}</select></label><div id="rOut">${ratioHtml(run)}</div></details>` : ''}
-      ${seg ? `<details class="net-sty"><summary>${tr('Atribut tambahan per ruas')}</summary><p class="s-note">${tr('Tambahkan kolom untuk dikorelasikan dengan nilai sintaksis di tab Grafik (kajian tata guna lahan CBD dan RTH/NDVI, buku Perhitungan Sintaksis Ruang Bab 15–16).')}</p>
+      ${seg ? `<details class="net-sty" data-k="attr"><summary>${tr('Atribut tambahan per ruas')}</summary><p class="s-note">${tr('Tambahkan kolom untuk dikorelasikan dengan nilai sintaksis di tab Grafik (kajian tata guna lahan CBD dan RTH/NDVI, buku Perhitungan Sintaksis Ruang Bab 15–16).')}</p>
         <div class="s-row"><label class="s-fld" style="flex:1">${tr('Jarak penyangga POI (m)')}<input type="number" id="xBuf" min="5" value="${st.poiBuf}"></label><button class="btn ghost sm" id="xPoi" style="align-self:end">+ ${tr('Jumlah POI')}</button>
         <button class="btn ghost sm" id="xNdvi" style="align-self:end"${hasL ? '' : ` disabled title="${tr('Muat citra Landsat di menu Indikator & UQI › Satelit')}"`}>+ NDVI</button></div></details>` : ''}`;
   }
@@ -26350,12 +26355,12 @@ function analyse(msg) {
   const unitXY = (run, i) => run.B ? [run.B[i].u, run.B[i].v] : [(run.rows[i][run.h.x1] + run.rows[i][run.h.x2]) / 2, (run.rows[i][run.h.y1] + run.rows[i][run.h.y2]) / 2];
   function gateSuggest() {
     const run = RUN[tab], p = P(); if (!run || !p) return; const M = st.metric[tab], vals = run.rows.map(r => valid(r[run.h[M]]) ? r[run.h[M]] : NaN), pts = run.rows.map((r, i) => unitXY(run, i));
-    const pick = NX().suggestGates(vals, pts, st.gateN, 40), E = root.US; if (st.imp && st.src === 'imp' && !st.imp.deg) return toast(tr('Koordinat CAD tidak dapat diubah ke lintang/bujur.'));
+    const pick = NX().suggestGates(vals, pts, st.gateN, 40), E = root.US; if (run.cad) return toast(tr('Koordinat CAD tidak dapat diubah ke lintang/bujur.'));
     st.gateTxt = pick.sort((a, b) => vals[b] - vals[a]).map(i => { const g = E.localToGeo(pts[i][0], pts[i][1], p.origin); return `${g.lat.toFixed(6)}, ${g.lng.toFixed(6)}, , ${label(run, i).replace(/,/g, ' ')}`; }).join('\n');
     $('#gTxt').value = st.gateTxt; gateCalc(true);
   }
   function gateCalc(show) {
-    const run = RUN[tab], p = P(); if (!run || !p || run.mode === 'AKSES') return; const E = root.US, X = NX();
+    const run = RUN[tab], p = P(); if (!run || !p || run.mode === 'AKSES') return; const E = root.US, X = NX(); if (run.cad) { st.gates = []; st.gateRes = null; const o = $('#gOut'); if (o) o.innerHTML = `<p class="s-note">${tr('Koordinat CAD tidak dapat diubah ke lintang/bujur.')}</p>`; return; }
     st.gates = X.parseGates(st.gateTxt).map(g => { const l = E.geoToLocal(g.lat, g.lng, p.origin); return Object.assign(g, { u: l.u, v: l.v, idx: nearestRow(run, l.u, l.v, 60) }); });
     const M = st.metric[tab], vals = st.gates.map(g => g.idx >= 0 && valid(run.rows[g.idx][run.h[M]]) ? run.rows[g.idx][run.h[M]] : NaN);
     st.gateRes = st.gates.some(g => isFinite(g.count)) ? Object.assign(X.gateStats(st.gates.map(g => g.count), vals), { M, vals }) : { M, vals, n: 0 };

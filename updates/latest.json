@@ -1,7 +1,7 @@
 {
-  "version": "2.5.26",
+  "version": "2.5.27",
   "electron": 38,
-  "asar": "app-e38-2.5.26.asar.bin",
-  "size": 39369711,
-  "notes": "Space Syntax & UNA: balon penjelasan ukuran dan istilah dengan rujukan dan tautan; validasi gate count (Tabel 5.3), kategori intelligibility, studi rasio, impor peta rujukan GeoJSON/DXF, atribut POI/NDVI per ruas; tab baru Akses Fasilitas (jangkauan, gravitasi, kelurusan, 2SFCA, cakupan 400/800/2.500 m, Gini/Lorenz, usulan lokasi baru) berdasarkan buku Perhitungan Sintaksis Ruang dan Mobilitas Urban."
+  "asar": "app-e38-2.5.27.asar.bin",
+  "size": 39371199,
+  "notes": "Perbaikan hasil audit: Gravitasi/Kelurusan dibatasi radius terbesar, radius non-angka di Akses Fasilitas, impor DXF berkoordinat kecil, penguncian ke ruas terdekat, koma desimal pada data gate count, panel tetap terbuka setelah diperbarui."
 }
