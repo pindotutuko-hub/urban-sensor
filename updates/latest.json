@@ -1,7 +1,7 @@
 {
-  "version": "2.5.61",
+  "version": "2.5.62",
   "electron": 38,
-  "asar": "app-e38-2.5.61.asar.bin",
-  "size": 36771473,
-  "notes": "Menu Disklamer & Hak Cipta memuat data Surat Pencatatan Ciptaan DJKI (nomor pencatatan 001669788)."
+  "asar": "app-e38-2.5.62.asar.bin",
+  "size": 36783953,
+  "notes": "Cara mengutip Urban Sensor dalam riset: format APA 7, IEEE, Harvard, unduh RIS dan BibTeX, serta panduan sitasi di naskah."
 }
