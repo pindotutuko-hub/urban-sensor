@@ -1044,7 +1044,7 @@ body:has(.s-wrap.s-full) .rail{display:none}body:has(.s-wrap.s-full){padding-lef
 @media (max-width:1100px){.topbar .pill{display:none}}
 
 /* ---- 2.4: tautan silang, jejak navigasi, balon istilah, panduan, pencarian ---- */
-body[data-view="panduan"] #vPanduan{display:block}
+body[data-view="panduan"] #vPanduan,body[data-view="legal"] #vLegal{display:block}
 body[data-view="indikator"] #vInd{display:block}
 .ix-body h3{margin:18px 0 6px;font-size:15px}
 .ix-top{display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:14px;align-items:start}
@@ -21516,7 +21516,14 @@ window.US_EN = {
   "Citra Landsat belum dimuat untuk area simulasi ini, sehingga peta kosong.": "No Landsat scene has been loaded for this simulation area, so the map is empty.",
   "Muat citra Landsat otomatis": "Load Landsat scene automatically",
   "Pilih citra sendiri": "Choose a scene yourself",
-  "Belum ada nilai untuk peta ini di area simulasi. Jalankan simulasi lagi; untuk SVF pastikan data bangunan sudah diambil.": "No values for this map in the simulation area yet. Run the simulation again; for SVF make sure building data has been fetched."
+  "Belum ada nilai untuk peta ini di area simulasi. Jalankan simulasi lagi; untuk SVF pastikan data bangunan sudah diambil.": "No values for this map in the simulation area yet. Run the simulation again; for SVF make sure building data has been fetched.",
+  "Disklamer & Hak Cipta": "Disclaimer & Copyright",
+  "Tampilkan jendela disklamer": "Show the disclaimer window",
+  "Hak Cipta": "Copyright",
+  "Informasi pencatatan hak cipta akan menyusul.": "Copyright registration information will follow.",
+  "Data, layanan, dan pustaka pihak ketiga tetap menjadi hak pemiliknya dan dipakai sesuai lisensinya; daftar lengkapnya ada di Panduan › Pustaka & lisensi.": "Third-party data, services and libraries remain the property of their owners and are used under their licences; the full list is in Guide › References & licences.",
+  "Disklamer penggunaan, hak cipta aplikasi, dan hak pihak ketiga": "Terms of use disclaimer, application copyright and third-party rights",
+  "Tentang & cara mengutip": "About & how to cite"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -27098,6 +27105,7 @@ function analyse(msg) {
     graph: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7l7.3.3M7.3 8.2l3.6 7.6M16.9 9.2l-3.8 6.8"/>',
     doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    legal: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.3 7.5 9.5 4.3-1.2 7.5-4.9 7.5-9.5V6L12 3z"/><path d="M14.2 10a2.6 2.6 0 1 0 0 4"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/>',
     expert: '<path d="M4 7h16M4 12h16M4 17h10"/>'
   };
@@ -27116,10 +27124,11 @@ function analyse(msg) {
     { id: 'riset', icon: 'graph', label: 'Peta Riset', view: 'riset', desc: 'Smart Heritage Urbanism Map: 619 referensi, kerangka, lensa tren 2022–2026' },
     { id: 'indikator', icon: 'gauge', label: 'Indikator & UQI', view: 'indikator', desc: 'Katalog 30 aspek, kualitas data, morfologi & SVF, Urban Quality Index, BACI, paket riset' },
     { id: 'laporan', icon: 'doc', label: 'Laporan', view: 'work', cat: 'laporan', desc: 'Laporan, ekspor CSV/GeoJSON/gambar, kriteria desain' },
+    { id: 'legal', icon: 'legal', label: 'Disklamer & Hak Cipta', view: 'legal', desc: 'Disklamer penggunaan, hak cipta aplikasi, dan hak pihak ketiga' },
     { id: 'panduan', icon: 'help', label: 'Panduan', view: 'panduan', hide: 1, desc: 'Buku panduan akademis (PDF), rumus, glosarium, rujukan, dan disklamer' }
   ];
   // urutan alur kerja (Sebelumnya / Berikutnya)
-  const FLOW = ['home', 'koridor', 'iklim', 'cahaya', 'mobilitas', 'jaringan', 'sensor', 'rth', 'riset', 'indikator', 'laporan', 'panduan'];
+  const FLOW = ['home', 'koridor', 'iklim', 'cahaya', 'mobilitas', 'jaringan', 'sensor', 'rth', 'riset', 'indikator', 'laporan', 'legal', 'panduan'];
   // tautan terkait per menu: "menu[/tab][!aksi[:arg]][|label]"
   const REL = {
     home: ['koridor!pick|Pilih lokasi di peta', 'koridor!k3d|Contoh 3D Kayutangan', 'iklim!run|Jalankan simulasi', 'rth/area|Cek target RTH 30 %', 'riset/peta|Jelajahi peta riset', 'panduan|Panduan & rumus'],
@@ -27133,6 +27142,7 @@ function analyse(msg) {
     riset: ['iklim!case:brantas|Model CFD Brantas–Kayutangan', 'iklim!scen:D3|Desain III biru-hijau terpadu', 'iklim!case:pasarbesar|Kasus Pasar Besar (ENVI-met)', 'cahaya!case:pln|Kasus Gedung PLN (DIALux)', 'rth/data|Data RTH Kota Malang'],
     laporan: ['laporan!report|Unduh laporan', 'iklim|Kembali ke simulasi', 'rth/area|Capaian RTH area studi', 'riset/kolaborasi|Studi & kolaborasi', 'panduan|Panduan, rumus & rujukan'],
     indikator: ['indikator/katalog|Katalog 30 aspek', 'indikator/data|Kualitas data & Open-Meteo', 'indikator/ruang|Morfologi, SVF & walkability', 'indikator/satelit|Citra Landsat (NDVI & LST)', 'indikator/validasi|Validasi hold-out', 'indikator/baci|Analisis BACI', 'iklim!field:SVF|Peta sky view factor', 'sensor!iot|Sambungkan sensor IoT', 'laporan|Laporan'],
+    legal: ['panduan/pustaka|Pustaka & lisensi', 'panduan/tentang|Tentang & cara mengutip', 'panduan|Panduan'],
     panduan: ['home|Beranda', 'iklim|Iklim & UHI', 'rth|RTH Kota', 'riset|Peta Riset']
   };
   const S = { menu: store.get('us.menu', 'home'), adv: store.get('us.advopts', '0') === '1' };
@@ -27157,6 +27167,7 @@ function analyse(msg) {
         <div class="x-rel" data-rel="riset"></div>
         <p class="mod-credit">${tr('Materi')}: <b>Smart Heritage Urbanism Map</b> — Prof. Ir. Respati Wikantiyoso, MSA., Ph.D. (${tr('Laboratorium Kota dan Permukiman UNMER')}). ${tr('Alat pemetaan literatur, bukan tinjauan sistematis; periksa tiap artikel di sumbernya sebelum mengutip.')} <a href="https://wikantiyoso.labkota.com/research-map/" target="_blank" rel="noopener">wikantiyoso.labkota.com ↗</a></p></section>
       <section class="view" id="vPanduan"></section>
+      <section class="view" id="vLegal"></section>
       <section class="view" id="vInd"></section>
       <section class="view" id="vNet"></section>`;
     document.querySelector('.layout').after(v);
@@ -27206,6 +27217,7 @@ function analyse(msg) {
     if (m.view === 'rth') rthOpen(opt.tab);
     if (m.view === 'riset') risetOpen(opt.tab);
     if (m.view === 'panduan') renderPanduan(opt.tab);
+    if (m.view === 'legal') renderLegal();
     if (m.view === 'indikator' && window.UIND) UIND.render(opt.tab);
     if (m.view === 'jaringan' && window.UNET) UNET.render(opt.tab);
     redock();
@@ -27496,6 +27508,19 @@ function analyse(msg) {
     const rd = $('#panRead'); if (rd) rd.onclick = () => { const f = $('#panFrame'); f.hidden = !f.hidden; if (!f.src) { if (DESK) f.src = BUKU; else pdfBlob().then(b => { f.src = URL.createObjectURL(b); }).catch(() => { f.hidden = true; }); } if (!f.hidden) f.scrollIntoView({ behavior: 'smooth' }); };
     const pq = $('#panQ'); if (pq) pq.oninput = () => { const v = pq.value.trim().toLowerCase(); $$('#panGl .pan-gi').forEach(x => x.hidden = !!v && x.dataset.k.indexOf(v) < 0); };
     const cp = $('#panCopy'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(CITE); cp.textContent = tr('Tersalin'); } catch (e) { } };
+  }
+  // menu Disklamer & Hak Cipta (isi hak cipta menyusul)
+  function renderLegal() {
+    $('#vLegal').innerHTML = `<div class="mod-head"><div><h2>${tr('Disklamer & Hak Cipta')}</h2><p class="mod-sub">Urban Sensor 2.5 — ${tr('dikembangkan oleh')} ${DEVS}</p></div></div>
+      <div class="pan-body pan-auto">
+        <div class="r-card"><div class="r-h">${tr('Disklamer')}</div><ol class="pan-disc">${DISC.map(d => `<li>${esc(tr(d))}</li>`).join('')}</ol>
+          <div class="s-row"><button class="btn ghost sm" id="lgDisc">${tr('Tampilkan jendela disklamer')}</button><button class="btn ghost sm" data-go="panduan/pustaka">${tr('Pustaka & lisensi')} ›</button></div></div>
+        <div class="r-card"><div class="r-h">${tr('Hak Cipta')}</div>
+          <p>© ${new Date().getFullYear()} Prof. Ir. Respati Wikantiyoso, MSA., Ph.D. ${tr('dan')} Prof. Pindo Tutuko, ST., MT., PhD., PgDip. — ${tr('Laboratorium Kota dan Permukiman, Program Studi Arsitektur, Fakultas Teknik, Universitas Merdeka Malang')}.</p>
+          <p class="s-note">${tr('Informasi pencatatan hak cipta akan menyusul.')}</p>
+          <p class="s-note">${tr('Data, layanan, dan pustaka pihak ketiga tetap menjadi hak pemiliknya dan dipakai sesuai lisensinya; daftar lengkapnya ada di Panduan › Pustaka & lisensi.')}</p></div>
+      </div><div class="x-rel" data-rel="legal"></div>`;
+    const b = $('#lgDisc'); if (b) b.onclick = () => disclaimer(true);
   }
   function disclaimer(force) {
     if (!force && store.get('us.disc.v24', '') === '1') return;

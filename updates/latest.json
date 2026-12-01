@@ -1,7 +1,7 @@
 {
-  "version": "2.5.48",
+  "version": "2.5.49",
   "electron": 38,
-  "asar": "app-e38-2.5.48.asar.bin",
-  "size": 36518853,
-  "notes": "Peta warna kosong kini dijelaskan di legenda; tombol muat citra Landsat otomatis untuk NDVI dan suhu permukaan Landsat."
+  "asar": "app-e38-2.5.49.asar.bin",
+  "size": 36530195,
+  "notes": "Menu baru Disklamer & Hak Cipta di bilah kiri (isi hak cipta menyusul)."
 }
