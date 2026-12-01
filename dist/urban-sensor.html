@@ -16328,6 +16328,33 @@ return a / b;`,fee=`
     veh: [1.2, 0.7, 0.5, 0.5, 0.9, 2.4, 5.4, 7.6, 6.6, 5.4, 5.2, 5.6, 5.8, 5.6, 5.6, 6.2, 7.0, 7.6, 6.8, 5.2, 4.0, 3.0, 2.2, 1.6]
   };
   const MOBILITY_DEFAULT = { pedDaily: 6000, vehDaily: 30000, lanes: 4, laneCap: 1800, freeSpeed: 40, motorShare: 0.6, busShare: 0.02, truckShare: 0.03, landUse: 'dagang', walkWidth: 3.7, weekend: false, eventMult: 1, poiW: 0.25, synW: 0.6 };
+  // ---- asumsi lalu lintas otomatis: negara lokasi (kotak batas kasar) + kelas & lajur jalan utama OSM terdekat
+  function countryOf(lat, lng) { if (lat >= 24 && lat <= 46 && lng >= 122.9 && lng <= 146) return 'JP'; if (lat >= -11.2 && lat <= 6.3 && lng >= 94.7 && lng <= 141.1) return 'ID'; return 'XX'; }
+  // kendaraan/hari per lajur menurut kelas jalan OSM (asumsi awal aplikasi, bukan data hitung)
+  const ROAD_PERLANE = { trunk: 10000, primary: 8000, secondary: 6000, tertiary: 4000, trunk_link: 6000, primary_link: 5000, secondary_link: 4000, tertiary_link: 3000, unclassified: 1500, residential: 1000, living_street: 300, service: 300 };
+  const ROAD_LANES = { trunk: 4, primary: 4, secondary: 2, tertiary: 2 };
+  // komposisi armada bawaan per negara (asumsi awal; kalibrasi dengan hitungan CCTV/survei)
+  const FLEET = { ID: { motorShare: 0.6, busShare: 0.02, truckShare: 0.03 }, JP: { motorShare: 0.02, busShare: 0.01, truckShare: 0.08 }, XX: { motorShare: 0.3, busShare: 0.02, truckShare: 0.05 } };
+  const MOB_KEYS = ['vehDaily', 'lanes', 'motorShare', 'busShare', 'truckShare'];
+  const HW_RANK = { trunk: 0, primary: 1, secondary: 2, tertiary: 3 };
+  function mainRoad(P) {
+    const R = ((P.site && P.site.roads) || []).filter(r => r.hw in HW_RANK && r.line && r.line.length > 1); if (!R.length || !P.origin) return null; const E = US();
+    let best = null; R.forEach(r => { let d = 1e9; const L = r.line.map(q => E.geoToLocal(q[0], q[1], P.origin)); for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], dx = b.u - a.u, dy = b.v - a.v, t = clamp(-(a.u * dx + a.v * dy) / (dx * dx + dy * dy || 1), 0, 1); d = Math.min(d, Math.hypot(a.u + t * dx, a.v + t * dy)); } const sc = d + HW_RANK[r.hw] * 40; if (!best || sc < best.sc) best = { r, sc }; });
+    return best.r;
+  }
+  function autoMob(P) {
+    const o = P.origin || {}, cc = countryOf(+o.lat, +o.lng), r = mainRoad(P), hw = r ? r.hw : null, lanes = (r && +r.lanes) || ROAD_LANES[hw] || MOBILITY_DEFAULT.lanes;
+    const vehDaily = hw ? Math.max(500, Math.round(lanes * ROAD_PERLANE[hw] / 500) * 500) : MOBILITY_DEFAULT.vehDaily;
+    return Object.assign({ vehDaily, lanes, cc, hw, road: r ? r.name || '' : '' }, FLEET[cc]);
+  }
+  // asumsi efektif: otomatis kecuali pengguna mengubah angka lalu lintas (proyek lama dengan angka bawaan dianggap otomatis)
+  function mobOf(P) {
+    const M = Object.assign({}, MOBILITY_DEFAULT, P.mob || {}), o = P.origin || {};
+    let auto = M.auto; if (auto === undefined) auto = MOB_KEYS.every(k => !P.mob || P.mob[k] == null || +P.mob[k] === MOBILITY_DEFAULT[k]);
+    M.cc = countryOf(+o.lat, +o.lng); M.ef = M.cc === 'JP' ? 'JP' : 'ID'; M.auto = !!auto;
+    if (auto) { const A = autoMob(P); MOB_KEYS.forEach(k => { M[k] = A[k]; }); M.hw = A.hw; M.road = A.road; }
+    return M;
+  }
   // daya tarik lokasi untuk pejalan kaki: kepadatan POI (≤ 40 m), atribut space syntax/UNA terdekat (dinormalkan), heritage
   function attractiveness(P, u, v, cache) {
     const E = US(); cache = cache || {}; let a = 1;
@@ -16439,7 +16466,7 @@ return a / b;`,fee=`
   }
   // pejalan kaki & kendaraan di setiap tiang, per jam
   function mobility(S, P, poleList, hourly, lightAt) {
-    const M = Object.assign({}, MOBILITY_DEFAULT, P.mob || {}), prof = M.weekend ? PROFILES.pedWeekend : PROFILES.ped, cache = {};
+    const M = mobOf(P), prof = M.weekend ? PROFILES.pedWeekend : PROFILES.ped, cache = {};
     const att = poleList.map(p => attractiveness(P, p.u, p.v, cache)), aMean = att.reduce((a, b) => a + b, 0) / (att.length || 1);
     const calib = calibration(P, M);
     return poleList.map((p, i) => {
@@ -16508,6 +16535,13 @@ return a / b;`,fee=`
     pemerintah: ['Pemerintahan dan fasilitas umum', 60], rekreasi: ['Rekreasi', 70], cagar: ['Cagar budaya', 60], sekolah: ['Rumah sakit / sekolah / tempat ibadah', 55] };
   // Faktor emisi g/km per kendaraan, kota metropolitan & besar (PermenLH 12/2010)
   const EF = { motor: { CO: 14, NOx: 0.29, PM10: 0.24, SO2: 0.008 }, mobil: { CO: 32.4, NOx: 2.3, PM10: 0.12, SO2: 0.11 }, bus: { CO: 11, NOx: 11.9, PM10: 1.4, SO2: 0.93 }, truk: { CO: 8.4, NOx: 17.7, PM10: 1.4, SO2: 0.82 } };
+  // Jepang: NILIM Technical Note No. 671 (2012) Tabel 9.1, faktor emisi tahun 2030 (g/km·kendaraan) per kecepatan rata-rata;
+  // kolom: NOx, SPM, CO, SO2 untuk kendaraan kecil (小型車類) dan besar (大型車類). SPM dipakai sebagai pendekatan PM10.
+  const EF_JP = [[20, [0.073, 0.594], [0.001461, 0.011240], [1.278, 1.495], [0.006326, 0.006537]], [30, [0.059, 0.450], [0.000893, 0.008435], [0.869, 1.271], [0.005146, 0.005432]],
+    [40, [0.048, 0.353], [0.000540, 0.006663], [0.592, 1.040], [0.004440, 0.004684]], [50, [0.041, 0.295], [0.000369, 0.005557], [0.464, 0.872], [0.004012, 0.004218]],
+    [60, [0.037, 0.274], [0.000370, 0.004995], [0.491, 0.791], [0.003796, 0.004006]]];
+  function efJP(V) { const v = clamp(V || 40, 20, 60), T = EF_JP; let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const a = T[i], b = T[i + 1], f = (v - a[0]) / (b[0] - a[0]), out = {};
+    ['NOx', 'PM10', 'CO', 'SO2'].forEach((k, j) => { out[k] = [0, 1].map(z => a[j + 1][z] + f * (b[j + 1][z] - a[j + 1][z])); }); return out; }
   // Baku mutu udara ambien PP 22/2021 Lampiran VII (µg/m³)
   const AIR_STD = { NOx: { lim: 200, per: '1 jam', name: 'NO₂' }, CO: { lim: 10000, per: '1 jam', name: 'CO' }, PM10: { lim: 75, per: '24 jam', name: 'PM10' } };
   // CRTN 1988: L10 per jam pada 10 m dari tepi jalan; koreksi kecepatan & % kendaraan berat
@@ -16518,46 +16552,51 @@ return a / b;`,fee=`
   // σz kota (Briggs 1973): kelas C (siang) 0,20x; kelas D (malam/berawan) 0,14x(1+0,0003x)^-0,5
   const sigmaZ = (x, day) => day ? 0.20 * x : 0.14 * x / Math.sqrt(1 + 0.0003 * x);
   // emisi per meter jalan (µg/m/s) dari arus per jam & komposisi
-  function lineEmission(vehH, M) { const m = M.motorShare, b = M.busShare || 0, t = M.truckShare || 0, c = Math.max(0, 1 - m - b - t), out = {};
-    ['CO', 'NOx', 'PM10', 'SO2'].forEach(k => { const gkm = vehH * (m * EF.motor[k] + c * EF.mobil[k] + b * EF.bus[k] + t * EF.truk[k]); out[k] = gkm / 1000 * 1e6 / 3600; out[k + '_gkmh'] = gkm; }); return out; }
+  function lineEmission(vehH, M, V) { const m = M.motorShare, b = M.busShare || 0, t = M.truckShare || 0, c = Math.max(0, 1 - m - b - t), out = {}, J = M.ef === 'JP' ? efJP(V) : null;
+    ['CO', 'NOx', 'PM10', 'SO2'].forEach(k => { const gkm = J ? vehH * ((m + c) * J[k][0] + (b + t) * J[k][1]) : vehH * (m * EF.motor[k] + c * EF.mobil[k] + b * EF.bus[k] + t * EF.truk[k]); out[k] = gkm / 1000 * 1e6 / 3600; out[k + '_gkmh'] = gkm; }); return out; }
   // geometri sekali per simulasi: jarak tiap sel ke jalan utama, titik terdekat, arah jalan, dan apakah terhalang bangunan
   function envGeom(S, P) {
     const E = US(), G = S.G, n = G.nx * G.ny, half = P.site.roadHalf || 6;
-    const roads = (P.site.roadGeo || []).map(g => g.map(q => { const l = E.geoToLocal(q[0], q[1], P.origin); return [l.u, l.v]; })).filter(l => l.length > 1);
-    const D = new Float32Array(n).fill(NaN), TX = new Float32Array(n), TY = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), SCR = new Uint8Array(n);
+    // arus tiap ruas relatif terhadap jalan utama koridor: kelas & lajur OSM (jalan kecil tidak diberi arus jalan utama)
+    const toL = g => g.map(q => { const l = E.geoToLocal(q[0], q[1], P.origin); return [l.u, l.v]; }), mr = mainRoad(P), cap = r => (ROAD_PERLANE[r.hw] || 1000) * ((+r.lanes) || ROAD_LANES[r.hw] || 2);
+    const ref = mr ? cap(mr) : 0, RR = ((P.site.roads || []).filter(r => r.hw in HW_RANK && r.line && r.line.length > 1));
+    const src = RR.length ? RR.map(r => ({ l: toL(r.line), f: ref ? clamp(cap(r) / ref, 0.05, 2) : 1 })) : (P.site.roadGeo || []).map(g => ({ l: toL(g), f: 1 }));
+    const roads = src.filter(x => x.l.length > 1).map(x => x.l), RF = src.filter(x => x.l.length > 1).map(x => x.f);
+    const D = new Float32Array(n).fill(NaN), TX = new Float32Array(n), TY = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), SCR = new Uint8Array(n), FF = new Float32Array(n).fill(1);
     if (!roads.length) { // tanpa geometri jalan OSM: sumbu jalan = garis tengah zona koridor (sejajar sumbu u)
       const z = (P.zones || []).find(q => q.kind === 'ground' && q.id === 'K') || (P.zones || []).find(q => q.kind === 'ground');
-      if (z) roads.push([[+z.u0, (+z.a0 + +z.a1) / 2], [+z.u1, (+z.a0 + +z.a1) / 2]]);
+      if (z) { roads.push([[+z.u0, (+z.a0 + +z.a1) / 2], [+z.u1, (+z.a0 + +z.a1) / 2]]); RF.push(1); }
     }
-    if (!roads.length) return { D, TX, TY, NX, NY, SCR, half, ok: false };
+    if (!roads.length) return { D, TX, TY, NX, NY, SCR, FF, half, ok: false };
     for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) {
-      const k = j * G.nx + i; if (G.cls[k] === 3) continue; const [x, y] = cellUV(G, i, j); let best = 1e9, bx = 0, by = 0, tx = 1, ty = 0;
-      for (const l of roads) for (let a = 1; a < l.length; a++) { const p0 = l[a - 1], p1 = l[a], dx = p1[0] - p0[0], dy = p1[1] - p0[1], L2 = dx * dx + dy * dy || 1, t = clamp(((x - p0[0]) * dx + (y - p0[1]) * dy) / L2, 0, 1), qx = p0[0] + t * dx, qy = p0[1] + t * dy, d = Math.hypot(x - qx, y - qy);
-        if (d < best) { best = d; bx = qx; by = qy; const L = Math.sqrt(L2); tx = dx / L; ty = dy / L; } }
-      D[k] = best; TX[k] = tx; TY[k] = ty; NX[k] = best > 1e-6 ? (x - bx) / best : -ty; NY[k] = best > 1e-6 ? (y - by) / best : tx;
+      const k = j * G.nx + i; if (G.cls[k] === 3) continue; const [x, y] = cellUV(G, i, j); let best = 1e9, bx = 0, by = 0, tx = 1, ty = 0, bf = 1;
+      for (let ri = 0; ri < roads.length; ri++) { const l = roads[ri]; for (let a = 1; a < l.length; a++) { const p0 = l[a - 1], p1 = l[a], dx = p1[0] - p0[0], dy = p1[1] - p0[1], L2 = dx * dx + dy * dy || 1, t = clamp(((x - p0[0]) * dx + (y - p0[1]) * dy) / L2, 0, 1), qx = p0[0] + t * dx, qy = p0[1] + t * dy, d = Math.hypot(x - qx, y - qy);
+        if (d < best) { best = d; bx = qx; by = qy; bf = RF[ri]; const L = Math.sqrt(L2); tx = dx / L; ty = dy / L; } } }
+      D[k] = best; FF[k] = bf; TX[k] = tx; TY[k] = ty; NX[k] = best > 1e-6 ? (x - bx) / best : -ty; NY[k] = best > 1e-6 ? (y - by) / best : tx;
       // penghalang: ada sel bangunan di antara sel ini dan jalan → koreksi penghalang (CRTN, pendekatan −10 dB)
       if (best > half + 1) { const steps = Math.ceil(best / Math.max(G.du, 1)); for (let s2 = 1; s2 < steps; s2++) { const f = s2 / steps, gx = x + (bx - x) * f, gy = y + (by - y) * f, gi = toGrid(G, gx, gy), ii = Math.floor(gi[0] / G.du), jj = Math.floor(gi[1] / G.dv);
         if (ii >= 0 && jj >= 0 && ii < G.nx && jj < G.ny && G.cls[jj * G.nx + ii] === 3) { SCR[k] = 1; break; } } }
     }
-    return { D, TX, TY, NX, NY, SCR, half, ok: true };
+    return { D, TX, TY, NX, NY, SCR, FF, half, ok: true };
   }
   // medan per jam: LAeq dB(A) 1,5 m; tambahan konsentrasi NOx, CO, PM10 (µg/m³) di atas latar
   function envHour(S, P, env, mobH, F) {
-    const G = S.G, n = G.nx * G.ny, M = Object.assign({}, MOBILITY_DEFAULT, P.mob || {});
+    const G = S.G, n = G.nx * G.ny, M = mobOf(P);
     const NOISE = new Float32Array(n).fill(NaN), NOX = new Float32Array(n).fill(NaN), CO = new Float32Array(n).fill(NaN), PM10 = new Float32Array(n).fill(NaN);
     if (!env.ok) return { NOISE, NOX, CO, PM10, L10ref: NaN, em: null };
-    const q = mobH.veh, V = mobH.spd, p = 100 * ((M.busShare || 0) + (M.truckShare || 0)), L10ref = crtnL10(q, V, p), em = lineEmission(q, M);
+    const q = mobH.veh, V = mobH.spd, p = 100 * ((M.busShare || 0) + (M.truckShare || 0)), L10ref = crtnL10(q, V, p), em = lineEmission(q, M, V);
     const day = F ? !F.night && F.ghi > 50 : false, u = Math.max(1, S.wind ? S.wind.uPed : 1.5);
     const wd = ((S.c.windDir || 0) + 180) % 360, dl = sunDirLocal({ az: wd, el: 0 }, P.origin.az), wm = Math.hypot(dl.u, dl.v) || 1, wu = dl.u / wm, wv = dl.v / wm;
     const k0 = 2 / Math.sqrt(2 * Math.PI) / u;
     for (let k = 0; k < n; k++) {
       const d = env.D[k]; if (!isFinite(d)) continue; const dk = d - env.half;
-      NOISE[k] = laeqFromL10(L10ref + crtnDist(dk, 1.5) - (env.SCR[k] ? 10 : 0)) + calOff(P, 'LAeq');
+      const ff = env.FF ? env.FF[k] : 1;
+      NOISE[k] = laeqFromL10(L10ref + 10 * Math.log10(Math.max(ff, 1e-3)) + crtnDist(dk, 1.5) - (env.SCR[k] ? 10 : 0)) + calOff(P, 'LAeq');
       // garis sumber tak hingga (Turner 1970): C = 2q / (√(2π) σz u sinφ); hanya sisi hilir; φ ≥ 45°
       const sinPhi = Math.max(Math.SQRT1_2, Math.abs(env.TX[k] * wv - env.TY[k] * wu)), down = env.NX[k] * wu + env.NY[k] * wv;
       let c = 0; if (dk <= 0) { const sz = Math.max(1.5, sigmaZ(3, day)); c = k0 / sz / sinPhi; }
       else if (down > 0.05) { const x = (dk + 3) / sinPhi, sz = Math.max(1.5, sigmaZ(x, day)); c = k0 / sz / sinPhi; }
-      NOX[k] = c * em.NOx; CO[k] = c * em.CO; PM10[k] = c * em.PM10;
+      c *= ff; NOX[k] = c * em.NOx; CO[k] = c * em.CO; PM10[k] = c * em.PM10;
     }
     return { NOISE, NOX, CO, PM10, L10ref, em };
   }
@@ -16589,7 +16628,7 @@ return a / b;`,fee=`
   }
 
   const USIM = { solarPos, clearSkyGHI, sunDirLocal, airTemp, rhFromTd, dewPoint, heatIndex, hiClass, HI_CLASSES, windAt, makeGrid, sampleGrid, shadeGrid, lstRefField, lbm, airHeat,
-    PROFILES, MOBILITY_DEFAULT, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
+    PROFILES, MOBILITY_DEFAULT, mobOf, autoMob, countryOf, efJP, EF_JP, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
     greenLocal, greenAt, SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, wxUrls, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
   if (typeof module !== 'undefined' && module.exports) module.exports = USIM; else root.USIM = USIM;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -21329,7 +21368,22 @@ window.US_EN = {
   "poligon hijau/biru (taman, rumput, lapangan, hutan, air)": "green/blue polygons (parks, grass, pitches, woods, water)",
   "Kelengkapan OSM berbeda antarkota; pohon, rumput, dan halaman yang belum dipetakan tidak terhitung, sehingga tutupan hijau bisa lebih rendah daripada kenyataan. Bandingkan dengan citra (NDVI Landsat di menu Indikator & UQI › Satelit) atau tambahkan poligon lewat Intervensi biru-hijau.": "OSM completeness differs between cities; trees, grass and yards that are not mapped are not counted, so green cover may be lower than in reality. Compare with imagery (Landsat NDVI in Indicators & UQI › Satellite) or add polygons via Blue-green interventions.",
   "Data OSM proyek ini diambil sebelum versi 2.5.44: tekan Ambil data OSM di menu Koridor agar taman, rumput, lapangan, dan hutan ikut terhitung.": "This project's OSM data was fetched before version 2.5.44: press Fetch OSM data in the Corridor menu so that parks, grass, pitches and woods are counted.",
-  "Data peta dari OpenStreetMap dan sumber terbuka lain belum tentu lengkap atau mutakhir, misalnya pohon, rumput, taman, fasilitas, dan tinggi bangunan. Hasil yang bergantung pada data tersebut (tutupan hijau, suhu, aksesibilitas, space syntax) dapat berbeda dari kenyataan; periksa dan lengkapi data sebelum menarik kesimpulan.": "Map data from OpenStreetMap and other open sources are not necessarily complete or up to date, e.g. trees, grass, parks, facilities and building heights. Results that depend on these data (green cover, temperature, accessibility, space syntax) may differ from reality; check and complete the data before drawing conclusions."
+  "Data peta dari OpenStreetMap dan sumber terbuka lain belum tentu lengkap atau mutakhir, misalnya pohon, rumput, taman, fasilitas, dan tinggi bangunan. Hasil yang bergantung pada data tersebut (tutupan hijau, suhu, aksesibilitas, space syntax) dapat berbeda dari kenyataan; periksa dan lengkapi data sebelum menarik kesimpulan.": "Map data from OpenStreetMap and other open sources are not necessarily complete or up to date, e.g. trees, grass, parks, facilities and building heights. Results that depend on these data (green cover, temperature, accessibility, space syntax) may differ from reality; check and complete the data before drawing conclusions.",
+  "Kembali ke asumsi otomatis": "Back to automatic assumptions",
+  "Angka lalu lintas dibuat otomatis dari negara lokasi serta kelas dan lajur jalan utama OSM. Ubah hanya bila punya data hitung (CCTV/survei); setelah diubah, angka Anda yang dipakai. Impor data hitungan (jam, pejalan, kendaraan) untuk kalibrasi otomatis.": "Traffic figures are generated automatically from the site country and the class and lanes of the main OSM road. Change them only if you have count data (CCTV/survey); once changed, your figures are used. Import count data (hour, pedestrians, vehicles) for automatic calibration.",
+  "Jepang": "Japan",
+  "Indonesia": "Indonesia",
+  "negara lain": "other country",
+  "faktor emisi NILIM Jepang (proyeksi 2030)": "NILIM Japan emission factors (2030 projection)",
+  "faktor emisi PermenLH 12/2010": "PermenLH 12/2010 emission factors",
+  "Asumsi otomatis": "Automatic assumptions",
+  "jalan utama": "main road",
+  "lajur": "lanes",
+  "belum ada data jalan OSM": "no OSM road data yet",
+  "Angka manual pengguna": "User-entered figures",
+  "Arus tiap ruas mengikuti kelas dan lajur jalan OSM relatif terhadap jalan utama; jalan permukiman tidak diberi arus jalan utama. Angka ini perkiraan, bukan hasil ukur; kalibrasi dengan hitungan CCTV, sound level meter, dan sensor kualitas udara.": "The flow on each road follows its OSM class and lanes relative to the main road; residential streets do not get the main-road flow. These figures are estimates, not measurements; calibrate with CCTV counts, a sound level meter and air-quality sensors.",
+  "Emisi (lokasi di Jepang): faktor emisi NILIM Technical Note No. 671 Tabel 9.1, tahun 2030, kendaraan kecil dan besar, diinterpolasi menurut kecepatan rata-rata (20–60 km/jam); sepeda motor dihitung sebagai kendaraan kecil, bus dan truk sebagai kendaraan besar; SPM dipakai sebagai pendekatan PM10.": "Emissions (site in Japan): NILIM Technical Note No. 671 Table 9.1 emission factors, year 2030, small and large vehicles, interpolated by average speed (20–60 km/h); motorcycles are counted as small vehicles, buses and trucks as large vehicles; SPM is used as an approximation of PM10.",
+  "Massa pencemar per kilometer perjalanan satu kendaraan (g/km). Contoh kota besar: sepeda motor CO 14, NOx 0,29, PM10 0,24; mobil penumpang CO 32,4, NOx 2,3, PM10 0,12; bus NOx 11,9; truk NOx 17,7 (PermenLH 12/2010, Indonesia). Lokasi di Jepang memakai faktor NILIM No. 671 Tabel 9.1 (tahun 2030, per kecepatan): pada 40 km/jam NOx 0,048 (kendaraan kecil) dan 0,353 (kendaraan besar).": "Mass of pollutant per kilometre travelled by one vehicle (g/km). Large-city example: motorcycle CO 14, NOx 0.29, PM10 0.24; passenger car CO 32.4, NOx 2.3, PM10 0.12; bus NOx 11.9; truck NOx 17.7 (PermenLH 12/2010, Indonesia). Sites in Japan use NILIM No. 671 Table 9.1 factors (year 2030, by speed): at 40 km/h NOx 0.048 (small vehicles) and 0.353 (large vehicles)."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23152,7 +23206,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
             <label class="s-fld">${tr('Lajur')}<input type="number" id="sLanes" min="1" max="8"></label><label class="s-fld">${tr('Lebar trotoar (m)')}<input type="number" id="sWalk" step="0.1" min="1"></label>
             <label class="s-fld">${tr('Sepeda motor (%)')}<input type="number" id="sMotor" step="1" min="0" max="100"></label><label class="s-fld">${tr('Bus (%)')}<input type="number" id="sBus" step="0.5" min="0" max="50"></label>
             <label class="s-fld">${tr('Truk (%)')}<input type="number" id="sTruck" step="0.5" min="0" max="50"></label></div>
-            <p class="s-note">${tr('Angka bawaan adalah asumsi. Impor data hitungan (jam, pejalan, kendaraan) untuk kalibrasi otomatis.')}</p></details></div></section>
+            <p class="s-note" id="sMobAuto"></p><button class="btn ghost sm" id="sMobReset">↺ ${tr('Kembali ke asumsi otomatis')}</button>
+            <p class="s-note">${tr('Angka lalu lintas dibuat otomatis dari negara lokasi serta kelas dan lajur jalan utama OSM. Ubah hanya bila punya data hitung (CCTV/survei); setelah diubah, angka Anda yang dipakai. Impor data hitungan (jam, pejalan, kendaraan) untuk kalibrasi otomatis.')}</p></details></div></section>
       <section class="s-sec" data-cat="sensor"><h4>${tr('Sensor di tiang lampu')}</h4>
           <button class="btn ghost sm" id="sRec">📡 ${tr('Usulkan sensor')}</button><div class="s-note" id="sRecNote">${tr('Jalankan simulasi dulu.')}</div>
           <div class="s-row"><button class="btn ghost sm" id="sIot">🛰 ${tr('Pemantauan langsung (IoT)')}</button><button class="btn ghost sm" id="sBom">🧾 ${tr('Perangkat & biaya')}</button></div><div class="s-note" id="sIotNote"></div></section>
@@ -23292,18 +23347,23 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   }
 
   // ---------------------------------------------------------------- simulasi
+  function mobNote(p, m) { const el = $('#sMobAuto'); m = m || USIM.mobOf(p);
+    const cn = { JP: tr('Jepang'), ID: tr('Indonesia'), XX: tr('negara lain') }[m.cc], ef = m.ef === 'JP' ? tr('faktor emisi NILIM Jepang (proyeksi 2030)') : tr('faktor emisi PermenLH 12/2010');
+    const txt = (m.auto ? tr('Asumsi otomatis') + ': ' + cn + (m.hw ? ' · ' + tr('jalan utama') + ' ' + (m.road ? m.road + ' ' : '') + '(' + m.hw + ', ' + m.lanes + ' ' + tr('lajur') + ')' : ' · ' + tr('belum ada data jalan OSM')) : tr('Angka manual pengguna') + ' · ' + cn) + ' · ' + ef + '.'; if (el) el.textContent = txt;
+    const b = $('#sMobReset'); if (b) b.hidden = !!m.auto; return txt; }
   function readInputs() {
     const p = P(); p.mob = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {});
     const n = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
-    p.mob.pedDaily = n('#sPed', p.mob.pedDaily); p.mob.vehDaily = n('#sVeh', p.mob.vehDaily); p.mob.lanes = n('#sLanes', p.mob.lanes); p.mob.walkWidth = n('#sWalk', p.mob.walkWidth);
-    p.mob.motorShare = n('#sMotor', p.mob.motorShare * 100) / 100; p.mob.busShare = n('#sBus', p.mob.busShare * 100) / 100; p.mob.truckShare = n('#sTruck', p.mob.truckShare * 100) / 100; p.mob.landUse = $('#sLand').value || p.mob.landUse;
+    p.mob.pedDaily = n('#sPed', p.mob.pedDaily); p.mob.walkWidth = n('#sWalk', p.mob.walkWidth); p.mob.auto = USIM.mobOf(p).auto;
+    if (!p.mob.auto) { p.mob.vehDaily = n('#sVeh', p.mob.vehDaily); p.mob.lanes = n('#sLanes', p.mob.lanes);
+    p.mob.motorShare = n('#sMotor', p.mob.motorShare * 100) / 100; p.mob.busShare = n('#sBus', p.mob.busShare * 100) / 100; p.mob.truckShare = n('#sTruck', p.mob.truckShare * 100) / 100; } p.mob.landUse = $('#sLand').value || p.mob.landUse;
     const day = $('#sDay').value; p.mob.weekend = day !== 'biasa'; p.mob.eventMult = day === 'acara' ? 2 : 1;
     p.dim = Object.assign({}, p.dim || {}, { preset: $('#sDim').value }); st.scen = $('#sScen').value;
     const cl = $('#sClim').value; p.climate = Object.assign({}, p.climate || {}, { preset: cl, date: $('#sDate').value || '2026-08-15' });
     if (cl !== 'nyata') { Object.assign(p.climate, USIM.CLIMATE_PRESETS[cl]); delete p.climate.hourly; }
   }
   function writeInputs() { try { tidyNote(); } catch (e) { }
-    const p = P(), m = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {});
+    const p = P(), m = USIM.mobOf(p); mobNote(p, m);
     $('#sPed').value = m.pedDaily; $('#sVeh').value = m.vehDaily; $('#sLanes').value = m.lanes; $('#sWalk').value = m.walkWidth;
     $('#sMotor').value = Math.round(m.motorShare * 100); $('#sBus').value = +(m.busShare * 100).toFixed(1); $('#sTruck').value = +(m.truckShare * 100).toFixed(1); $('#sLand').value = m.landUse || 'dagang';
     $('#sDay').value = m.eventMult > 1 ? 'acara' : m.weekend ? 'libur' : 'biasa'; $('#sDim').value = (p.dim && p.dim.preset) || 'jadwal';
@@ -23646,7 +23706,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const flat = USITE.flatten(B).map(b => ({ id: b.id, poly: b.poly.map(q => [+q[0].toFixed(7), +q[1].toFixed(7)]), h0: Math.round(b.h0 * 10) / 10, h1: Math.round(b.h1 * 10) / 10, est: b.est, name: b.name, kind: b.kind, heritage: b.heritage, hidden: !!b.hidden, ...(b.tags ? { tags: b.tags } : {}) }));
       p.site.buildings = flat; p.site.trees = B.trees; p.site.walks = B.walks; p.site.greens = B.greens || [];
       if (X.roads.length) { p.site.roads = X.roads; p.site.roadGeo = X.roads.filter(r => /trunk|primary|secondary|tertiary/.test(r.hw)).map(r => r.line); if (!p.site.roadGeo.length) p.site.roadGeo = X.roads.map(r => r.line); } const main = X.roads.find(r => /trunk|primary|secondary/.test(r.hw)); if (main) p.site.roadHalf = main.w / 2;
-      if (rx.status === 'fulfilled') { p.site.pois = X.pois; p.site.osmLamps = X.lamps; } if (p.site.mode === 'param') p.site.mode = 'param+ctx'; p.site.fetched = new Date().toISOString();
+      if (rx.status === 'fulfilled') { p.site.pois = X.pois; p.site.osmLamps = X.lamps; } if (p.site.mode === 'param') p.site.mode = 'param+ctx'; p.site.fetched = new Date().toISOString(); try { writeInputs(); } catch (e) { }
       $('#sOsmNote').textContent = `${flat.filter(b => !b.hidden).length} ${tr('bangunan')}, ${X.roads.length} ${tr('ruas jalan')}, ${B.trees.length} ${tr('pohon')}, ${X.pois.length} POI · © OpenStreetMap` + (rad > radB ? ' · ' + tr('bangunan dibatasi radius 1,5 km') : '');
       const nMv = fixPoles(p); if (nMv) $('#sOsmNote').textContent += ' · ' + nMv + ' ' + tr('tiang lampu digeser keluar dari badan jalan');
       st.sim = null; A().run(true); syncScene(true); paintHour(true);
@@ -24247,13 +24307,14 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   }
 
   function envDialog() {
-    const sim = st.sim, p = P(), M = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {}), std = USIM.NOISE_STD[M.landUse || 'dagang'] || USIM.NOISE_STD.dagang;
+    const sim = st.sim, p = P(), M = USIM.mobOf(p), std = USIM.NOISE_STD[M.landUse || 'dagang'] || USIM.NOISE_STD.dagang;
     if (!sim || !sim.envSum) { modal(`<h3>🔊 ${tr('Kebisingan & emisi kendaraan')}</h3><p>${tr('Jalankan simulasi dulu.')}</p>`); return; }
     const G = sim.S.G, rows = sim.envSum.map((e, h) => { const F = sim.hourly[h]; return { h, veh: sim.mob[0] ? sim.mob[0].veh[h] : 0, spd: sim.mob[0] ? sim.mob[0].spd[h] : 0, Lk: USIM.laeqFromL10(e.L10ref + USIM.crtnDist(0, 1.5)), Lw: avgOf(F.NOISE, G, [2]), nox: avgOf(F.NOX, G, [2]), co: avgOf(F.CO, G, [2]), pm: avgOf(F.PM10, G, [2]), em: e.em }; });
     const day = rows.filter(r => r.h >= 6 && r.h < 22), pm24 = rows.reduce((a, r) => a + (isFinite(r.pm) ? r.pm : 0), 0) / 24, emDay = k => rows.reduce((a, r) => a + (r.em ? r.em[k + '_gkmh'] : 0), 0) / 1000;
     const worst = rows.reduce((a, r) => (!a || r.Lw > a.Lw) ? r : a, null), noxMax = rows.reduce((a, r) => Math.max(a, isFinite(r.nox) ? r.nox : 0), 0);
     modal(`<h3>🔊 ${tr('Kebisingan & emisi kendaraan')}</h3>
       <p class="s-note">${tr('Model penyaringan dari arus kendaraan per jam di koridor. Hasil indikatif; kalibrasi dengan sound level meter dan sensor kualitas udara.')}</p>
+      <div class="r-warn">ⓘ <b>${tr('Catatan data')}</b> ${esc(mobNote(p, M))} ${tr('Arus tiap ruas mengikuti kelas dan lajur jalan OSM relatif terhadap jalan utama; jalan permukiman tidak diberi arus jalan utama. Angka ini perkiraan, bukan hasil ukur; kalibrasi dengan hitungan CCTV, sound level meter, dan sensor kualitas udara.')}</div>
       <div class="s-kpis">${[[tr('Kebisingan trotoar terbising'), fmt(worst.Lw, 0) + ' dB(A)', tr('pukul') + ' ' + hh(worst.h) + ' · ' + tr('baku') + ' ' + std[1] + ' (' + tr(std[0]) + ')'],
         [tr('Jam melampaui baku kebisingan'), day.filter(r => r.Lw > std[1]).length + ' / 16', tr('pukul 06–22, rerata trotoar')], [tr('Tambahan NOx maks. (rerata trotoar)'), fmt(noxMax, 0) + ' µg/m³', tr('baku NO₂ 1 jam') + ' 200'],
         [tr('Tambahan PM10 rerata 24 jam'), fmt(pm24, 1) + ' µg/m³', tr('baku PM10 24 jam') + ' 75'], [tr('Beban emisi per km jalan per hari'), `CO ${fmt(emDay('CO'), 1)} · NOx ${fmt(emDay('NOx'), 2)} · PM10 ${fmt(emDay('PM10'), 2)} kg`, tr('komposisi') + `: ${tr('motor')} ${Math.round(M.motorShare * 100)} %, ${tr('bus')} ${+(M.busShare * 100).toFixed(1)} %, ${tr('truk')} ${+(M.truckShare * 100).toFixed(1)} %`]]
@@ -24262,7 +24323,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
         ${rows.filter(r => r.h % 2 === 0).map(r => `<tr><td>${hh(r.h)}</td><td class="n">${fmt(r.veh, 0)}</td><td class="n">${fmt(r.spd, 0)}</td><td class="n">${fmt(r.Lk, 0)}</td><td class="n"${r.Lw > std[1] ? ' style="color:#dc2626;font-weight:600"' : ''}>${fmt(r.Lw, 0)}</td><td class="n">${fmt(r.nox, 0)}</td><td class="n">${fmt(r.pm, 1)}</td><td class="n">${fmt(r.co, 0)}</td></tr>`).join('')}</table>
       <details class="s-adv"><summary>${tr('Metode, asumsi, dan rujukan')}</summary><ul class="r-ul">
         <li>${tr('Kebisingan: CRTN 1988 — L10 per jam = 42,2 + 10 log q + 33 log(V + 40 + 500/V) + 10 log(1 + 5p/V) − 68,8; koreksi jarak −10 log(d′/13,5); LAeq,1h = 0,94·L10 + 0,77 (TRL). Bangunan penghalang dihitung −10 dB (pendekatan). Sepeda motor diperlakukan sebagai kendaraan ringan; p = % bus + truk.')}</li>
-        <li>${tr('Emisi: faktor emisi kota metropolitan/besar PermenLH 12/2010 (g/km per kendaraan) × arus per jam × komposisi kendaraan.')}</li>
+        <li>${M.ef === 'JP' ? tr('Emisi (lokasi di Jepang): faktor emisi NILIM Technical Note No. 671 Tabel 9.1, tahun 2030, kendaraan kecil dan besar, diinterpolasi menurut kecepatan rata-rata (20–60 km/jam); sepeda motor dihitung sebagai kendaraan kecil, bus dan truk sebagai kendaraan besar; SPM dipakai sebagai pendekatan PM10.') : tr('Emisi: faktor emisi kota metropolitan/besar PermenLH 12/2010 (g/km per kendaraan) × arus per jam × komposisi kendaraan.')}</li>
         <li>${tr('Sebaran: garis sumber tak hingga Gaussian di permukaan, C = 2q/(√(2π)·σz·u·sin φ), sisi hilir angin, φ ≥ 45° (Turner 1970); σz kota Briggs (1973): siang kelas C, malam kelas D. Hasil adalah tambahan di atas latar, bukan konsentrasi total.')}</li>
         <li>${tr('Baku: kebisingan KepMenLH 48/1996; udara ambien PP 22/2021 Lampiran VII (NOx dibandingkan dengan baku NO₂ sebagai batas atas konservatif).')}</li></ul></details>
       <div class="s-row"><button class="btn sm" data-go="mobilitas!field:NOISE">${tr('Peta kebisingan')}</button><button class="btn ghost sm" data-go="mobilitas!field:NOX">${tr('Peta NOx')}</button><button class="btn ghost sm" data-go="mobilitas!field:PM10">${tr('Peta PM10')}</button><button class="btn ghost sm" data-go="mobilitas!cctv">${tr('Kalibrasi arus dari CCTV')}</button></div>`);
@@ -24310,7 +24371,8 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey && $('#sModal').hidden && !document.body.classList.contains('mode-adv')) fullMode(); else if (e.key === 'Escape' && $('.s-wrap.s-full') && !document.fullscreenElement) fullMode(false); });
     if (window.usDesktop && window.usDesktop.update) { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'sUpd'; b.textContent = '⟳ ' + tr('Pembaruan') + ' (v' + (window.usDesktop.version || '') + ')'; b.onclick = updateDialog; const row = $('#sRep') && $('#sRep').parentElement; if (row) row.appendChild(b); }
     $('#sB3d').onclick = build3D; $('#sBgi').onclick = bgiDialog; $('#sVal').onclick = valDialog; $('#sIot').onclick = iotDialog; $('#sBom').onclick = bomDialog; $('#sCrit').onclick = critDialog; setTimeout(() => iotPoll(), 1500); setTimeout(bgiNote, 0);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.bgiDraw) bgiStop(); }); $('#sCctv').onclick = cctvDialog; $('#sEnv').onclick = envDialog; setTimeout(() => { if ($('#sRealNote')) $('#sRealNote').textContent = (P().site.buildings || []).length ? bStatText() : ''; }, 0);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.bgiDraw) bgiStop(); }); $('#sCctv').onclick = cctvDialog; $('#sEnv').onclick = envDialog; ['#sVeh', '#sLanes', '#sMotor', '#sBus', '#sTruck'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', () => { const p = P(); p.mob = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {}, { auto: false }); readInputs(); mobNote(p); }); });
+    if ($('#sMobReset')) $('#sMobReset').onclick = () => { const p = P(); p.mob = Object.assign({}, p.mob || {}, { auto: true }); writeInputs(); A().persist(); st.sim = null; }; setTimeout(() => { if ($('#sRealNote')) $('#sRealNote').textContent = (P().site.buildings || []).length ? bStatText() : ''; }, 0);
     $$('#sFields input').forEach(r => r.onchange = () => { st.field = r.value; paintHour(); });
     $$('#sLayers input').forEach(c => c.onchange = () => { st.layers[c.dataset.l] = c.checked; if (c.dataset.l === 'sensors') syncScene(true); st.agDirty = true; paintHour(true); });
     $('#sHour').oninput = e => { st.hour = +e.target.value; paintHour(); };
@@ -24395,6 +24457,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     { k: 'briggs1973', c: 'Briggs, G. A. (1973). Diffusion estimation for small emissions (ATDL Contribution File No. 79). Atmospheric Turbulence and Diffusion Laboratory, NOAA.', u: 'https://digital.library.unt.edu/ark:/67531/metadc1057441/' },
     { k: 'crtn1988', c: 'Department of Transport & Welsh Office. (1988). Calculation of road traffic noise. HMSO. ISBN 0 11 550847 3.', u: 'https://www.leicestershire.gov.uk/sites/default/files/field/pdf/2021/9/7/TG15-Calculation-of-Road-Traffic-Noise.pdf' },
     { k: 'kepmenlh48', c: 'Menteri Negara Lingkungan Hidup. (1996). Keputusan Menteri Negara Lingkungan Hidup Nomor KEP-48/MENLH/11/1996 tentang Baku Tingkat Kebisingan.', u: 'https://ditppu.menlhk.go.id/portal/uploads/laporan/1593658749_KEPMEN%20LH_48-1996.pdf' },
+    { k: 'nilim671', c: 'Dohi, M., Sone, S., Takimoto, M., Ogawa, T., & Namikawa, Y. (2012). Grounds for the calculation of motor vehicle emission factors using environment impact assessment of road project etc. (Revision of FY 2010) [道路環境影響評価等に用いる自動車排出係数の算定根拠（平成22年度版）]. Technical Note of NILIM No. 671, Bab 9, Tabel 9.1. National Institute for Land and Infrastructure Management, Japan.', u: 'https://www.nilim.go.jp/lab/bcg/siryou/tnn/tnn0671pdf/ks067112.pdf' },
     { k: 'permenlh12', c: 'Menteri Negara Lingkungan Hidup. (2010). Peraturan Menteri Negara Lingkungan Hidup Nomor 12 Tahun 2010 tentang Pelaksanaan Pengendalian Pencemaran Udara di Daerah (lampiran faktor emisi kendaraan bermotor kota metropolitan dan besar).', u: 'https://ppkl.menlhk.go.id/website/filebox/756/190930174018PEREMEN%20LH%20NOMOR%2012%20TAHUN%202010.pdf' },
     { k: 'pp22', c: 'Republik Indonesia. (2021). Peraturan Pemerintah Nomor 22 Tahun 2021 tentang Penyelenggaraan Perlindungan dan Pengelolaan Lingkungan Hidup, Lampiran VII: Baku Mutu Udara Ambien.', u: 'https://jdih.setkab.go.id/puu/buka_puu/176367/Lampiran_VII_Salinan_PP_Nomor_22_Tahun_2021.pdf' },
     { k: 'turner2007', c: 'Turner, A. (2007). From axial to road-centre lines: A new representation for space syntax and a new model of route choice for transport network analysis. Environment and Planning B: Planning and Design, 34(3), 539–555. https://doi.org/10.1068/b32067', u: 'https://doi.org/10.1068/b32067' },
@@ -24470,7 +24533,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     'LAeq': { t: 'Tingkat bunyi setara (LAeq)', d: 'Tingkat tekanan bunyi berbobot A yang energinya setara dengan bunyi yang berubah-ubah selama periode tertentu (di aplikasi 1 jam), dalam dB(A). Dihitung dari L10 CRTN: LAeq,1h = 0,94·L10 + 0,77.', r: 'abbott2002' },
     'CRTN': { t: 'Calculation of Road Traffic Noise (CRTN)', d: 'Metode Inggris (1988) untuk menghitung kebisingan lalu lintas: L10 per jam = 42,2 + 10 log q, dikoreksi kecepatan, % kendaraan berat, dan jarak −10 log(d′/13,5). Dikembangkan untuk lalu lintas Inggris; kalibrasi untuk lalu lintas dominan sepeda motor.', r: 'crtn1988' },
     'Baku kebisingan': { t: 'Baku tingkat kebisingan', d: 'Batas kebisingan per peruntukan kawasan (dB(A)): perumahan 55, perdagangan & jasa 70, perkantoran 65, RTH 50, pemerintahan & fasilitas umum 60, rekreasi 70, cagar budaya 60, rumah sakit/sekolah/tempat ibadah 55.', r: 'kepmenlh48' },
-    'Faktor emisi': { t: 'Faktor emisi kendaraan', d: 'Massa pencemar per kilometer perjalanan satu kendaraan (g/km). Contoh kota besar: sepeda motor CO 14, NOx 0,29, PM10 0,24; mobil penumpang CO 32,4, NOx 2,3, PM10 0,12; bus NOx 11,9; truk NOx 17,7.', r: 'permenlh12' },
+    'Faktor emisi': { t: 'Faktor emisi kendaraan', d: 'Massa pencemar per kilometer perjalanan satu kendaraan (g/km). Contoh kota besar: sepeda motor CO 14, NOx 0,29, PM10 0,24; mobil penumpang CO 32,4, NOx 2,3, PM10 0,12; bus NOx 11,9; truk NOx 17,7 (PermenLH 12/2010, Indonesia). Lokasi di Jepang memakai faktor NILIM No. 671 Tabel 9.1 (tahun 2030, per kecepatan): pada 40 km/jam NOx 0,048 (kendaraan kecil) dan 0,353 (kendaraan besar).', r: ['permenlh12', 'nilim671'] },
     'NOx': { t: 'Nitrogen oksida (NOx)', d: 'NO + NO₂ dari pembakaran mesin. Aplikasi menghitung tambahan NOx dari lalu lintas dan membandingkannya dengan baku NO₂ 1 jam 200 µg/m³ sebagai batas atas konservatif (tidak semua NOx berupa NO₂).', r: 'pp22' },
     'PM10': { t: 'Partikulat PM10', d: 'Partikel berdiameter ≤ 10 µm. Baku 24 jam 75 µg/m³; PM2.5 24 jam 55 µg/m³. Aplikasi hanya menghitung PM10 dari knalpot, belum termasuk debu jalan dan sumber lain.', r: 'pp22' },
     'Baku mutu udara': { t: 'Baku mutu udara ambien', d: 'Batas konsentrasi pencemar di udara terbuka: NO₂ 1 jam 200 µg/m³, CO 1 jam 10.000 µg/m³, PM10 24 jam 75 µg/m³, PM2.5 24 jam 55 µg/m³, SO₂ 1 jam 150 µg/m³.', r: 'pp22' },
@@ -24806,7 +24869,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     for (let k = 0; k < n; k++) { if (G.cls[k] === 3) { built++; const h = Hc[k] || 3; floorA += Math.max(1, Math.round(h / FLOOR)) * cellA; hSum += h; } else if (G.cls[k] === 1) road++; else if (G.cls[k] === 2) walk++; }
     const ids = new Set(); (G.prisms || []).forEach(k => { if (k.h1 - k.h0 < 2) return; const c = (k.poly || []).reduce((a, q) => [a[0] + q[0] / k.poly.length, a[1] + q[1] / k.poly.length], [0, 0]); const g = USIM.toGrid(G, c[0], c[1]); if (g[0] >= 0 && g[1] >= 0 && g[0] <= G.nx * G.du && g[1] <= G.ny * G.dv) ids.add(k.id || k); });
     // H/W koridor: tinggi rerata sel bangunan yang tepinya ≤ 25 m dari tepi trotoar jalan utama / lebar ruang jalan (jalan + 2 trotoar)
-    const half = (P.site && P.site.roadHalf) || 6, M = Object.assign({}, USIM.MOBILITY_DEFAULT, P.mob || {}), segs = roadSegs(P); let hf = 0, nf = 0;
+    const half = (P.site && P.site.roadHalf) || 6, M = USIM.mobOf(P), segs = roadSegs(P); let hf = 0, nf = 0;
     if (segs.length) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const k = j * G.nx + i; if (G.cls[k] !== 3) continue; const [x, y] = USIM.cellUV(G, i, j); if (distSegs(x, y, segs) - half - M.walkWidth <= 25) { hf += Hc[k] || 0; nf++; } }
     const W = 2 * (half + M.walkWidth), Hm = nf ? hf / nf : NaN;
     const est = (G.prisms || []).filter(k => k.est).length, tot = (G.prisms || []).length;
@@ -25193,7 +25256,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const strip = o => JSON.parse(JSON.stringify(o, (k, v) => /token|key|apikey|api_key|pass/i.test(k) ? undefined : v));
     const val = sim && USIM.validate ? (() => { try { return USIM.validate(sim.S, P, sim.hourly); } catch (e) { return null; } })() : null;
     return { manifest_version: 1, created: new Date().toISOString(), app: { name: 'Urban Sensor', version: (root.usDesktop && usDesktop.version) || '2.5', developers: 'Respati Wikantiyoso dan Pindo Tutuko', schema_version: P.schema_version || SCHEMA_VERSION },
-      project: { name: P.name, origin: P.origin, simArea: P.simArea, climate: P.climate, scenario: st && st.scen, mobility: Object.assign({}, USIM.MOBILITY_DEFAULT, P.mob || {}), bgi: P.bgi || [], bgiCoef: P.bgiCoef || {}, calib: P.calib || {}, dim: P.dim || {} },
+      project: { name: P.name, origin: P.origin, simArea: P.simArea, climate: P.climate, scenario: st && st.scen, mobility: USIM.mobOf(P), bgi: P.bgi || [], bgiCoef: P.bgiCoef || {}, calib: P.calib || {}, dim: P.dim || {} },
       methods: [{ id: 'cfd2d', name: 'Angin: CFD 2D Lattice-Boltzmann D2Q9-BGK', ref: 'qian1992' }, { id: 'lst', name: 'LST: interpolasi IDW 40 titik CFD + skala radiasi', ref: 'wikantiyoso2026' }, { id: 'utci', name: 'UTCI (pythermalcomfort)', ref: 'brode2012' }, { id: 'noise', name: 'Kebisingan CRTN 1988 → LAeq (TRL)', ref: 'crtn1988' }, { id: 'emis', name: 'Emisi PermenLH 12/2010 + garis sumber Gaussian (Turner, Briggs)', ref: 'permenlh12' }, { id: 'svf', name: 'SVF horizon 24 arah', ref: 'dozier1990' }, { id: 'uqi', name: 'UQI (Naskah Akademik Bab 10)', ref: null }],
       assumptions: ['Koordinat 40 titik CFD perkiraan ±10–15 m', 'Titik lampu koridor perkiraan ±5–10 m atau rencana tiap 30 m', 'Tinggi bangunan tanpa tag OSM diperkirakan', 'Komposisi & profil lalu lintas asumsi', 'Batas normalisasi UQI asumsi riset'],
       qa: qa(P.observations || []), validation: val, uqi: c ? (() => { const W = P.uqiWeights || {}, U = uqi(P, c.vals, W); return { total: U.publish ? U.total : null, published: U.publish, coverage: U.cov, domains: U.doms.map(d => ({ k: d.k, score: d.score, coverage: d.cov, weight: d.w })), indicators: U.rows.map(r => ({ id: r.id, value: r.x, source: r.src, L: r.L, U: r.U, dir: r.dir, weight: r.w, score: r.s, critical: r.crit })), sensitivity: sensitivity(P, c.vals, W), note: 'indeks riset, belum tervalidasi' }; })() : null,

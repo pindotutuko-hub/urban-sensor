@@ -1,7 +1,7 @@
 {
-  "version": "2.5.44",
+  "version": "2.5.45",
   "electron": 38,
-  "asar": "app-e38-2.5.44.asar.bin",
-  "size": 36164023,
-  "notes": "Tutupan hijau kini membaca poligon taman/rumput/lapangan/hutan/air OSM dan pohon perkiraan di poligon hutan/kebun; catatan data (disklamer) di kartu RTH dan daftar Disklamer; panduan diperbarui. Ambil ulang data OSM untuk proyek lama."
+  "asar": "app-e38-2.5.45.asar.bin",
+  "size": 36288398,
+  "notes": "Asumsi lalu lintas otomatis (negara lokasi + kelas & lajur jalan utama OSM); arus per ruas menurut kelas jalan; faktor emisi Jepang NILIM No. 671; catatan data di jendela Kebisingan & emisi; tombol kembali ke asumsi otomatis."
 }
