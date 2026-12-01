@@ -1,7 +1,7 @@
 {
-  "version": "2.5.42",
+  "version": "2.5.43",
   "electron": 38,
-  "asar": "app-e38-2.5.42.asar.bin",
-  "size": 34718989,
-  "notes": "Logo resmi Urban Sensor (URB SEN · ESTD 2026 · LAB. KOTA) dipakai di layar pembuka, bilah atas, favicon, dan ikon aplikasi desktop."
+  "asar": "app-e38-2.5.43.asar.bin",
+  "size": 36150658,
+  "notes": "Buku panduan akademis ID/EN diperbarui: logo URB SEN di sampul, semua tangkapan layar diambil ulang, gambar layar pembuka, pemecahan masalah (macet/reset, cache versi lama, letak fasilitas), dan riwayat pembaruan penting."
 }
