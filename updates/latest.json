@@ -1,7 +1,7 @@
 {
-  "version": "2.5.52",
+  "version": "2.5.53",
   "electron": 38,
-  "asar": "app-e38-2.5.52.asar.bin",
-  "size": 36600114,
-  "notes": "Simpan pekerjaan: tombol 💾 Simpan, beberapa versi bernama di peramban, simpan/buka berkas .usim, Ctrl/⌘ S."
+  "asar": "app-e38-2.5.53.asar.bin",
+  "size": 36615676,
+  "notes": "Pembaruan langsung dari GitHub dengan konfirmasi Ya/Tidak (desktop & web); menu Berkas › Cek pembaruan; tautan unduh versi desktop di GitHub Releases."
 }

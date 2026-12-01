@@ -360,9 +360,11 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <tr><td>Windows</td><td><code>UrbanSensor-2.5.x-Windows-portable.exe</code></td><td>Portable, no installation; run it directly. If SmartScreen appears: More info → Run anyway.</td></tr>
 <tr><td>Browser</td><td><code>urban-sensor.html</code></td><td>A single file; open it in Chrome/Edge/Safari. The CCTV counter uses COCO-SSD; City GOS and Research Map open the original sites (needs internet).</td></tr>
 </tbody></table>
+<p><b>Downloading the desktop version:</b> open <a href="https://github.com/pindotutuko-hub/urban-sensor/releases/latest">github.com/pindotutuko-hub/urban-sensor/releases/latest</a>, download the file for your computer (Mac Apple Silicon: <code>…-arm64-mac.zip</code>; Mac Intel: <code>…-mac.zip</code>), unzip it, and drag <b>Urban Sensor.app</b> to the Applications folder. First launch: right-click → Open. Once installed, later versions arrive through the automatic update.</p>
 <h3>Updates</h3>
 <ol>
-<li>Desktop version: updates are checked every time the app starts. When a new version is available, a small window shows the download progress and the app then opens directly in the new version. They can also be checked manually with <b>Help → Check for updates…</b>.</li>
+<li>Updates come directly from GitHub (public repository <code>pindotutuko-hub/urban-sensor</code>) and its GitHub Pages mirror. The desktop version checks every time the app starts; the web version checks a few seconds after the page opens. When a new version is available you are asked <b>“New version … is available. Update now?”</b> with <b>Yes, update</b> or <b>No</b>. Yes: the desktop version downloads and installs the update (with a progress bar) and asks to restart; the web version reloads the page with the latest version. No: the app opens as usual and you are not asked again until the app is opened again.</li>
+<li>Manual check: <b>File › Check for updates</b> or <b>Guide › About › Check for updates</b> (desktop also <b>Help → Check for updates…</b>). If you are up to date, the app says so.</li>
 <li>When the Electron version is unchanged, only the application content (about 35 MB) is replaced. The CCTV detection model (YOLOX) is not downloaded again.</li>
 <li>Projects and settings are saved automatically on the computer and remain after an update.</li>
 </ol>

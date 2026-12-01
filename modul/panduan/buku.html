@@ -360,9 +360,11 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <tr><td>Windows</td><td><code>UrbanSensor-2.5.x-Windows-portable.exe</code></td><td>Portabel, tanpa instalasi; jalankan langsung. Bila SmartScreen muncul: More info → Run anyway.</td></tr>
 <tr><td>Peramban</td><td><code>urban-sensor.html</code></td><td>Satu berkas; buka di Chrome/Edge/Safari. Penghitung CCTV memakai COCO-SSD; RTH Kota dan Peta Riset membuka situs aslinya (butuh internet).</td></tr>
 </tbody></table>
+<p><b>Mengunduh versi desktop:</b> buka <a href="https://github.com/pindotutuko-hub/urban-sensor/releases/latest">github.com/pindotutuko-hub/urban-sensor/releases/latest</a>, unduh berkas sesuai komputer (Mac Apple Silicon: <code>…-arm64-mac.zip</code>; Mac Intel: <code>…-mac.zip</code>), ekstrak, lalu seret <b>Urban Sensor.app</b> ke folder Applications. Pembukaan pertama: klik kanan → Open. Setelah terpasang, versi berikutnya cukup lewat pembaruan otomatis.</p>
 <h3>Pembaruan</h3>
 <ol>
-<li>Versi desktop: pembaruan diperiksa setiap kali aplikasi dibuka. Bila ada versi baru, jendela kecil menampilkan kemajuan unduhan lalu aplikasi langsung terbuka dengan versi baru. Pemeriksaan manual tetap tersedia di <b>Bantuan → Periksa pembaruan…</b>.</li>
+<li>Pembaruan diambil langsung dari GitHub (repo publik <code>pindotutuko-hub/urban-sensor</code>) dan cerminnya di GitHub Pages. Versi desktop memeriksanya setiap kali aplikasi dibuka; versi web memeriksanya beberapa detik setelah halaman terbuka. Bila ada versi baru, muncul pertanyaan <b>“Versi baru … tersedia. Perbarui sekarang?”</b> dengan pilihan <b>Ya, perbarui</b> atau <b>Tidak</b>. Ya: versi desktop mengunduh lalu memasang pembaruan (dengan bilah kemajuan) dan meminta mulai ulang; versi web memuat ulang halaman dengan versi terbaru. Tidak: aplikasi dibuka seperti biasa dan pertanyaan tidak diulang sampai aplikasi dibuka lagi.</li>
+<li>Pemeriksaan manual: <b>Berkas › Cek pembaruan</b> atau <b>Panduan › Tentang › Cek pembaruan</b> (desktop juga <b>Bantuan → Periksa pembaruan…</b>). Bila sudah terbaru, aplikasi menyatakannya.</li>
 <li>Bila versi Electron sama, hanya isi aplikasi (±35 MB) yang diganti. Model deteksi CCTV (YOLOX) tidak ikut diunduh ulang.</li>
 <li>Proyek dan pengaturan tersimpan otomatis di komputer dan tetap ada setelah pembaruan.</li>
 </ol>

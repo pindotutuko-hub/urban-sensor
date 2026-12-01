@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
+<head><script>window.US_VERSION="2.5.53"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0F172A">
@@ -21627,7 +21627,27 @@ window.US_EN = {
   "Berkas .usim disimpan ke komputer.": ".usim file saved to your computer.",
   "Simpan": "Save",
   "Simpan pekerjaan…": "Save work…",
-  "beberapa versi di peramban + berkas .usim; Ctrl/⌘ S": "several versions in the browser + .usim file; Ctrl/⌘ S"
+  "beberapa versi di peramban + berkas .usim; Ctrl/⌘ S": "several versions in the browser + .usim file; Ctrl/⌘ S",
+  "Versi": "Version",
+  "Cek pembaruan": "Check for updates",
+  "tidak dapat menghubungi GitHub": "cannot reach GitHub",
+  "Gagal memeriksa pembaruan": "Failed to check for updates",
+  "Anda sudah memakai versi terbaru": "You are already using the latest version",
+  "tersedia di GitHub": "is available on GitHub",
+  "terpasang": "installed",
+  "Perbarui sekarang?": "Update now?",
+  "Proyek yang sedang dibuka tetap tersimpan di peramban.": "The open project stays saved in the browser.",
+  "Ya, perbarui": "Yes, update",
+  "Tidak": "No",
+  "Pembaruan ditunda; cek lagi lewat Berkas › Cek pembaruan.": "Update postponed; check again via File › Check for updates.",
+  "versi": "version",
+  "Pembaruan diambil langsung dari GitHub (repo publik pindotutuko-hub/urban-sensor) beserta cerminnya di GitHub Pages. Aplikasi selalu bertanya dulu sebelum memasang versi baru.": "Updates come directly from GitHub (public repository pindotutuko-hub/urban-sensor) and its GitHub Pages mirror. The app always asks before installing a new version.",
+  "Periksa pembaruan saat aplikasi dibuka (tetap ditanya sebelum memasang)": "Check for updates when the app opens (you are still asked before installing)",
+  "Token GitHub (opsional)": "GitHub token (optional)",
+  "Hanya diperlukan bila GitHub membatasi jumlah permintaan. Token disimpan terenkripsi di komputer ini.": "Only needed if GitHub limits the number of requests. The token is stored encrypted on this computer.",
+  "Mengunduh pembaruan dari GitHub…": "Downloading the update from GitHub…",
+  "Versi baru tersedia di GitHub": "New version available on GitHub",
+  "Pembaruan ditunda. Anda dapat mengeceknya lagi kapan saja.": "Update postponed. You can check again at any time."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -24604,17 +24624,21 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const S = await U.settings();
     modal(`<h3>⟳ ${tr('Pembaruan aplikasi')}</h3>
       <p class="s-note">${tr('Versi terpasang')}: <b>${esc(S.version)}</b> · Electron ${esc(S.electron)} · ${esc(S.platform)}-${esc(S.arch)}</p>
-      <p class="s-note">${tr('Pembaruan diambil dari GitHub Releases repo pindotutuko-hub/urban-sensor. Karena repo privat, isi token GitHub (fine-grained, hanya-baca “Contents” untuk repo ini). Token disimpan terenkripsi di komputer ini.')}
-        <a href="https://github.com/settings/personal-access-tokens/new" target="_blank">${tr('Buat token')}</a></p>
-      <label class="s-fld">${tr('Token GitHub')} ${S.hasToken ? '✔ ' + tr('tersimpan') : ''}<input id="upTok" type="password" placeholder="${S.hasToken ? tr('(biarkan kosong untuk memakai token tersimpan)') : 'github_pat_…'}"></label>
-      <label class="s-note"><input type="checkbox" id="upAuto" ${S.auto ? 'checked' : ''}> ${tr('Periksa & pasang otomatis saat aplikasi dibuka (sekali sehari)')}</label>
-      <div class="s-row" style="margin-top:8px"><button class="btn sm" id="upGo">⟳ ${tr('Periksa & pasang pembaruan')}</button><button class="btn ghost sm" id="upRs" hidden>↻ ${tr('Mulai ulang sekarang')}</button></div>
-      <div class="s-prog" id="upProg"><i></i></div><div class="s-note" id="upNote"></div>`);
+      <p class="s-note">${tr('Pembaruan diambil langsung dari GitHub (repo publik pindotutuko-hub/urban-sensor) beserta cerminnya di GitHub Pages. Aplikasi selalu bertanya dulu sebelum memasang versi baru.')} <a href="https://github.com/pindotutuko-hub/urban-sensor" target="_blank">github.com/pindotutuko-hub/urban-sensor</a></p>
+      <label class="s-note"><input type="checkbox" id="upAuto" ${S.auto ? 'checked' : ''}> ${tr('Periksa pembaruan saat aplikasi dibuka (tetap ditanya sebelum memasang)')}</label>
+      <div class="s-row" style="margin-top:8px"><button class="btn sm" id="upGo">⟳ ${tr('Cek pembaruan')}</button><button class="btn ghost sm" id="upRs" hidden>↻ ${tr('Mulai ulang sekarang')}</button></div>
+      <div id="upAsk" hidden class="r-warn" style="margin-top:8px"></div>
+      <div class="s-prog" id="upProg"><i></i></div><div class="s-note" id="upNote"></div>
+      <details class="s-adv"><summary>${tr('Token GitHub (opsional)')}</summary><p class="s-note">${tr('Hanya diperlukan bila GitHub membatasi jumlah permintaan. Token disimpan terenkripsi di komputer ini.')} ${S.hasToken ? '✔ ' + tr('tersimpan') : ''}</p><input id="upTok" type="password" placeholder="github_pat_…" style="width:100%"></details>`);
     $('#upAuto').onchange = e => U.setAuto(e.target.checked);
+    const install = async () => { $('#upAsk').hidden = true; const bz = window.US_BUSY ? US_BUSY.start(tr('Mengunduh pembaruan dari GitHub…'), { delay: 0 }) : 0; let r; try { r = await U.check({}); } finally { if (bz) US_BUSY.end(bz); }
+      if (r && r.error) $('#upNote').textContent = r.error; if (r && r.restart) $('#upRs').hidden = false; };
     $('#upGo').onclick = async () => {
       const t = $('#upTok').value.trim(); if (t) { await U.setToken(t); $('#upTok').value = ''; }
-      $('#upGo').disabled = true; const bz = window.US_BUSY ? US_BUSY.start(tr('Memeriksa & mengunduh pembaruan…'), { delay: 0 }) : 0; let r; try { r = await U.check({}); } finally { if (bz) US_BUSY.end(bz); } $('#upGo').disabled = false;
-      if (r && r.error) $('#upNote').textContent = r.error; if (r && r.restart) $('#upRs').hidden = false;
+      $('#upGo').disabled = true; let r; try { r = await U.check({ checkOnly: true }); } finally { $('#upGo').disabled = false; }
+      if (r && r.error) { $('#upNote').textContent = r.error; return; }
+      if (r && r.available) { const a = $('#upAsk'); a.hidden = false; a.innerHTML = `<b>${tr('Versi baru tersedia di GitHub')}: ${esc(r.available)}</b> (${tr('terpasang')} ${esc(S.version)}). ${tr('Perbarui sekarang?')}<div class="s-row" style="margin-top:6px"><button class="btn sm" id="upYes">✔ ${tr('Ya, perbarui')}</button><button class="btn ghost sm" id="upNo">✕ ${tr('Tidak')}</button></div>`;
+        $('#upYes').onclick = install; $('#upNo').onclick = () => { a.hidden = true; $('#upNote').textContent = tr('Pembaruan ditunda. Anda dapat mengeceknya lagi kapan saja.'); }; }
     };
     $('#upRs').onclick = () => U.restart();
   }
@@ -27627,7 +27651,7 @@ function analyse(msg) {
         <p class="s-note">${tr('Rumus dan model pihak lain dipakai dengan menyebut sumbernya; materi SIM RTH Kota Malang dan Smart Heritage Urbanism Map dipakai dengan atribusi kepada pemiliknya.')}</p>`;
     if (panTab === 'disklamer') b = `<h3>${tr('Disklamer')}</h3><ol class="pan-disc">${DISC.map(d => `<li>${esc(tr(d))}</li>`).join('')}</ol>
         <div class="s-row"><button class="btn ghost sm" data-go="sensor|Kalibrasi">${tr('Validasi & kalibrasi')} ›</button><button class="btn ghost sm" data-go="panduan/pustaka">${tr('Pustaka & lisensi')} ›</button></div>`;
-    if (panTab === 'tentang') b = `<div class="r-card"><div class="r-h">Urban Sensor 2.5</div><p><b>${tr('Dikembangkan oleh')}</b> Prof. Ir. Respati Wikantiyoso, MSA., Ph.D. ${tr('dan')} Prof. Pindo Tutuko, ST., MT., PhD., PgDip.</p>
+    if (panTab === 'tentang') b = `<div class="r-card"><div class="r-h">Urban Sensor 2.5</div><p>${tr('Versi')} <b>${esc(myVer())}</b> <button class="lnk" id="panUpd">⟳ ${tr('Cek pembaruan')}</button></p><p><b>${tr('Dikembangkan oleh')}</b> Prof. Ir. Respati Wikantiyoso, MSA., Ph.D. ${tr('dan')} Prof. Pindo Tutuko, ST., MT., PhD., PgDip.</p>
         <p>${tr('Laboratorium Kota dan Permukiman, Program Studi Arsitektur, Fakultas Teknik, Universitas Merdeka Malang')}</p>
         <p><b>${tr('Usulan cara mengutip')}</b><br><span id="panCite">${esc(CITE)}</span> <button class="lnk" id="panCopy">${tr('Salin')}</button></p></div>
         <div class="r-card"><div class="r-h">${tr('Modul terintegrasi')}</div><ul class="r-ul"><li><button class="lnk" data-go="rth">SIM RTH Kota Malang</button> — simrth.labkota.com</li><li><button class="lnk" data-go="riset">Smart Heritage Urbanism Map</button> — wikantiyoso.labkota.com/research-map</li></ul></div>`;
@@ -27636,6 +27660,7 @@ function analyse(msg) {
     const pb = $('#panPdf'); if (pb) pb.onclick = () => pdfDownload(pb);
     const rd = $('#panRead'); if (rd) rd.onclick = () => { const f = $('#panFrame'); f.hidden = !f.hidden; if (!f.src) { if (DESK) f.src = BUKU; else pdfBlob().then(b => { f.src = URL.createObjectURL(b); }).catch(() => { f.hidden = true; }); } if (!f.hidden) f.scrollIntoView({ behavior: 'smooth' }); };
     const pq = $('#panQ'); if (pq) pq.oninput = () => { const v = pq.value.trim().toLowerCase(); $$('#panGl .pan-gi').forEach(x => x.hidden = !!v && x.dataset.k.indexOf(v) < 0); };
+    const pu = $('#panUpd'); if (pu) pu.onclick = () => checkUpdate(true);
     const cp = $('#panCopy'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(CITE); cp.textContent = tr('Tersalin'); } catch (e) { } };
   }
   // menu Disklamer & Hak Cipta (isi hak cipta menyusul)
@@ -27710,6 +27735,32 @@ function analyse(msg) {
     $d('#wkOpenF').onclick = () => { close(); const f = document.getElementById('fProj'); if (f) f.click(); };
     list();
   }
+  // ------------------------------------------------------------------ cek pembaruan dari GitHub (versi web); versi desktop memakai pembaru bawaannya
+  const GH_LATEST = ['https://raw.githubusercontent.com/pindotutuko-hub/urban-sensor/main/updates/latest.json', 'https://api.github.com/repos/pindotutuko-hub/urban-sensor/contents/updates/latest.json?ref=main', 'updates/latest.json', '../updates/latest.json'];
+  const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+  const myVer = () => (window.usDesktop && usDesktop.version) || window.US_VERSION || '';
+  async function ghLatest() {
+    for (const u of GH_LATEST) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store', headers: /api\.github/.test(u) ? { Accept: 'application/vnd.github.raw' } : {} }); if (!r.ok) continue; const j = await r.json(); if (j && j.version) return { version: String(j.version).replace(/^v/, ''), notes: j.notes || '', src: /github/.test(u) ? 'GitHub' : 'GitHub Pages' }; } catch (e) { } }
+    throw new Error(tr('tidak dapat menghubungi GitHub'));
+  }
+  function askBox(html, yes, no) {
+    const d = document.createElement('div'); d.className = 'x-disc x-upd';
+    d.innerHTML = `<div class="x-disc-box" role="dialog" aria-modal="true" style="max-width:520px">${html}</div>`; document.body.appendChild(d);
+    const y = d.querySelector('#updYes'), n = d.querySelector('#updNo'); if (y) y.onclick = () => { d.remove(); yes && yes(); }; if (n) n.onclick = () => { d.remove(); no && no(); };
+    const c = d.querySelector('#updOk'); if (c) c.onclick = () => d.remove(); return d;
+  }
+  async function checkUpdate(manual) {
+    if (window.usDesktop && usDesktop.update && manual) { const b = document.getElementById('sUpd'); if (b) return b.click(); }
+    if (window.usDesktop) return; // desktop: pembaru bawaan bertanya sendiri saat aplikasi dibuka
+    const cur = myVer(); let L;
+    try { L = await ghLatest(); } catch (e) { if (manual) askBox(`<h3>⟳ ${tr('Cek pembaruan')}</h3><p>${tr('Gagal memeriksa pembaruan')}: ${esc(e.message)}.</p><div class="s-row"><button class="btn" id="updOk">${tr('Tutup')}</button></div>`); return; }
+    if (!cur || verCmp(L.version, cur) <= 0) { if (manual) askBox(`<h3>⟳ ${tr('Cek pembaruan')}</h3><p>${tr('Anda sudah memakai versi terbaru')} (<b>${esc(cur || L.version)}</b>).</p><p class="s-note">${tr('Sumber')}: ${esc(L.src)} · github.com/pindotutuko-hub/urban-sensor</p><div class="s-row"><button class="btn" id="updOk">${tr('Tutup')}</button></div>`); return; }
+    if (!manual) { try { if (sessionStorage.getItem('us.upd.no') === L.version) return; } catch (e) { } if (new URL(location.href).searchParams.get('v') === L.version.replace(/\D/g, '')) return; /* GitHub Pages masih menyebarkan versi baru */ }
+    askBox(`<h3>⟳ ${tr('Versi baru tersedia')}</h3><p>${tr('Versi')} <b>${esc(L.version)}</b> ${tr('tersedia di GitHub')} (${tr('terpasang')}: ${esc(cur)}).</p>${L.notes ? `<p class="s-note">${esc(L.notes)}</p>` : ''}<p><b>${tr('Perbarui sekarang?')}</b></p><p class="s-note">${tr('Proyek yang sedang dibuka tetap tersimpan di peramban.')}</p>
+      <div class="s-row"><button class="btn" id="updYes">✔ ${tr('Ya, perbarui')}</button><button class="btn ghost" id="updNo">✕ ${tr('Tidak')}</button></div>`,
+      () => { try { window.US_APP && US_APP.persist && US_APP.persist(); } catch (e) { } setTimeout(() => { const u = new URL(location.href); u.searchParams.set('v', L.version.replace(/\D/g, '')); location.replace(u.href); }, 400); },
+      () => { try { sessionStorage.setItem('us.upd.no', L.version); } catch (e) { } toastW(tr('Pembaruan ditunda; cek lagi lewat Berkas › Cek pembaruan.')); });
+  }
   // ------------------------------------------------------------------ pencarian cepat (Ctrl/⌘ K)
   function paletteItems() {
     const it = [];
@@ -27760,8 +27811,10 @@ function analyse(msg) {
       if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-go][role=button]')) link(e.target.dataset.go);
     });
     { const tb0 = $('#btnHelp'); if (tb0) { const wb = document.createElement('button'); wb.className = 'btn ghost'; wb.id = 'btnWork'; wb.title = tr('Simpan pekerjaan') + ' (Ctrl/⌘ S)'; wb.textContent = '💾 ' + tr('Simpan'); wb.onclick = saveDialog; tb0.parentNode.insertBefore(wb, tb0); }
+      { const bs0 = $('#btnSave'); if (bs0) { const bu = document.createElement('button'); bu.id = 'btnUpd'; bu.innerHTML = '⟳ ' + tr('Cek pembaruan') + '<small>' + tr('versi') + ' ' + esc(myVer()) + ' · GitHub</small>'; bu.onclick = () => { const m = $('#mnImp'); if (m) m.hidden = true; checkUpdate(true); }; bs0.parentNode.insertBefore(bu, bs0.nextSibling ? bs0.nextSibling.nextSibling : null); } }
       const bs = $('#btnSave'); if (bs) { const b2 = document.createElement('button'); b2.id = 'btnWorkM'; b2.innerHTML = '💾 ' + tr('Simpan pekerjaan…') + '<small>' + tr('beberapa versi di peramban + berkas .usim; Ctrl/⌘ S') + '</small>'; b2.onclick = () => { const m = $('#mnImp'); if (m) m.hidden = true; saveDialog(); }; bs.parentNode.insertBefore(b2, bs); } }
     const tb = $('#btnHelp'); if (tb) { const sb = document.createElement('button'); sb.className = 'btn ghost x-search'; sb.id = 'btnSearch'; sb.title = tr('Cari menu, tab, aksi, atau istilah') + ' (Ctrl/⌘ K)'; sb.innerHTML = '⌕ <span>' + tr('Cari') + '</span><kbd>' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K') + '</kbd>'; sb.onclick = palette; tb.before(sb); tb.onclick = () => go('panduan'); }
+    setTimeout(() => checkUpdate(false), 4000);
     window.addEventListener('hashchange', () => { const h = location.hash.replace(/^#\/?/, ''); if (h && h !== S.menu) link(h, { from: 'pop' }); });
     ['.s-right .s-help', '#sQual'].forEach(q => { const e = $(q); if (e) e.classList.add('adv-only'); });
     document.addEventListener('change', e => { if (e.target && e.target.name === 'sField') { const m = MENU.find(x => x.id === S.menu); if (m && m.cat) fieldFilter(m.cat); } });
