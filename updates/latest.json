@@ -1,7 +1,7 @@
 {
-  "version": "2.5.57",
+  "version": "2.5.58",
   "electron": 38,
-  "asar": "app-e38-2.5.57.asar.bin",
-  "size": 36742790,
-  "notes": "Tautan dan pilihan menuju GitHub dihapus dari aplikasi; berkas pemasang dibagikan langsung oleh pengembang."
+  "asar": "app-e38-2.5.58.asar.bin",
+  "size": 36746389,
+  "notes": "Perbaikan tombol Cek pembaruan di versi desktop (selalu menampilkan hasil dan pertanyaan Ya/Tidak); bilah atas lebih rapi pada layar sempit."
 }
