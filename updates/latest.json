@@ -1,7 +1,7 @@
 {
-  "version": "2.5.54",
+  "version": "2.5.55",
   "electron": 38,
-  "asar": "app-e38-2.5.54.asar.bin",
-  "size": 36700285,
-  "notes": "Menu baru Riwayat Versi: semua versi sejak awal beserta perubahannya, pencarian fitur, dan saring per seri."
+  "asar": "app-e38-2.5.55.asar.bin",
+  "size": 36738748,
+  "notes": "Menu aplikasi Berkas/Sunting/Tampilan/Bantuan: Baru, Buka, Simpan, Simpan sebagai, Impor, Ekspor, Urungkan/Ulangi, Salin/Tempel, Cari, Cari & ganti."
 }

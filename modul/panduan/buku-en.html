@@ -611,12 +611,23 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </ul>
 
 <h2 id="m-pintasan" class="chap"><span class="cn">29</span>Shortcuts and troubleshooting</h2>
+<h3>Application menu: File, Edit, View, Help</h3>
+<p>The top bar has menus like other applications (in the desktop version the same menus are also in the macOS/Windows system menu bar):</p>
+<ul><li><b>File</b>: New, Open…, Saved works…, Save, Save as…, <i>Import</i> (GIS/CAD/space syntax/CFD/sensor data, .usim project, .csv luminaire list, geotagged photos, .glb 3D model) and <i>Export</i> (report, pole CSV, GeoJSON, .png 3D image, .usim project). In the desktop version, Save writes directly to the open .usim file; Save as… opens the system dialog.</li><li><b>Edit</b>: Undo and Redo (project changes, up to 30 steps; in input fields they apply to text), Cut, Copy, Paste, Select all, <b>Find…</b> (find bar with result count; Enter/Shift+Enter for next/previous), <b>Find and replace…</b> (replaces text in the project: project name, lamps, poles, cameras, facilities, interventions, notes; coordinates and numbers are not changed), and Search menus &amp; terms. Copy without selected text copies the "Corridor at this hour" summary.</li><li><b>View</b>: 3D or map view, full screen, run simulation, advanced options, and ID/EN language.</li><li><b>Help</b>: guide, PDF guidebook, keyboard shortcuts, version history, check for updates, disclaimer &amp; copyright, and about.</li></ul>
 <h3>Saving and opening work</h3>
 <p>The <b>💾 Save</b> button in the top bar (also <i>File › Save work…</i> or Ctrl/⌘ S) opens the <b>Save work</b> dialog:</p>
 <ul><li><b>Save in browser</b>: saves the project as a named work in this browser (IndexedDB). Several versions are possible; <i>Save as new</i> creates another version, <i>Save (overwrite)</i> updates the open one.</li><li><b>Save to computer (.usim)</b>: saves a backup file; Chrome/Edge show a location picker, other browsers download the file.</li><li>The list of saved works shows name, location, time and size, with <i>Open</i>, download and delete buttons. <i>Open from computer</i> loads a .usim file.</li></ul>
 <p>The open project is still saved automatically in the browser. Browser data can be erased when history or cache is cleared, so save to your computer as a backup. Space Syntax/UNA results and CCTV video are not saved; run them again after opening a work.</p>
 <h3>Keyboard shortcuts</h3>
 <table><thead><tr><th>Key</th><th>Function</th></tr></thead><tbody>
+<tr><td>Ctrl N / ⌘ N</td><td>New project (desktop)</td></tr>
+<tr><td>Ctrl O / ⌘ O</td><td>Open project</td></tr>
+<tr><td>Ctrl Shift S / ⇧⌘ S</td><td>Save as</td></tr>
+<tr><td>Ctrl I / ⌘ I</td><td>Import data</td></tr>
+<tr><td>Ctrl E / ⌘ E</td><td>Export report</td></tr>
+<tr><td>Ctrl Z / ⌘ Z, Ctrl Y / ⇧⌘ Z</td><td>Undo, redo</td></tr>
+<tr><td>Ctrl F / ⌘ F</td><td>Find on page</td></tr>
+<tr><td>Ctrl H / ⌥⌘ F</td><td>Find and replace</td></tr>
 <tr><td>Ctrl S / ⌘ S</td><td>Save the open work again (or open the Save work dialog)</td></tr>
 <tr><td>Ctrl K / ⌘ K</td><td>Quick search for menus, tabs, actions, and terms</td></tr>
 <tr><td>Alt + ←</td><td>Back to the previous menu</td></tr>
