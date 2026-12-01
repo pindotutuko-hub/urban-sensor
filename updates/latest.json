@@ -1,7 +1,7 @@
 {
-  "version": "2.5.50",
+  "version": "2.5.51",
   "electron": 38,
-  "asar": "app-e38-2.5.50.asar.bin",
-  "size": 36544068,
-  "notes": "Kotak Keterangan animasi di tampilan 3D (aliran angin, pejalan & kendaraan, kerumunan, sensor) dan keterangan pada pilihan Tampilkan."
+  "asar": "app-e38-2.5.51.asar.bin",
+  "size": 36577596,
+  "notes": "Pencari URL stream CCTV: bookmark \"Cari stream\" untuk tab portal, serta ekstraksi URL dari sumber halaman atau berkas HAR."
 }

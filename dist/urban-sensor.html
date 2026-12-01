@@ -13865,6 +13865,45 @@ return a / b;`,fee=`
     return { kind, el: v, ok: () => v.readyState >= 2 && v.videoWidth > 0, w: () => v.videoWidth, h: () => v.videoHeight, stop() { try { hls && hls.destroy(); } catch (e) { /* noop */ } v.pause(); v.removeAttribute('src'); v.load(); box.innerHTML = ''; } };
   }
   // sumber dari jendela portal resmi: bingkai video seperti yang ditampilkan pemutar portal (desktop)
+  // ------------------------------------------------------------ pencari URL stream (m3u8/MJPEG/…) dari teks, sumber halaman, atau berkas HAR
+  const S_ORDER = { HLS: 0, MJPEG: 1, DASH: 2, FLV: 3, MP4: 4, JPEG: 5, YouTube: 6 };
+  function streamKind(u) {
+    if (/\.m3u8(\?|#|$)/i.test(u)) return 'HLS'; if (/\.mpd(\?|#|$)/i.test(u)) return 'DASH';
+    if (/\.mjpe?g(\?|#|$)|mjpg\/|video\.cgi|action=stream|faststream|mjpeg/i.test(u)) return 'MJPEG';
+    if (/\.flv(\?|#|$)/i.test(u)) return 'FLV'; if (/\.mp4(\?|#|$)/i.test(u)) return 'MP4';
+    if (/(youtube\.com\/(watch|live|embed)|youtu\.be\/)/i.test(u)) return 'YouTube';
+    if (/(snapshot|snap|still|image|cctv|cam)[^?#]*\.jpe?g|\.jpe?g\?[^#]*(t|ts|time|_|rand)=|cgi-bin\/[^?#]*jpg/i.test(u)) return 'JPEG';
+    return null;
+  }
+  function findStreams(txt, base) {
+    txt = String(txt || ''); const out = new Map();
+    const add = (u, how) => { u = String(u).replace(/\\\//g, '/').replace(/&amp;/g, '&').replace(/[),.;'"]+$/, ''); if (base && !/^https?:/i.test(u) && /^\/|^\.\.?\//.test(u)) { try { u = new URL(u, base).href; } catch (e) { return; } }
+      if (!/^https?:\/\//i.test(u)) return; const k = streamKind(u); if (k && !out.has(u)) out.set(u, { url: u, kind: k, how }); };
+    try { const j = JSON.parse(txt); (j && j.log && j.log.entries || []).forEach(e => { const u = e.request && e.request.url, ct = (e.response && e.response.content && e.response.content.mimeType) || '';
+      if (!u) return; const k = streamKind(u) || (/mpegurl/i.test(ct) ? 'HLS' : /x-mixed-replace/i.test(ct) ? 'MJPEG' : /dash\+xml/i.test(ct) ? 'DASH' : null); if (k && !out.has(u)) out.set(u, { url: u, kind: k, how: 'HAR' }); }); } catch (e) { }
+    const t = txt.replace(/\\\//g, '/');
+    (t.match(/https?:\/\/[^\s"'<>`\\]+/gi) || []).forEach(u => add(u, 'teks'));
+    if (base) (t.match(/["'](\/[^"'\s<>]+\.(?:m3u8|mpd|mjpe?g|flv|mp4)[^"'\s<>]*)["']/gi) || []).forEach(m => add(m.slice(1, -1), 'teks'));
+    return [...out.values()].sort((a, b) => S_ORDER[a.kind] - S_ORDER[b.kind]);
+  }
+  // bookmarklet: dijalankan di halaman portal (asal yang sama), membaca URL yang dimuat halaman (Resource Timing), elemen video/img/iframe, dan isi HTML
+  function bookmarklet() {
+    const src = `(function(){var R=/\\.(m3u8|mpd|mjpe?g|flv|mp4)(\\?|#|$)|mjpg|video\\.cgi|action=stream|snapshot|youtube\\.com\\/embed/i,s={},f=[];
+function a(u,w){try{u=new URL(u,location.href).href}catch(e){return}if(/^blob:|^data:/.test(u))return;if(R.test(u)&&!s[u])s[u]=w}
+try{performance.getEntriesByType('resource').forEach(function(e){a(e.name,'jaringan')})}catch(e){}
+document.querySelectorAll('video,source,img,embed,object').forEach(function(v){a(v.currentSrc||v.src||v.data,'elemen')});
+document.querySelectorAll('iframe').forEach(function(v){if(v.src&&!/^about:/.test(v.src))f.push(v.src)});
+(document.documentElement.innerHTML.replace(/\\\\\\//g,'/').match(/https?:\\/\\/[^\\s"'<>\`\\\\]+/g)||[]).forEach(function(u){a(u,'html')});
+var k=Object.keys(s),d=document.createElement('div');d.style.cssText='position:fixed;z-index:2147483647;top:12px;right:12px;max-width:640px;max-height:80vh;overflow:auto;background:#fff;color:#16211c;font:13px system-ui;border:2px solid #0f766e;border-radius:12px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+var h='<b>Urban Sensor \\u2014 URL stream ditemukan: '+k.length+'</b> <button id="usx" style="float:right">\\u2715</button>';
+if(!k.length)h+='<p>Belum ada. Buka/putar tayangan kamera dulu, tunggu beberapa detik, lalu klik bookmark ini lagi.</p>';
+k.forEach(function(u,i){h+='<div style="margin:8px 0;padding:6px;background:#f1f5f9;border-radius:8px"><small>'+s[u]+'</small><input readonly value="'+u.replace(/"/g,'&quot;')+'" style="width:100%;font:12px monospace" id="usu'+i+'"><button data-i="'+i+'">Salin</button></div>'});
+if(f.length){h+='<p><b>Pemutar di dalam iframe</b> (buka alamat ini di tab baru, putar kamera, lalu klik bookmark lagi):</p>';f.forEach(function(u){h+='<div><a href="'+u+'" target="_blank" style="word-break:break-all">'+u+'</a></div>'})}
+d.innerHTML=h;document.body.appendChild(d);d.querySelector('#usx').onclick=function(){d.remove()};
+d.querySelectorAll('button[data-i]').forEach(function(b){b.onclick=function(){var x=d.querySelector('#usu'+b.dataset.i);x.select();try{navigator.clipboard.writeText(x.value)}catch(e){document.execCommand('copy')}b.textContent='Tersalin \\u2713'}})})();`;
+    return 'javascript:' + encodeURIComponent(src.replace(/\n/g, ''));
+  }
+
   function portalSource(box, getFrame) {
     box.innerHTML = ''; const img = new Image(); img.style.cssText = 'width:100%;display:block;background:#111;min-height:120px'; box.appendChild(img);
     let on = true, busy = false, t = 0, last = 0;
@@ -13921,7 +13960,7 @@ return a / b;`,fee=`
     return out;
   }
 
-  root.UREAL = { DET, setDet, portalSource, googleLayers, overtureRelease, overtureBuildings, mergeBuildings, kindOf, openSource, makeCounter, detect, loadModel, toCounts, VEH };
+  root.UREAL = { streamKind, findStreams, bookmarklet, DET, setDet, portalSource, googleLayers, overtureRelease, overtureBuildings, mergeBuildings, kindOf, openSource, makeCounter, detect, loadModel, toCounts, VEH };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -21539,7 +21578,26 @@ window.US_EN = {
   "Ikon bergerak di jalan dan trotoar = pejalan kaki dan kendaraan; kepadatannya mengikuti model per jam.": "Moving icons on roads and sidewalks = pedestrians and vehicles; their density follows the hourly model.",
   "Lingkaran merah = titik kerumunan pejalan kaki (padat) pada jam ini.": "Red circles = pedestrian crowding hotspots (dense) at this hour.",
   "Ikon pada tiang = sensor usulan.": "Icons on poles = proposed sensors.",
-  "Matikan atau nyalakan di bagian Tampilkan.": "Turn them on or off under Show."
+  "Matikan atau nyalakan di bagian Tampilkan.": "Turn them on or off under Show.",
+  "Cari URL stream (m3u8, MJPEG, dll.) dari portal": "Find the stream URL (m3u8, MJPEG, etc.) from a portal",
+  "Seret tombol hijau di bawah ke bilah bookmark peramban (jangan diklik di sini).": "Drag the green button below to the browser bookmarks bar (do not click it here).",
+  "Buka portal CCTV di tab lain, klik kamera, dan tunggu tayangan berjalan beberapa detik.": "Open the CCTV portal in another tab, click a camera, and wait a few seconds for the feed to play.",
+  "Klik bookmark tersebut di tab portal: muncul daftar URL stream beserta tombol Salin. Bila pemutarnya ada di dalam iframe, buka alamat iframe yang ditampilkan lalu klik bookmark lagi.": "Click that bookmark in the portal tab: a list of stream URLs appears with Copy buttons. If the player is inside an iframe, open the iframe address shown and click the bookmark again.",
+  "Tempel URL ke kolom URL stream di atas, atau tempel di kotak berikut untuk diperiksa.": "Paste the URL into the stream URL field above, or paste it in the box below to check it.",
+  "Seret ke bilah bookmark": "Drag to the bookmarks bar",
+  "Cari stream — Urban Sensor": "Find stream — Urban Sensor",
+  "← seret ke bilah bookmark": "← drag to the bookmarks bar",
+  "Atau tempel di sini: alamat halaman, sumber halaman (Ctrl/Cmd+U), atau isi berkas HAR dari DevTools › Network": "Or paste here: a page address, the page source (Ctrl/Cmd+U), or a HAR file from DevTools › Network",
+  "Ekstrak URL stream": "Extract stream URLs",
+  "Seret tombol ini ke bilah bookmark, lalu klik di tab portal CCTV.": "Drag this button to the bookmarks bar, then click it in the CCTV portal tab.",
+  "Tidak ditemukan URL stream. Pastikan tayangan kamera sudah diputar sebelum menyalin sumber halaman/HAR, atau pakai bookmark di tab portal.": "No stream URL found. Make sure the camera feed is playing before copying the page source/HAR, or use the bookmark in the portal tab.",
+  "URL ditemukan": "URLs found",
+  "Pakai": "Use",
+  "URL dimasukkan ke kolom URL stream; isi nama lalu tekan Tambahkan.": "URL inserted into the stream URL field; enter a name and press Add.",
+  "Tempel teks atau pilih berkas dulu.": "Paste text or choose a file first.",
+  "Mengambil halaman…": "Fetching page…",
+  "Halaman terbaca, tetapi URL stream tidak tercantum di HTML-nya (biasanya dimuat oleh skrip). Pakai bookmark di tab portal.": "The page was read, but the stream URL is not in its HTML (it is usually loaded by a script). Use the bookmark in the portal tab.",
+  "Halaman tidak bisa dibaca dari aplikasi web (diblokir CORS oleh situs portal). Pakai bookmark di tab portal, atau aplikasi desktop.": "The page cannot be read from the web app (blocked by the portal site's CORS policy). Use the bookmark in the portal tab, or the desktop app."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -24369,6 +24427,12 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
         <button class="btn sm" id="ccAdd">${tr('Tambahkan')}</button>
         <div class="s-row" style="margin-top:8px">${desk ? `<input id="ccPortal" value="${esc(p.cctvPortal || PORTAL_DEF)}" style="flex:1"><button class="btn ghost sm" id="ccOpen">🔎 ${tr('Buka portal & tangkap URL stream')}</button>` : `<span class="s-note">${tr('Versi desktop dapat membuka portal CCTV kota (mis. cctv.malangkota.go.id) dan menangkap URL stream otomatis.')}</span>`}</div>
         <div id="ccFound" class="s-note"></div></details>
+      <details id="ccFind"><summary><b>🔎 ${tr('Cari URL stream (m3u8, MJPEG, dll.) dari portal')}</b></summary>
+        <ol class="s-note"><li>${tr('Seret tombol hijau di bawah ke bilah bookmark peramban (jangan diklik di sini).')}</li><li>${tr('Buka portal CCTV di tab lain, klik kamera, dan tunggu tayangan berjalan beberapa detik.')}</li><li>${tr('Klik bookmark tersebut di tab portal: muncul daftar URL stream beserta tombol Salin. Bila pemutarnya ada di dalam iframe, buka alamat iframe yang ditampilkan lalu klik bookmark lagi.')}</li><li>${tr('Tempel URL ke kolom URL stream di atas, atau tempel di kotak berikut untuk diperiksa.')}</li></ol>
+        <div class="s-row"><a class="btn sm" id="ccBm" href="#" draggable="true" title="${esc(tr('Seret ke bilah bookmark'))}">📌 ${tr('Cari stream — Urban Sensor')}</a><span class="s-note">${tr('← seret ke bilah bookmark')}</span></div>
+        <label class="s-fld">${tr('Atau tempel di sini: alamat halaman, sumber halaman (Ctrl/Cmd+U), atau isi berkas HAR dari DevTools › Network')}<textarea id="ccFindTxt" rows="3" placeholder="https://cctv…/…  ·  <html>…  ·  {&quot;log&quot;:{…}}"></textarea></label>
+        <div class="s-row"><input type="file" id="ccFindFile" accept=".har,.json,.txt,.html,.htm" style="flex:1"><button class="btn sm" id="ccFindGo">${tr('Ekstrak URL stream')}</button></div>
+        <div id="ccFindOut" class="s-note"></div></details>
       <div id="ccPortalCams"></div>
       <div id="ccView" hidden style="position:relative"><div style="position:relative" id="ccBox"></div><canvas id="ccOv" style="position:absolute;pointer-events:auto"></canvas>
         <div class="s-row"><button class="btn sm" id="ccRun">● ${tr('Mulai hitung')}</button>${window.usDesktop && window.usDesktop.portalFrame ? `<button class="btn ghost sm" id="ccFromPortal" title="${tr('Pakai video yang sedang diputar di jendela portal resmi (buka kamera → Lihat Detail)')}">📺 ${tr('Ambil dari jendela portal')}</button>` : ''}<button class="btn ghost sm" id="ccLine">✎ ${tr('Atur garis hitung (2 klik)')}</button>
@@ -24381,6 +24445,14 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
             <button class="btn sm" id="ccValGo">▶ ${tr('Mulai sesi uji')}</button><button class="btn ghost sm" id="ccValEnd">■ ${tr('Selesai & simpan')}</button></div>
           <div id="ccValOut" class="s-note"></div></details></div>
       <div class="s-row" style="margin-top:8px"><button class="btn sm" id="ccApply">✔ ${tr('Terapkan hitungan ke model')}</button><span class="s-note" id="ccNote"></span></div>`, cctvStop);
+    { const bm = $('#ccBm'); if (bm) { bm.href = UREAL.bookmarklet(); bm.onclick = e => { e.preventDefault(); A().toast(tr('Seret tombol ini ke bilah bookmark, lalu klik di tab portal CCTV.')); }; }
+      const show = (L, note) => { const o = $('#ccFindOut'); if (!L.length) { o.innerHTML = esc(note || tr('Tidak ditemukan URL stream. Pastikan tayangan kamera sudah diputar sebelum menyalin sumber halaman/HAR, atau pakai bookmark di tab portal.')); return; }
+        o.innerHTML = `<b>${L.length} ${tr('URL ditemukan')}</b>` + L.map((x, k) => `<div class="s-row" style="margin:4px 0"><span style="background:#0f766e;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:600">${esc(x.kind)}</span><code style="flex:1;word-break:break-all;font-size:11px">${esc(x.url)}</code><button class="btn ghost sm" data-fu="${k}">${tr('Pakai')}</button></div>`).join('');
+        $$('[data-fu]').forEach(b => b.onclick = () => { $('#ccUrl').value = L[+b.dataset.fu].url; $('#ccUrl').focus(); A().toast(tr('URL dimasukkan ke kolom URL stream; isi nama lalu tekan Tambahkan.')); }); };
+      const run = async () => { const t = ($('#ccFindTxt').value || '').trim(); if (!t) return show([], tr('Tempel teks atau pilih berkas dulu.'));
+        if (/^https?:\/\/\S+$/.test(t) && !UREAL.streamKind(t)) { show([], tr('Mengambil halaman…')); try { const r = await fetch(t); const L = UREAL.findStreams(await r.text(), t); show(L, tr('Halaman terbaca, tetapi URL stream tidak tercantum di HTML-nya (biasanya dimuat oleh skrip). Pakai bookmark di tab portal.')); } catch (e) { show([], tr('Halaman tidak bisa dibaca dari aplikasi web (diblokir CORS oleh situs portal). Pakai bookmark di tab portal, atau aplikasi desktop.')); } return; }
+        show(UREAL.findStreams(t)); };
+      $('#ccFindGo').onclick = run; $('#ccFindFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#ccFindTxt').value = await f.text(); run(); }; }
     $('#ccAdd').onclick = () => { const url = $('#ccUrl').value.trim(); if (!url) return; const pl = poles.find(q => q.id === $('#ccPole').value) || poles[0], g = pl ? US.localToGeo(pl.u, pl.v, p.origin) : p.origin;
       p.cctv.push({ id: 'C' + Date.now().toString(36), name: $('#ccName').value.trim() || ('CCTV ' + (p.cctv.length + 1)), url, pole: pl && pl.id, lat: +(+g.lat).toFixed(7), lng: +(+g.lng).toFixed(7), line: null, hours: {} }); A().persist(); cctvDialog(); };
     $$('[data-cd]').forEach(b => b.onclick = () => { p.cctv.splice(+b.dataset.cd, 1); A().persist(); cctvDialog(); });
