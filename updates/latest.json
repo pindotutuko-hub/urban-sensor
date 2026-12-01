@@ -1,7 +1,7 @@
 {
-  "version": "2.5.45",
+  "version": "2.5.46",
   "electron": 38,
-  "asar": "app-e38-2.5.45.asar.bin",
-  "size": 36288398,
-  "notes": "Asumsi lalu lintas otomatis (negara lokasi + kelas & lajur jalan utama OSM); arus per ruas menurut kelas jalan; faktor emisi Jepang NILIM No. 671; catatan data di jendela Kebisingan & emisi; tombol kembali ke asumsi otomatis."
+  "asar": "app-e38-2.5.46.asar.bin",
+  "size": 36288741,
+  "notes": "Kebisingan ditampilkan 1 desimal dengan selisih terhadap baku (70,3 dB tidak lagi tampil \"70 melampaui 70\"); kartu Kendaraan menyebut sumber asumsi (otomatis/manual, kelas & lajur jalan)."
 }
