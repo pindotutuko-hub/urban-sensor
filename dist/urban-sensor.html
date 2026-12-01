@@ -21507,7 +21507,16 @@ window.US_EN = {
   "Inlet, lateral, dan batas atas ≥ 5 Hmax dari bangunan; outlet ≥ 15 Hmax (Hmax = bangunan tertinggi). Batas atas dan lateral slip/symmetry, outlet tekanan statik 0. Model RANS k-ε dengan σk 1,00, σε 1,30, C1ε 1,44, C2ε 1,92, Cμ 0,09.": "Inlet, lateral and top boundaries ≥ 5 Hmax from buildings; outlet ≥ 15 Hmax (Hmax = tallest building). Top and lateral boundaries slip/symmetry, outlet static pressure 0. RANS k-ε model with σk 1.00, σε 1.30, C1ε 1.44, C2ε 1.92, Cμ 0.09.",
   "Tambahan CO₂ dari kendaraan": "Added CO₂ from vehicles",
   "Tambahan CO₂ di atas latar (±420 ppm): emisi CO₂ = arus × faktor emisi AEA 2012 per kelas kendaraan (Aini & Shen, 2019, Persamaan 1), disebar dengan model garis sumber Gaussian yang sama dengan NOx; 1 ppm ≈ 1,80 mg/m³ pada 25 °C. Indikatif, bukan CFD 3D.": "Added CO₂ above background (±420 ppm): CO₂ emission = flow × AEA 2012 emission factor per vehicle class (Aini & Shen, 2019, Equation 1), dispersed with the same Gaussian line-source model as NOx; 1 ppm ≈ 1.80 mg/m³ at 25 °C. Indicative, not 3D CFD.",
-  "Hasil ini dari analisis segmen (angular). Kajian asli memakai peta aksial dengan Integration [HH]; pilih Representasi = Axial lalu jalankan ulang agar angka dapat dibandingkan.": "These results come from a segment (angular) analysis. The original study used an axial map with Integration [HH]; choose Representation = Axial and run again so the values can be compared."
+  "Hasil ini dari analisis segmen (angular). Kajian asli memakai peta aksial dengan Integration [HH]; pilih Representasi = Axial lalu jalankan ulang agar angka dapat dibandingkan.": "These results come from a segment (angular) analysis. The original study used an axial map with Integration [HH]; choose Representation = Axial and run again so the values can be compared.",
+  "Mencari citra Landsat (awan < 30 %, 12 bulan terakhir)…": "Searching Landsat scenes (cloud < 30 %, last 12 months)…",
+  "tidak ada citra Landsat untuk area ini": "no Landsat scene for this area",
+  "Citra Landsat dimuat": "Landsat scene loaded",
+  "Gagal memuat Landsat": "Failed to load Landsat",
+  "Peta warna belum ada: tekan ▶ Jalankan simulasi (perubahan intervensi atau lokasi menghapus hasil lama).": "No colour map yet: press ▶ Run simulation (changing interventions or the location clears old results).",
+  "Citra Landsat belum dimuat untuk area simulasi ini, sehingga peta kosong.": "No Landsat scene has been loaded for this simulation area, so the map is empty.",
+  "Muat citra Landsat otomatis": "Load Landsat scene automatically",
+  "Pilih citra sendiri": "Choose a scene yourself",
+  "Belum ada nilai untuk peta ini di area simulasi. Jalankan simulasi lagi; untuk SVF pastikan data bangunan sudah diambil.": "No values for this map in the simulation area yet. Run the simulation again; for SVF make sure building data has been fetched."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23608,11 +23617,28 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     if (st.view === 'map') drawMap();
     legend(); kpis(); poleCard();
   }
+  function bindLs() { const b = $('#lgLs'); if (b) b.onclick = autoLandsat; }
+  // muat otomatis citra Landsat C2 L2 terbaik (awan terendah, 12 bulan terakhir) untuk area simulasi
+  async function autoLandsat() {
+    const p = P(), set = t => { st.lsBusy = t; legend(); };
+    try { set(tr('Mencari citra Landsat (awan < 30 %, 12 bulan terakhir)…')); let L = await UIND.landsatSearch(p, { maxCloud: 30 }); if (!L.length) L = await UIND.landsatSearch(p, { maxCloud: 60 });
+      if (!L.length) throw new Error(tr('tidak ada citra Landsat untuk area ini')); p.landsat = await UIND.landsatLoad(p, L[0], t => set(tr(t)));
+      st.lsBusy = null; A().persist(); paintHour(true); A().toast(tr('Citra Landsat dimuat') + ': ' + String(L[0].date).slice(0, 10) + ' · ' + tr('awan') + ' ' + fmt(L[0].cloud, 0) + ' %');
+    } catch (e) { st.lsBusy = null; legend(); A().toast(tr('Gagal memuat Landsat') + ': ' + (e.message || e) + ' (' + tr('butuh internet') + ')'); }
+  }
   function legend() {
     const f = FIELDS[st.field], el = $('#sLegend'); $('#sFieldHelp').textContent = f.help ? tr(f.help) : '';
-    if (!st.sim || st.field === 'none' || st.view !== 'map') { el.hidden = true; return; } const F = fieldAt(st.hour); if (!F) { el.hidden = true; return; }
+    if (st.field === 'none') { el.hidden = true; return; }
+    const msg = (t, extra) => { el.hidden = false; el.innerHTML = `<b>${esc(tr(f.label))}</b><div class="s-note" style="max-width:260px;margin-top:4px">${t}</div>${extra || ''}`; };
+    if (!st.sim) return msg(tr('Peta warna belum ada: tekan ▶ Jalankan simulasi (perubahan intervensi atau lokasi menghapus hasil lama).'));
+    const ls = st.field === 'NDVI' || st.field === 'LSTSAT', F = fieldAt(st.hour); let n = 0; if (F) for (const x of F.values) if (isFinite(x)) { n++; break; }
+    if (!F || !n) {
+      if (ls) return st.lsBusy ? msg(esc(st.lsBusy)) : msg(tr('Citra Landsat belum dimuat untuk area simulasi ini, sehingga peta kosong.'), `<div class="s-row" style="margin-top:6px"><button class="btn sm" id="lgLs">☁ ${tr('Muat citra Landsat otomatis')}</button><button class="btn ghost sm" data-go="indikator/satelit">${tr('Pilih citra sendiri')}</button></div>`) || bindLs();
+      return msg(tr('Belum ada nilai untuk peta ini di area simulasi. Jalankan simulasi lagi; untuk SVF pastikan data bangunan sudah diambil.'));
+    }
+    if (st.view !== 'map') { el.hidden = true; return; }
     const stops = [0, .2, .4, .6, .8, 1].map(t => `rgb(${rampCol(F.ramp, t).join(',')}) ${t * 100}%`).join(',');
-    el.hidden = false; el.innerHTML = `<b>${esc(F.label)}</b> (${esc(tr(F.unit))})<div class="s-bar" style="background:linear-gradient(90deg,${stops})"></div><div class="s-ticks"><span>${fmt(F.lo, f.d)}</span><span>${fmt((F.lo + F.hi) / 2, f.d)}</span><span>${fmt(F.hi, f.d)}</span></div>`;
+    el.hidden = false; el.innerHTML = `<b>${esc(F.label)}</b>${F.unit ? ' (' + esc(tr(F.unit)) + ')' : ''}${st.field === 'NDVI' || st.field === 'LSTSAT' ? `<br><small>Landsat ${esc(String((P().landsat || {}).date || '').slice(0, 10))}</small>` : ''}<div class="s-bar" style="background:linear-gradient(90deg,${stops})"></div><div class="s-ticks"><span>${fmt(F.lo, f.d)}</span><span>${fmt((F.lo + F.hi) / 2, f.d)}</span><span>${fmt(F.hi, f.d)}</span></div>`;
   }
   const avgOf = (a, G, cls) => { let s = 0, n = 0; for (let i = 0; i < a.length; i++) if (isFinite(a[i]) && (!cls || cls.includes(G.cls[i]))) { s += a[i]; n++; } return n ? s / n : NaN; };
   const maxOf = (a) => { let m = -Infinity; for (const x of a) if (isFinite(x) && x > m) m = x; return m; };

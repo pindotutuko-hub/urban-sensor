@@ -1,7 +1,7 @@
 {
-  "version": "2.5.47",
+  "version": "2.5.48",
   "electron": 38,
-  "asar": "app-e38-2.5.47.asar.bin",
-  "size": 36507485,
-  "notes": "Bentuk tajuk & strata vegetasi, emisi dan peta CO₂ kendaraan (Aini & Shen 2019), parameter CFD 3D eksternal (Aini dkk. 2023, 2025), rasio zona CBD/kawasan historis (Tutuko dkk. 2022); panduan akademis diperbarui."
+  "asar": "app-e38-2.5.48.asar.bin",
+  "size": 36518853,
+  "notes": "Peta warna kosong kini dijelaskan di legenda; tombol muat citra Landsat otomatis untuk NDVI dan suhu permukaan Landsat."
 }
