@@ -1,7 +1,7 @@
 {
-  "version": "2.5.41",
+  "version": "2.5.42",
   "electron": 38,
-  "asar": "app-e38-2.5.41.asar.bin",
-  "size": 34420455,
-  "notes": "Logo baru Urban Sensor (tiang lampu pintar, sinar, sinyal sensor, siluet kota) dan layar pembuka dengan bilah kemajuan pemuatan 0–100 %; tampilan aplikasi muncul setelah siap."
+  "asar": "app-e38-2.5.42.asar.bin",
+  "size": 34718989,
+  "notes": "Logo resmi Urban Sensor (URB SEN · ESTD 2026 · LAB. KOTA) dipakai di layar pembuka, bilah atas, favicon, dan ikon aplikasi desktop."
 }
