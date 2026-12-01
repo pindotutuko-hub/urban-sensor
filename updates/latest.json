@@ -1,7 +1,7 @@
 {
-  "version": "2.5.59",
+  "version": "2.5.60",
   "electron": 38,
-  "asar": "app-e38-2.5.59.asar.bin",
-  "size": 36753034,
-  "notes": "Pengambilan data OpenStreetMap lebih cepat: server Overpass dipilih menurut kesehatannya, hasil disimpan 7 hari, permintaan lama dibatalkan, data tidak diambil dua kali; tombol Buat proyek di Pilih lokasi di peta langsung aktif."
+  "asar": "app-e38-2.5.60.asar.bin",
+  "size": 36768847,
+  "notes": "CCTV Kota Malang tanpa menggeser peta portal: daftar kamera terdekat diambil otomatis, bisa dicari, URL stream langsung diketahui, tombol Hitung membuka tayangan seketika (atau lewat pemutar resmi portal secara otomatis)."
 }
