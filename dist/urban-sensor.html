@@ -21597,7 +21597,37 @@ window.US_EN = {
   "Tempel teks atau pilih berkas dulu.": "Paste text or choose a file first.",
   "Mengambil halaman…": "Fetching page…",
   "Halaman terbaca, tetapi URL stream tidak tercantum di HTML-nya (biasanya dimuat oleh skrip). Pakai bookmark di tab portal.": "The page was read, but the stream URL is not in its HTML (it is usually loaded by a script). Use the bookmark in the portal tab.",
-  "Halaman tidak bisa dibaca dari aplikasi web (diblokir CORS oleh situs portal). Pakai bookmark di tab portal, atau aplikasi desktop.": "The page cannot be read from the web app (blocked by the portal site's CORS policy). Use the bookmark in the portal tab, or the desktop app."
+  "Halaman tidak bisa dibaca dari aplikasi web (diblokir CORS oleh situs portal). Pakai bookmark di tab portal, atau aplikasi desktop.": "The page cannot be read from the web app (blocked by the portal site's CORS policy). Use the bookmark in the portal tab, or the desktop app.",
+  "Pekerjaan": "Work",
+  "Pekerjaan disimpan": "Work saved",
+  "Simpan pekerjaan": "Save work",
+  "Proyek yang sedang dibuka selalu tersimpan otomatis di peramban ini. Simpan sebagai pekerjaan bernama untuk menyimpan beberapa versi, dan simpan ke komputer sebagai cadangan (data peramban bisa terhapus saat riwayat/cache dibersihkan).": "The open project is always saved automatically in this browser. Save it as a named work to keep several versions, and save it to your computer as a backup (browser data can be erased when history/cache is cleared).",
+  "Nama pekerjaan": "Work name",
+  "Simpan (timpa)": "Save (overwrite)",
+  "Simpan di peramban": "Save in browser",
+  "Simpan sebagai baru": "Save as new",
+  "Simpan ke komputer (.usim)": "Save to computer (.usim)",
+  "Buka dari komputer": "Open from computer",
+  "Pekerjaan tersimpan di peramban ini": "Works saved in this browser",
+  "Memuat…": "Loading…",
+  "Pintasan: Ctrl/⌘ S menyimpan ulang pekerjaan yang sedang dibuka. Hasil analisis Space Syntax/UNA dan video CCTV tidak ikut tersimpan; jalankan ulang setelah membuka pekerjaan.": "Shortcut: Ctrl/⌘ S saves the open work again. Space Syntax/UNA results and CCTV video are not saved; run them again after opening a work.",
+  "Penyimpanan peramban tidak tersedia (mode privat?). Pakai Simpan ke komputer.": "Browser storage is not available (private mode?). Use Save to computer.",
+  "Disimpan": "Saved",
+  "sedang dibuka": "currently open",
+  "Unduh .usim": "Download .usim",
+  "Belum ada pekerjaan tersimpan.": "No saved works yet.",
+  "Buka pekerjaan ini? Proyek yang sedang dibuka akan diganti (simpan dulu bila perlu).": "Open this work? The open project will be replaced (save it first if needed).",
+  "Pekerjaan dibuka": "Work opened",
+  "Berkas pekerjaan rusak": "The work file is damaged",
+  "Hapus pekerjaan ini dari peramban? Tindakan ini tidak dapat dibatalkan.": "Delete this work from the browser? This cannot be undone.",
+  "Tersimpan di peramban": "Saved in browser",
+  "Gagal menyimpan di peramban": "Failed to save in browser",
+  "Pakai Simpan ke komputer.": "Use Save to computer.",
+  "Tersimpan sebagai pekerjaan baru": "Saved as a new work",
+  "Berkas .usim disimpan ke komputer.": ".usim file saved to your computer.",
+  "Simpan": "Save",
+  "Simpan pekerjaan…": "Save work…",
+  "beberapa versi di peramban + berkas .usim; Ctrl/⌘ S": "several versions in the browser + .usim file; Ctrl/⌘ S"
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -27632,6 +27662,54 @@ function analyse(msg) {
     d.querySelector('#discOk').onclick = close; d.querySelector('#discMore').onclick = () => { close(); go('panduan', { tab: 'buku' }); };
   }
 
+  // ------------------------------------------------------------------ simpan pekerjaan: banyak versi bernama di peramban (IndexedDB) + berkas .usim di komputer
+  const WK = { db: null, cur: store.get('us.work.cur', '') };
+  function wdb() { if (WK.db) return Promise.resolve(WK.db); return new Promise((ok, no) => { const r = indexedDB.open('urban-sensor', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', { keyPath: 'id' }); }; r.onsuccess = () => { WK.db = r.result; ok(WK.db); }; r.onerror = () => no(r.error); }); }
+  const wtx = (mode, fn) => wdb().then(d => new Promise((ok, no) => { const t = d.transaction('works', mode), st = t.objectStore('works'), q = fn(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
+  const wList = () => wtx('readonly', st => st.getAll()).then(a => (a || []).sort((x, y) => y.at.localeCompare(x.at)));
+  const wGet = id => wtx('readonly', st => st.get(id));
+  const wDel = id => wtx('readwrite', st => st.delete(id));
+  const curP = () => window.US_APP && US_APP.P;
+  const fileName = n => (n || 'pekerjaan').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) + '.usim';
+  const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB';
+  const when = t => { try { return new Date(t).toLocaleString(lang() === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return t; } };
+  function defName() { const p = curP() || {}, loc = ((document.getElementById('locTxt') || {}).textContent || '').split(',')[0].trim(); return (p.name && p.name !== 'Proyek' ? p.name : (loc && loc !== '–' ? loc : tr('Pekerjaan'))) + ' ' + new Date().toISOString().slice(0, 10); }
+  async function workSave(name, id) {
+    const p = curP(); if (!p) return; id = id || 'w' + Date.now().toString(36); p._workId = id; const data = JSON.stringify(p), loc = ((document.getElementById('locTxt') || {}).textContent || '').trim(); const rec = { id, name: name || defName(), at: new Date().toISOString(), size: data.length, loc, ver: (window.US_VERSION || ''), data };
+    await wtx('readwrite', st => st.put(rec)); WK.cur = id; store.set('us.work.cur', id); return rec;
+  }
+  async function workToFile(name) {
+    const p = curP(); if (!p) return; const data = JSON.stringify(p, null, 1), fn = fileName(name);
+    if (window.showSaveFilePicker && !DESK) { try { const h = await showSaveFilePicker({ suggestedName: fn, types: [{ description: 'Urban Sensor', accept: { 'application/json': ['.usim'] } }] }); const w = await h.createWritable(); await w.write(data); await w.close(); return true; } catch (e) { if (e && e.name === 'AbortError') return false; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = fn; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); return true;
+  }
+  const toastW = m => { const A = window.US_APP; if (A && A.toast) A.toast(m); };
+  async function quickSave() { try { const p0 = curP(); const L = WK.cur && p0 && p0._workId === WK.cur ? await wGet(WK.cur) : null; if (!L) return saveDialog(); const r = await workSave(L.name, L.id); toastW(tr('Pekerjaan disimpan') + ': ' + r.name); } catch (e) { saveDialog(); } }
+  async function saveDialog() {
+    let d = document.querySelector('.x-save'); if (d) d.remove(); d = document.createElement('div'); d.className = 'x-disc x-save';
+    let cur = null; try { const p0 = curP(); cur = WK.cur && p0 && p0._workId === WK.cur ? await wGet(WK.cur) : null; } catch (e) { }
+    d.innerHTML = `<div class="x-disc-box" role="dialog" aria-modal="true" style="max-width:720px"><h3>💾 ${tr('Simpan pekerjaan')}</h3>
+      <p class="s-note">${tr('Proyek yang sedang dibuka selalu tersimpan otomatis di peramban ini. Simpan sebagai pekerjaan bernama untuk menyimpan beberapa versi, dan simpan ke komputer sebagai cadangan (data peramban bisa terhapus saat riwayat/cache dibersihkan).')}</p>
+      <label class="s-fld">${tr('Nama pekerjaan')}<input id="wkName" value="${esc(cur ? cur.name : defName())}"></label>
+      <div class="s-row"><button class="btn" id="wkSave">💾 ${cur ? tr('Simpan (timpa)') : tr('Simpan di peramban')}</button>${cur ? `<button class="btn ghost" id="wkNew">＋ ${tr('Simpan sebagai baru')}</button>` : ''}<button class="btn ghost" id="wkFile">⬇ ${tr('Simpan ke komputer (.usim)')}</button><button class="btn ghost" id="wkOpenF">📂 ${tr('Buka dari komputer')}</button></div>
+      <div id="wkMsg" class="s-note"></div>
+      <h4 style="margin:14px 0 6px">${tr('Pekerjaan tersimpan di peramban ini')}</h4><div id="wkList" class="s-note">${tr('Memuat…')}</div>
+      <p class="s-note">${tr('Pintasan: Ctrl/⌘ S menyimpan ulang pekerjaan yang sedang dibuka. Hasil analisis Space Syntax/UNA dan video CCTV tidak ikut tersimpan; jalankan ulang setelah membuka pekerjaan.')}</p>
+      <div class="s-row" style="justify-content:flex-end"><button class="btn ghost" id="wkClose">${tr('Tutup')}</button></div></div>`;
+    document.body.appendChild(d); const $d = q => d.querySelector(q), msg = t => { $d('#wkMsg').textContent = t; };
+    const close = () => d.remove(); $d('#wkClose').onclick = close; d.onclick = e => { if (e.target === d) close(); };
+    const list = async () => { let L = []; try { L = await wList(); } catch (e) { $d('#wkList').textContent = tr('Penyimpanan peramban tidak tersedia (mode privat?). Pakai Simpan ke komputer.'); return; }
+      $d('#wkList').innerHTML = L.length ? `<table class="s-tab"><tr><th>${tr('Nama')}</th><th>${tr('Disimpan')}</th><th>${tr('Ukuran')}</th><th></th></tr>${L.map(w => `<tr${w.id === WK.cur ? ' style="background:#ecfdf5"' : ''}><td><b>${esc(w.name)}</b>${w.id === WK.cur ? ` <small>(${tr('sedang dibuka')})</small>` : ''}<br><small>${esc(w.loc || '')}</small></td><td>${esc(when(w.at))}</td><td class="n">${kb(w.size)}</td><td style="white-space:nowrap"><button class="btn sm" data-wo="${w.id}">${tr('Buka')}</button> <button class="btn ghost sm" data-wd="${w.id}" title="${tr('Unduh .usim')}">⬇</button> <button class="btn ghost sm" data-wx="${w.id}" title="${tr('Hapus')}">🗑</button></td></tr>`).join('')}</table>` : tr('Belum ada pekerjaan tersimpan.');
+      d.querySelectorAll('[data-wo]').forEach(b => b.onclick = async () => { const w = await wGet(b.dataset.wo); if (!w) return; if (!confirm(tr('Buka pekerjaan ini? Proyek yang sedang dibuka akan diganti (simpan dulu bila perlu).'))) return;
+        try { US_APP.loadProject(JSON.parse(w.data), tr('Pekerjaan dibuka')); WK.cur = w.id; store.set('us.work.cur', w.id); if (US_APP.persist) US_APP.persist(); close(); toastW(tr('Pekerjaan dibuka') + ': ' + w.name); } catch (e) { msg(tr('Berkas pekerjaan rusak')); } });
+      d.querySelectorAll('[data-wd]').forEach(b => b.onclick = async () => { const w = await wGet(b.dataset.wd); if (!w) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([w.data], { type: 'application/json' })); a.download = fileName(w.name); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); });
+      d.querySelectorAll('[data-wx]').forEach(b => b.onclick = async () => { if (!confirm(tr('Hapus pekerjaan ini dari peramban? Tindakan ini tidak dapat dibatalkan.'))) return; await wDel(b.dataset.wx); if (WK.cur === b.dataset.wx) { WK.cur = ''; store.set('us.work.cur', ''); } list(); }); };
+    $d('#wkSave').onclick = async () => { try { if (US_APP.persist) setTimeout(US_APP.persist, 0); const r = await workSave($d('#wkName').value.trim(), cur && cur.id); cur = r; msg(tr('Tersimpan di peramban') + ' · ' + when(r.at) + ' · ' + kb(r.size)); list(); } catch (e) { msg(tr('Gagal menyimpan di peramban') + ': ' + (e.message || e) + '. ' + tr('Pakai Simpan ke komputer.')); } };
+    if ($d('#wkNew')) $d('#wkNew').onclick = async () => { try { const r = await workSave($d('#wkName').value.trim()); cur = r; msg(tr('Tersimpan sebagai pekerjaan baru')); list(); } catch (e) { msg(String(e.message || e)); } };
+    $d('#wkFile').onclick = async () => { if (await workToFile($d('#wkName').value.trim())) msg(tr('Berkas .usim disimpan ke komputer.')); };
+    $d('#wkOpenF').onclick = () => { close(); const f = document.getElementById('fProj'); if (f) f.click(); };
+    list();
+  }
   // ------------------------------------------------------------------ pencarian cepat (Ctrl/⌘ K)
   function paletteItems() {
     const it = [];
@@ -27677,9 +27755,12 @@ function analyse(msg) {
     });
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); palette(); }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S') && !e.shiftKey) { e.preventDefault(); quickSave(); }
       if (e.altKey && e.key === 'ArrowLeft') back();
       if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-go][role=button]')) link(e.target.dataset.go);
     });
+    { const tb0 = $('#btnHelp'); if (tb0) { const wb = document.createElement('button'); wb.className = 'btn ghost'; wb.id = 'btnWork'; wb.title = tr('Simpan pekerjaan') + ' (Ctrl/⌘ S)'; wb.textContent = '💾 ' + tr('Simpan'); wb.onclick = saveDialog; tb0.parentNode.insertBefore(wb, tb0); }
+      const bs = $('#btnSave'); if (bs) { const b2 = document.createElement('button'); b2.id = 'btnWorkM'; b2.innerHTML = '💾 ' + tr('Simpan pekerjaan…') + '<small>' + tr('beberapa versi di peramban + berkas .usim; Ctrl/⌘ S') + '</small>'; b2.onclick = () => { const m = $('#mnImp'); if (m) m.hidden = true; saveDialog(); }; bs.parentNode.insertBefore(b2, bs); } }
     const tb = $('#btnHelp'); if (tb) { const sb = document.createElement('button'); sb.className = 'btn ghost x-search'; sb.id = 'btnSearch'; sb.title = tr('Cari menu, tab, aksi, atau istilah') + ' (Ctrl/⌘ K)'; sb.innerHTML = '⌕ <span>' + tr('Cari') + '</span><kbd>' + (/Mac/.test(navigator.platform) ? '⌘K' : 'Ctrl K') + '</kbd>'; sb.onclick = palette; tb.before(sb); tb.onclick = () => go('panduan'); }
     window.addEventListener('hashchange', () => { const h = location.hash.replace(/^#\/?/, ''); if (h && h !== S.menu) link(h, { from: 'pop' }); });
     ['.s-right .s-help', '#sQual'].forEach(q => { const e = $(q); if (e) e.classList.add('adv-only'); });

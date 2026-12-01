@@ -1,7 +1,7 @@
 {
-  "version": "2.5.51",
+  "version": "2.5.52",
   "electron": 38,
-  "asar": "app-e38-2.5.51.asar.bin",
-  "size": 36577596,
-  "notes": "Pencari URL stream CCTV: bookmark \"Cari stream\" untuk tab portal, serta ekstraksi URL dari sumber halaman atau berkas HAR."
+  "asar": "app-e38-2.5.52.asar.bin",
+  "size": 36600114,
+  "notes": "Simpan pekerjaan: tombol 💾 Simpan, beberapa versi bernama di peramban, simpan/buka berkas .usim, Ctrl/⌘ S."
 }
