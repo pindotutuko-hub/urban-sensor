@@ -1,7 +1,7 @@
 {
-  "version": "2.5.58",
+  "version": "2.5.59",
   "electron": 38,
-  "asar": "app-e38-2.5.58.asar.bin",
-  "size": 36746389,
-  "notes": "Perbaikan tombol Cek pembaruan di versi desktop (selalu menampilkan hasil dan pertanyaan Ya/Tidak); bilah atas lebih rapi pada layar sempit."
+  "asar": "app-e38-2.5.59.asar.bin",
+  "size": 36753034,
+  "notes": "Pengambilan data OpenStreetMap lebih cepat: server Overpass dipilih menurut kesehatannya, hasil disimpan 7 hari, permintaan lama dibatalkan, data tidak diambil dua kali; tombol Buat proyek di Pilih lokasi di peta langsung aktif."
 }
