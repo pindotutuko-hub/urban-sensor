@@ -16265,9 +16265,22 @@ return a / b;`,fee=`
     }
     return Math.max(-9, cool) + Math.min(4, warm);
   }
+  // bentuk tajuk pohon tepi jalan (Aini dkk., 2023; lima dari delapan bentuk Kementerian PU 2012): tinggi acuan 9 m, diameter tajuk 6 m (kolom 3 m);
+  // pangkal tajuk = 1/3 tinggi pohon (Aini & Shen, 2019). co2: kecenderungan sebaran CO2 di tepi jalan menurut simulasi CFD Aini dkk. (2023).
+  const CROWN_SHAPES = {
+    bulat: { label: 'Bulat (rounded)', d: 6, cbF: 1 / 3, co2: 'tinggi', ex: 'Kiara payung (Filicium decipiens), biola cantik (Ficus pandurata)' },
+    payung: { label: 'Payung (umbrella)', d: 6, cbF: 1 / 3, co2: 'tinggi', ex: 'Bungur (Lagerstroemia loudonii), dadap (Erythrina sp.)' },
+    oval: { label: 'Oval', d: 6, cbF: 1 / 3, co2: 'rendah', ex: 'Tanjung (Mimusops elengi), johar (Cassia siamea)' },
+    kerucut: { label: 'Kerucut (conical)', d: 6, cbF: 1 / 3, co2: 'rendah', ex: 'Cemara (Casuarina equisetifolia), glodokan (Polyalthia longifolia), kenari (Canarium commune)' },
+    kolom: { label: 'Kolom (columnar)', d: 3, cbF: 1 / 3, co2: 'rendah', ex: 'Bambu (Bambusa sp.), glodokan tiang (Polyalthia sp.)' }
+  };
+  // strata vegetasi (Aini dkk., 2025): C pohon 4–20 m, D pohon/perdu 1–4 m, E penutup tanah
+  const stratumOf = h => h >= 4 ? 'C' : h >= 1 ? 'D' : 'E';
+  function treeGeom(shape, h) { const S = CROWN_SHAPES[shape] || CROWN_SHAPES.bulat; h = clamp(+h || 9, 1, 30); const cb = h * S.cbF, ch = h - cb, d = Math.min(S.d * h / 9, S.d * 1.6), r = d / 2;
+    return { h, r: Math.min(r, ch / 2) > 0 ? Math.max(Math.min(r, ch / 2), r * 0.6) : r, rw: r, cb, ch, hc: cb + ch / 2, shape: shape in CROWN_SHAPES ? shape : 'bulat' }; }
   function bgiTrees(P) { // titik pohon dari poligon tajuk (jarak tanam P.bgiTreeSpacing, bawaan 8 m) — ikut menghitung bayangan
     const sp = +(P.bgiTreeSpacing || 8), out = [];
-    bgiLocal(P).filter(f => f.b.kind === 'tree').forEach(f => { for (let u = f.u0 + sp / 2; u <= f.u1; u += sp) for (let v = f.v0 + sp / 2; v <= f.v1; v += sp) if (pip(u, v, f.r) && out.length < 4000) out.push({ u, v, r: 3.5, hc: 4.5, h: 9, bgi: true }); });
+    bgiLocal(P).filter(f => f.b.kind === 'tree').forEach(f => { const g = treeGeom(f.b.shape, f.b.h); for (let u = f.u0 + sp / 2; u <= f.u1; u += sp) for (let v = f.v0 + sp / 2; v <= f.v1; v += sp) if (pip(u, v, f.r) && out.length < 4000) out.push({ u, v, r: g.r, rw: g.rw, hc: g.hc, h: g.h, cb: g.cb, ch: g.ch, shape: g.shape, bgi: true }); });
     return out;
   }
 
@@ -16542,6 +16555,15 @@ return a / b;`,fee=`
     [60, [0.037, 0.274], [0.000370, 0.004995], [0.491, 0.791], [0.003796, 0.004006]]];
   function efJP(V) { const v = clamp(V || 40, 20, 60), T = EF_JP; let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const a = T[i], b = T[i + 1], f = (v - a[0]) / (b[0] - a[0]), out = {};
     ['NOx', 'PM10', 'CO', 'SO2'].forEach((k, j) => { out[k] = [0, 1].map(z => a[j + 1][z] + f * (b[j + 1][z] - a[j + 1][z])); }); return out; }
+  // Faktor emisi CO2 (kgCO2/km per kendaraan) AEA (2012) seperti dipakai Aini & Shen (2019) Tabel 3 dan Aini dkk. (2023) Tabel 1:
+  // A mobil kecil bensin ≤1,4 L; B mobil diesel sedang 1,7–2,0 L (minibus, pick-up, truk sedang); C diesel besar >2,0 L (bus & truk besar); D sepeda motor ≤125 cc
+  const EF_CO2 = { A: 0.16442, B: 0.17573, C: 0.23381, D: 0.08499 };
+  const CO2_CLASS = { motor: 'D', mobil: 'A', bus: 'B', truk: 'C' };
+  // Persamaan 1 (Aini & Shen, 2019): CO2 (kg/jam) = Σ volume (kend/jam) × panjang ruas (km) × faktor emisi (kgCO2/km)
+  function co2Emission(vol, Lkm) { const rows = Object.keys(EF_CO2).map(k => ({ cls: k, vol: +(vol[k] || 0), ef: EF_CO2[k], kg: +(vol[k] || 0) * Lkm * EF_CO2[k] })); return { rows, total: rows.reduce((a, r) => a + r.kg, 0), Lkm }; }
+  // ukuran domain CFD perkotaan (Franke dkk., 2007, seperti dipakai Aini dkk., 2023): inlet, lateral & atas ≥ 5 Hmax; outlet ≥ 15 Hmax dari bangunan
+  function cfdDomain(Hmax, W, L) { Hmax = Math.max(1, +Hmax || 1); return { Hmax, inlet: 5 * Hmax, lateral: 5 * Hmax, top: 5 * Hmax, outlet: 15 * Hmax, X: (+L || 0) + 20 * Hmax, Y: (+W || 0) + 10 * Hmax, Z: 6 * Hmax }; }
+  const KEPS = { sigmaK: 1.00, sigmaE: 1.30, C1e: 1.44, C2e: 1.92, Cmu: 0.09 };
   // Baku mutu udara ambien PP 22/2021 Lampiran VII (µg/m³)
   const AIR_STD = { NOx: { lim: 200, per: '1 jam', name: 'NO₂' }, CO: { lim: 10000, per: '1 jam', name: 'CO' }, PM10: { lim: 75, per: '24 jam', name: 'PM10' } };
   // CRTN 1988: L10 per jam pada 10 m dari tepi jalan; koreksi kecepatan & % kendaraan berat
@@ -16553,7 +16575,8 @@ return a / b;`,fee=`
   const sigmaZ = (x, day) => day ? 0.20 * x : 0.14 * x / Math.sqrt(1 + 0.0003 * x);
   // emisi per meter jalan (µg/m/s) dari arus per jam & komposisi
   function lineEmission(vehH, M, V) { const m = M.motorShare, b = M.busShare || 0, t = M.truckShare || 0, c = Math.max(0, 1 - m - b - t), out = {}, J = M.ef === 'JP' ? efJP(V) : null;
-    ['CO', 'NOx', 'PM10', 'SO2'].forEach(k => { const gkm = J ? vehH * ((m + c) * J[k][0] + (b + t) * J[k][1]) : vehH * (m * EF.motor[k] + c * EF.mobil[k] + b * EF.bus[k] + t * EF.truk[k]); out[k] = gkm / 1000 * 1e6 / 3600; out[k + '_gkmh'] = gkm; }); return out; }
+    ['CO', 'NOx', 'PM10', 'SO2'].forEach(k => { const gkm = J ? vehH * ((m + c) * J[k][0] + (b + t) * J[k][1]) : vehH * (m * EF.motor[k] + c * EF.mobil[k] + b * EF.bus[k] + t * EF.truk[k]); out[k] = gkm / 1000 * 1e6 / 3600; out[k + '_gkmh'] = gkm; }); { const gkm = vehH * (m * EF_CO2.D + c * EF_CO2.A + b * EF_CO2.B + t * EF_CO2.C) * 1000; out.CO2 = gkm / 1000 * 1e6 / 3600; out.CO2_gkmh = gkm; }
+    return out; }
   // geometri sekali per simulasi: jarak tiap sel ke jalan utama, titik terdekat, arah jalan, dan apakah terhalang bangunan
   function envGeom(S, P) {
     const E = US(), G = S.G, n = G.nx * G.ny, half = P.site.roadHalf || 6;
@@ -16582,8 +16605,8 @@ return a / b;`,fee=`
   // medan per jam: LAeq dB(A) 1,5 m; tambahan konsentrasi NOx, CO, PM10 (µg/m³) di atas latar
   function envHour(S, P, env, mobH, F) {
     const G = S.G, n = G.nx * G.ny, M = mobOf(P);
-    const NOISE = new Float32Array(n).fill(NaN), NOX = new Float32Array(n).fill(NaN), CO = new Float32Array(n).fill(NaN), PM10 = new Float32Array(n).fill(NaN);
-    if (!env.ok) return { NOISE, NOX, CO, PM10, L10ref: NaN, em: null };
+    const NOISE = new Float32Array(n).fill(NaN), NOX = new Float32Array(n).fill(NaN), CO = new Float32Array(n).fill(NaN), PM10 = new Float32Array(n).fill(NaN), CO2 = new Float32Array(n).fill(NaN);
+    if (!env.ok) return { NOISE, NOX, CO, PM10, CO2, L10ref: NaN, em: null };
     const q = mobH.veh, V = mobH.spd, p = 100 * ((M.busShare || 0) + (M.truckShare || 0)), L10ref = crtnL10(q, V, p), em = lineEmission(q, M, V);
     const day = F ? !F.night && F.ghi > 50 : false, u = Math.max(1, S.wind ? S.wind.uPed : 1.5);
     const wd = ((S.c.windDir || 0) + 180) % 360, dl = sunDirLocal({ az: wd, el: 0 }, P.origin.az), wm = Math.hypot(dl.u, dl.v) || 1, wu = dl.u / wm, wv = dl.v / wm;
@@ -16596,9 +16619,9 @@ return a / b;`,fee=`
       const sinPhi = Math.max(Math.SQRT1_2, Math.abs(env.TX[k] * wv - env.TY[k] * wu)), down = env.NX[k] * wu + env.NY[k] * wv;
       let c = 0; if (dk <= 0) { const sz = Math.max(1.5, sigmaZ(3, day)); c = k0 / sz / sinPhi; }
       else if (down > 0.05) { const x = (dk + 3) / sinPhi, sz = Math.max(1.5, sigmaZ(x, day)); c = k0 / sz / sinPhi; }
-      c *= ff; NOX[k] = c * em.NOx; CO[k] = c * em.CO; PM10[k] = c * em.PM10;
+      c *= ff; NOX[k] = c * em.NOx; CO[k] = c * em.CO; PM10[k] = c * em.PM10; CO2[k] = c * em.CO2 / 1800; // ppm (1 ppm CO2 ≈ 1,80 mg/m³ pada 25 °C)
     }
-    return { NOISE, NOX, CO, PM10, L10ref, em };
+    return { NOISE, NOX, CO, PM10, CO2, L10ref, em };
   }
 
   // ---------------------------------------------------------------- cuaca nyata (Open-Meteo, tanpa kunci; butuh internet)
@@ -16628,7 +16651,7 @@ return a / b;`,fee=`
   }
 
   const USIM = { solarPos, clearSkyGHI, sunDirLocal, airTemp, rhFromTd, dewPoint, heatIndex, hiClass, HI_CLASSES, windAt, makeGrid, sampleGrid, shadeGrid, lstRefField, lbm, airHeat,
-    PROFILES, MOBILITY_DEFAULT, mobOf, autoMob, countryOf, efJP, EF_JP, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
+    PROFILES, MOBILITY_DEFAULT, CROWN_SHAPES, treeGeom, stratumOf, EF_CO2, co2Emission, cfdDomain, KEPS, mobOf, autoMob, countryOf, efJP, EF_JP, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
     greenLocal, greenAt, SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, wxUrls, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
   if (typeof module !== 'undefined' && module.exports) module.exports = USIM; else root.USIM = USIM;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -17627,7 +17650,7 @@ window.US_ION_DEFAULT = window.US_ION_DEFAULT || 'eyJhbGciOiJIUzI1NiIsInR5cCI6Ik
       trees.forEach((t, i) => {
         const rng = mulberry32(hashStr(t.u.toFixed(1) + ',' + t.v.toFixed(1)));
         const h = Math.max(2.5, +t.h || 8), r = Math.max(0.8, +t.r || 3);
-        const ch = clamp(r * 1.15, 1.6, h * 0.62), cy = h - ch / 2;
+        let ch = t.ch ? +t.ch : clamp(r * 1.15, 1.6, h * 0.62); if (t.shape === 'payung') ch *= 0.5; else if (t.shape === 'bulat') ch = Math.min(ch, 2 * r * 1.05); const cy = h - ch / 2;
         const tr = 0.09 + 0.035 * r;
         q.setFromAxisAngle(yAx, rng() * 6.283);
         m4.compose(p.set(t.u, 0, t.v), q, s.set(tr, cy, tr)); trunk.setMatrixAt(i, m4);
@@ -21385,7 +21408,106 @@ window.US_EN = {
   "Emisi (lokasi di Jepang): faktor emisi NILIM Technical Note No. 671 Tabel 9.1, tahun 2030, kendaraan kecil dan besar, diinterpolasi menurut kecepatan rata-rata (20–60 km/jam); sepeda motor dihitung sebagai kendaraan kecil, bus dan truk sebagai kendaraan besar; SPM dipakai sebagai pendekatan PM10.": "Emissions (site in Japan): NILIM Technical Note No. 671 Table 9.1 emission factors, year 2030, small and large vehicles, interpolated by average speed (20–60 km/h); motorcycles are counted as small vehicles, buses and trucks as large vehicles; SPM is used as an approximation of PM10.",
   "Massa pencemar per kilometer perjalanan satu kendaraan (g/km). Contoh kota besar: sepeda motor CO 14, NOx 0,29, PM10 0,24; mobil penumpang CO 32,4, NOx 2,3, PM10 0,12; bus NOx 11,9; truk NOx 17,7 (PermenLH 12/2010, Indonesia). Lokasi di Jepang memakai faktor NILIM No. 671 Tabel 9.1 (tahun 2030, per kecepatan): pada 40 km/jam NOx 0,048 (kendaraan kecil) dan 0,353 (kendaraan besar).": "Mass of pollutant per kilometre travelled by one vehicle (g/km). Large-city example: motorcycle CO 14, NOx 0.29, PM10 0.24; passenger car CO 32.4, NOx 2.3, PM10 0.12; bus NOx 11.9; truck NOx 17.7 (PermenLH 12/2010, Indonesia). Sites in Japan use NILIM No. 671 Table 9.1 factors (year 2030, by speed): at 40 km/h NOx 0.048 (small vehicles) and 0.353 (large vehicles).",
   "asumsi otomatis": "automatic assumption",
-  "angka manual": "manual figures"
+  "angka manual": "manual figures",
+  "Parameter CFD eksternal": "External CFD parameters",
+  "Area simulasi belum siap.": "Simulation area is not ready.",
+  "CFD di aplikasi adalah 2D Lattice-Boltzmann pada ketinggian pejalan kaki. Untuk simulasi 3D (RANS k-ε) di Autodesk CFD, OpenFOAM, atau perangkat lain, parameter berikut disiapkan dari area simulasi proyek ini mengikuti prosedur Aini & Shen (2019) dan Aini dkk. (2023, 2025).": "The CFD in the app is a 2D Lattice-Boltzmann model at pedestrian height. For 3D simulations (RANS k-ε) in Autodesk CFD, OpenFOAM or other software, the following parameters are prepared from this project's simulation area following the procedure of Aini & Shen (2019) and Aini et al. (2023, 2025).",
+  "Butir": "Item",
+  "Dasar": "Basis",
+  "Bangunan tertinggi di area": "Tallest building in the area",
+  "data bangunan proyek": "project building data",
+  "Jarak inlet, lateral, dan atas dari bangunan": "Inlet, lateral and top distance from buildings",
+  "dkk.": "et al.",
+  "dalam": "in",
+  "Jarak outlet dari bangunan": "Outlet distance from buildings",
+  "idem": "ditto",
+  "Ukuran domain minimum": "Minimum domain size",
+  "jarak di atas": "distances above",
+  "Batas": "Boundaries",
+  "inlet: angin dan sumber CO₂; outlet: tekanan statik 0; atas dan lateral: slip/symmetry": "inlet: wind and CO₂ source; outlet: static pressure 0; top and lateral: slip/symmetry",
+  "cuaca proyek": "project weather",
+  "Suhu udara batas (pukul 13)": "Boundary air temperature (13:00)",
+  "hasil simulasi; Aini dkk. (2025) memakai suhu BMKG": "simulation result; Aini et al. (2025) used BMKG temperature",
+  "Laju massa CO₂ (jam puncak, sepanjang area)": "CO₂ mass flow rate (peak hour, along the area)",
+  "jalankan simulasi": "run the simulation",
+  "Persamaan 1, Aini & Shen (2019)": "Equation 1, Aini & Shen (2019)",
+  "Densitas udara / CO₂": "Air / CO₂ density",
+  "Koefisien difusi udara–CO₂": "Air–CO₂ diffusion coefficient",
+  "pencampuran skalar (udara = 0, CO₂ = 1); hukum Fick": "scalar mixing (air = 0, CO₂ = 1); Fick's law",
+  "Model turbulensi": "Turbulence model",
+  "Material": "Materials",
+  "bangunan bata, jalan aspal, ruang terbuka rumput, pohon kayu keras (Aini dkk., 2025)": "brick buildings, asphalt roads, grass open space, hardwood trees (Aini et al., 2025)",
+  "pangkal tajuk 1/3 tinggi pohon; bentuk tajuk sesuai pilihan di Intervensi biru-hijau": "crown base at 1/3 of tree height; crown shape as chosen in Blue-green interventions",
+  "Asumsi aliran: tunak, tak mampat, arah angin tetap selama simulasi. Hasil CFD 3D dapat diimpor kembali (titik suhu/kecepatan) lewat Impor data untuk kalibrasi.": "Flow assumptions: steady, incompressible, constant wind direction during the simulation. 3D CFD results can be imported back (temperature/velocity points) via Import data for calibration.",
+  "Unduh parameter (JSON)": "Download parameters (JSON)",
+  "Bentuk tajuk": "Crown shape",
+  "Tinggi pohon (m)": "Tree height (m)",
+  "strata": "stratum",
+  "Jenis vegetasi: bentuk tajuk dan strata": "Vegetation type: crown shape and strata",
+  "Diameter tajuk": "Crown diameter",
+  "Sebaran CO₂ tepi jalan": "Roadside CO₂ dispersion",
+  "Contoh jenis": "Example species",
+  "lebih rendah": "lower",
+  "lebih tinggi": "higher",
+  "Aini dkk. (2023), CFD Jl. Panglima Sudirman Surabaya, pohon 9 m: pada ketinggian 1,8 m dan angin 0°, sebaran CO₂ tertinggi pada tajuk bulat (47,1 %) dan terendah pada tajuk oval (38,8 %); pada angin 90° terendah tajuk kerucut (21 %). Tajuk bulat dan payung cenderung menaikkan sebaran CO₂ di tepi jalan, sedangkan oval, kerucut, dan kolom menurunkannya. Pangkal tajuk = 1/3 tinggi pohon (Aini & Shen, 2019). Aini & Shen (2019): penanaman pohon menurunkan kecepatan angin 4,3 % pada rentang 0,9–1 m/s, menaikkan CO₂ di tepi jalan (+10 % sampai +25 %), dan menurunkan CO₂ di badan jalan (skalar 0,8 → 0,7).": "Aini et al. (2023), CFD of Jl. Panglima Sudirman, Surabaya, 9 m trees: at 1.8 m height and 0° wind, CO₂ dispersion was highest for rounded crowns (47.1 %) and lowest for oval crowns (38.8 %); with 90° wind the conical crown was lowest (21 %). Rounded and umbrella crowns tend to increase roadside CO₂ dispersion, while oval, conical and columnar crowns reduce it. Crown base = 1/3 of tree height (Aini & Shen, 2019). Aini & Shen (2019): tree planting reduced wind speed by 4.3 % in the 0.9–1 m/s range, increased roadside CO₂ (+10 % to +25 %) and reduced CO₂ on the carriageway (scalar 0.8 → 0.7).",
+  "Strata vegetasi (Aini dkk., 2025): C = pohon 4–20 m, D = pohon/perdu 1–4 m, E = penutup tanah (pakai jenis Rumput/taman). Kajian CFD RTH Malang tersebut mencatat pohon menurunkan suhu udara 0,4–3,4 °C, rerata 1,6 °C di 20 titik.": "Vegetation strata (Aini et al., 2025): C = trees 4–20 m, D = trees/shrubs 1–4 m, E = ground cover (use the Grass/park type). That CFD study of a Malang green open space found trees lowered air temperature by 0.4–3.4 °C, 1.6 °C on average at 20 points.",
+  "A · mobil kecil bensin": "A · small petrol car",
+  "B · diesel sedang (bus/minibus)": "B · medium diesel (bus/minibus)",
+  "C · diesel besar (truk)": "C · large diesel (truck)",
+  "D · sepeda motor": "D · motorcycle",
+  "dari kendaraan": "from vehicles",
+  "Persamaan 1, Aini & Shen 2019": "Equation 1, Aini & Shen 2019",
+  "volume": "volume",
+  "kend/jam": "veh/h",
+  "panjang ruas": "road length",
+  "faktor emisi": "emission factor",
+  "Jam puncak": "Peak hour",
+  "Panjang ruas (km)": "Road length (km)",
+  "Kend/jam": "Veh/h",
+  "Total sehari (24 jam, profil arus aplikasi)": "Daily total (24 h, app flow profile)",
+  "Peta tambahan CO₂ (ppm) ada di tombol Peta CO₂. Pembagian kelas: motor → D, mobil → A, bus → B, truk → C (asumsi; kajian asli memasukkan minibus, pick-up, dan truk sedang ke B serta bus dan truk besar ke C).": "The added CO₂ map (ppm) is under the CO₂ map button. Class mapping: motorcycles → D, cars → A, buses → B, trucks → C (assumption; the original study put minibuses, pick-ups and medium trucks in B and large buses and trucks in C).",
+  "Peta CO₂": "CO₂ map",
+  "Rasio zona CBD/kawasan historis": "CBD/historic zone ratio",
+  "Tutuko dkk. (2022): rasio konektivitas = konektivitas maksimum ruas di zona CBD ÷ konektivitas maksimum seluruh peta aksial; rasio integrasi = Integration [HH] maksimum zona ÷ maksimum seluruh peta. Dilengkapi rerata Mean Depth dan R² panjang garis–konektivitas, lalu dibandingkan dengan Malang, Melaka, dan Kanazawa. Pakai peta aksial (garis paling sedikit) seperti kajian aslinya.": "Tutuko et al. (2022): connectivity ratio = maximum connectivity of segments in the CBD zone ÷ maximum connectivity of the whole axial map; integration ratio = maximum zone Integration [HH] ÷ maximum of the whole map. Supplemented by mean Mean Depth and the R² of line length vs connectivity, then compared with Malang, Melaka and Kanazawa. Use an axial map (fewest lines) as in the original study.",
+  "Radius zona dari titik lokasi (m)": "Zone radius from the site point (m)",
+  "Nama jalan zona (opsional, pisahkan dengan koma)": "Zone street names (optional, comma-separated)",
+  "Hitung rasio": "Compute ratio",
+  "Nama jalan tidak ditemukan di data jalan OSM proyek ini.": "Street name not found in this project's OSM road data.",
+  "Tidak ada ruas di zona. Perbesar radius atau periksa nama jalan.": "No segments in the zone. Enlarge the radius or check the street names.",
+  "Kota/kawasan": "City/area",
+  "Konektivitas maks.": "Max. connectivity",
+  "maks.": "max.",
+  "Konektivitas zona": "Zone connectivity",
+  "Integrasi zona": "Zone integration",
+  "Rasio konektivitas": "Connectivity ratio",
+  "Rasio integrasi": "Integration ratio",
+  "panjang–konektivitas": "length–connectivity",
+  "Proyek ini": "This project",
+  "ruas zona": "zone segments",
+  "Kolom yang dipakai": "Columns used",
+  "Ruas zona ditandai garis hitam di peta. Baris Malang, Melaka, dan Kanazawa dari Tutuko dkk. (2022) Tabel 2 dan Gambar 15 (peta aksial resolusi rendah, DepthMapX 0.8). Bandingkan hanya bila jenis peta, skala, dan cakupan sebanding; peta jalan OSM (segmen) memberi angka yang berbeda dari peta aksial.": "Zone segments are marked with black dashed lines on the map. The Malang, Melaka and Kanazawa rows come from Tutuko et al. (2022) Table 2 and Figure 15 (low-resolution axial map, DepthMapX 0.8). Compare only when map type, scale and coverage are comparable; an OSM street (segment) map gives different values from an axial map.",
+  "emisi CO₂ kendaraan: Persamaan 1 Aini & Shen (2019), faktor AEA 2012": "vehicle CO₂ emissions: Equation 1 of Aini & Shen (2019), AEA 2012 factors",
+  "Bulat (rounded)": "Rounded",
+  "Payung (umbrella)": "Umbrella",
+  "Oval": "Oval",
+  "Kerucut (conical)": "Conical",
+  "Kolom (columnar)": "Columnar",
+  "Malang (Kayutangan / Jl. Basuki Rahmat)": "Malang (Kayutangan / Jl. Basuki Rahmat)",
+  "Melaka (jalan Museum Cheng Ho, seberang Red Building)": "Melaka (Cheng Ho Museum road, opposite the Red Building)",
+  "Kanazawa (jalan Kohrinbo dan Hirosaka)": "Kanazawa (Kohrinbo and Hirosaka roads)",
+  "Simulasi numerik aliran udara dan panas. 40 titik CFD acuan berasal dari penelitian zona penyangga Brantas–Kayutangan; angin di aplikasi memakai CFD 2D Lattice-Boltzmann. Parameter untuk CFD 3D eksternal (RANS k-ε, domain, pencampuran skalar CO₂) ada di menu Iklim & UHI.": "Numerical simulation of airflow and heat. The 40 reference CFD points come from the Brantas–Kayutangan buffer zone study; wind in the app uses a 2D Lattice-Boltzmann CFD. Parameters for external 3D CFD (RANS k-ε, domain, CO₂ scalar mixing) are in the Climate & UHI menu.",
+  "Konektivitas maksimum ruas di zona CBD ÷ konektivitas maksimum seluruh peta aksial, dan Integration [HH] maksimum zona ÷ maksimum seluruh peta. Contoh: Malang 12/36 = 0,33 dan 1,41/2,11 = 0,67; Melaka 0,44 dan 0,95; Kanazawa 0,45 dan 0,53.": "Maximum connectivity of segments in the CBD zone ÷ maximum connectivity of the whole axial map, and maximum zone Integration [HH] ÷ maximum of the whole map. Examples: Malang 12/36 = 0.33 and 1.41/2.11 = 0.67; Melaka 0.44 and 0.95; Kanazawa 0.45 and 0.53.",
+  "Bentuk tajuk pohon": "Tree crown shape",
+  "Lima bentuk tajuk pohon tepi jalan: bulat, payung, oval, kerucut, kolom. Dalam simulasi CFD, tajuk bulat dan payung cenderung menaikkan sebaran CO₂ di tepi jalan; oval, kerucut, dan kolom menurunkannya.": "Five roadside tree crown shapes: rounded, umbrella, oval, conical, columnar. In CFD simulations, rounded and umbrella crowns tend to increase roadside CO₂ dispersion; oval, conical and columnar crowns reduce it.",
+  "Strata vegetasi": "Vegetation strata",
+  "Strata C: pohon 4–20 m; strata D: pohon/perdu 1–4 m; strata E: penutup tanah. Pohon di RTH menurunkan suhu udara 0,4–3,4 °C (rerata 1,6 °C) pada kajian CFD di Malang.": "Stratum C: trees 4–20 m; stratum D: trees/shrubs 1–4 m; stratum E: ground cover. Trees in green open space lowered air temperature by 0.4–3.4 °C (1.6 °C on average) in a CFD study in Malang.",
+  "Emisi CO₂ kendaraan": "Vehicle CO₂ emissions",
+  "CO₂ (kg/jam) = volume kendaraan (unit/jam) × panjang ruas (km) × faktor emisi (kgCO₂/km). Faktor AEA 2012: A mobil kecil bensin 0,16442; B diesel sedang 0,17573; C diesel besar 0,23381; D sepeda motor 0,08499.": "CO₂ (kg/h) = vehicle volume (units/h) × road length (km) × emission factor (kgCO₂/km). AEA 2012 factors: A small petrol car 0.16442; B medium diesel 0.17573; C large diesel 0.23381; D motorcycle 0.08499.",
+  "Ukuran domain CFD perkotaan": "Urban CFD domain size",
+  "Inlet, lateral, dan batas atas ≥ 5 Hmax dari bangunan; outlet ≥ 15 Hmax (Hmax = bangunan tertinggi). Batas atas dan lateral slip/symmetry, outlet tekanan statik 0. Model RANS k-ε dengan σk 1,00, σε 1,30, C1ε 1,44, C2ε 1,92, Cμ 0,09.": "Inlet, lateral and top boundaries ≥ 5 Hmax from buildings; outlet ≥ 15 Hmax (Hmax = tallest building). Top and lateral boundaries slip/symmetry, outlet static pressure 0. RANS k-ε model with σk 1.00, σε 1.30, C1ε 1.44, C2ε 1.92, Cμ 0.09.",
+  "Tambahan CO₂ dari kendaraan": "Added CO₂ from vehicles",
+  "Tambahan CO₂ di atas latar (±420 ppm): emisi CO₂ = arus × faktor emisi AEA 2012 per kelas kendaraan (Aini & Shen, 2019, Persamaan 1), disebar dengan model garis sumber Gaussian yang sama dengan NOx; 1 ppm ≈ 1,80 mg/m³ pada 25 °C. Indikatif, bukan CFD 3D.": "Added CO₂ above background (±420 ppm): CO₂ emission = flow × AEA 2012 emission factor per vehicle class (Aini & Shen, 2019, Equation 1), dispersed with the same Gaussian line-source model as NOx; 1 ppm ≈ 1.80 mg/m³ at 25 °C. Indicative, not 3D CFD.",
+  "Hasil ini dari analisis segmen (angular). Kajian asli memakai peta aksial dengan Integration [HH]; pilih Representasi = Axial lalu jalankan ulang agar angka dapat dibandingkan.": "These results come from a segment (angular) analysis. The original study used an axial map with Integration [HH]; choose Representation = Axial and run again so the values can be compared."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23150,6 +23272,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     NOISE: { label: 'Kebisingan lalu lintas (LAeq)', unit: 'dB(A)', ramp: 'noise', d: 0, help: 'LAeq 1 jam pada 1,5 m dari arus kendaraan jam ini (CRTN 1988: L10 + koreksi kecepatan, % kendaraan berat, jarak; LAeq = 0,94·L10 + 0,77). Bangunan penghalang −10 dB. Bandingkan dengan baku KepMenLH 48/1996. Indikatif; kalibrasi dengan sound level meter.' },
     NOX: { label: 'Tambahan NOx dari kendaraan', unit: 'µg/m³', ramp: 'smog', d: 0, help: 'Tambahan konsentrasi NOx di atas latar: emisi (faktor emisi PermenLH 12/2010 × arus × komposisi) disebar dengan model garis sumber Gaussian (Turner 1970; σz kota Briggs 1973), hanya sisi hilir angin. Baku NO₂ 1 jam 200 µg/m³ (PP 22/2021). Indikatif.' },
     PM10: { label: 'Tambahan PM10 dari kendaraan', unit: 'µg/m³', ramp: 'smog', d: 1, help: 'Tambahan PM10 dari knalpot (tanpa debu jalan dan sumber lain). Baku PM10 24 jam 75 µg/m³ (PP 22/2021). Indikatif.' },
+    CO2: { label: 'Tambahan CO₂ dari kendaraan', unit: 'ppm', ramp: 'smog', d: 2, help: 'Tambahan CO₂ di atas latar (±420 ppm): emisi CO₂ = arus × faktor emisi AEA 2012 per kelas kendaraan (Aini & Shen, 2019, Persamaan 1), disebar dengan model garis sumber Gaussian yang sama dengan NOx; 1 ppm ≈ 1,80 mg/m³ pada 25 °C. Indikatif, bukan CFD 3D.' },
     NDVI: { label: 'NDVI Landsat', unit: '', ramp: 'wind', d: 2, help: 'Indeks vegetasi dari citra Landsat 8/9 C2 L2: NDVI = (NIR − merah)/(NIR + merah), piksel 30 m, awan dibuang. Muat citra di Indikator & UQI › Satelit Landsat. Kelas bukti RS.' },
     LSTSAT: { label: 'Suhu permukaan Landsat', unit: '°C', ramp: 'heat', d: 1, help: 'Suhu permukaan dari pita termal Landsat C2 L2 (DN·0,00341802 + 149 − 273,15) pada saat lintas satelit (sekitar pukul 10 pagi), bukan jam pada penggeser. Kelas bukti RS.' },
     SVF: { label: 'Sky view factor (SVF)', unit: '', ramp: 'wind', d: 2, help: 'Bagian langit yang terlihat dari titik 1,5 m di atas tanah: SVF = 1 − (1/n)·Σ sin²β pada 24 arah, β = sudut horizon bangunan dalam jangkauan 120 m (Dozier & Frew 1990). 1 = langit terbuka; pohon belum dihitung. Lihat menu Indikator & UQI.' },
@@ -23193,7 +23316,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
           <label class="s-fld">${tr('Tanggal')}<input type="date" id="sDate"></label></section>
       <section class="s-sec" data-cat="iklim"><h4>${tr('Skenario mitigasi UHI')}</h4>
           <label class="s-fld">${tr('Skenario UHI')}<select id="sScen"><option value="E">${tr('Eksisting')}</option><option value="D1">${tr('Skenario I — sungai + vegetasi penyangga')}</option><option value="D2">${tr('Skenario II — vegetasi diperluas')}</option><option value="D3">${tr('Skenario III — biru-hijau terpadu')}</option></select></label>
-          <div class="s-row"><button class="btn ghost sm" id="sBgi">🌳 ${tr('Intervensi biru-hijau')}</button><span class="s-note" id="sBgiNote"></span></div>
+          <div class="s-row"><button class="btn ghost sm" id="sBgi">🌳 ${tr('Intervensi biru-hijau')}</button><button class="btn ghost sm" id="sCfdP">🧮 ${tr('Parameter CFD eksternal')}</button><span class="s-note" id="sBgiNote"></span></div>
           <div class="adv-only"><div class="s-row"><button class="btn ghost sm" id="sVal">📏 ${tr('Validasi & kalibrasi')}</button><span class="s-note" id="sValNote"></span></div></div></section>
       <section class="s-sec" data-cat="cahaya"><h4>${tr('Pola lampu')}</h4>
           <label class="s-fld">${tr('Lampu')}<select id="sDim"><option value="penuh">${tr('Menyala penuh')}</option><option value="jadwal" selected>${tr('Redup terjadwal')}</option><option value="adaptif">${tr('Adaptif (sensor pejalan kaki)')}</option></select></label>
@@ -23326,7 +23449,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     { const ww = (p.mob && p.mob.walkWidth) || 3.5; // trotoar di kedua tepi badan jalan (tempat tiang lampu), juga bila OSM punya jalur pejalan terpisah
       const CW = USD.carriageways(roads); // trotoar dipotong di badan jalan lain dan di persimpangan
       roads.forEach(rd => { if (/footway|path|pedestrian|steps|cycleway|track|service/.test(rd.hw || '')) return; const off = rd.w / 2 + 0.15 + ww / 2; [off, -off].forEach(o => USD.sidewalkRuns(offsetLine(rd.line, o), CW, ww).forEach(run => walks.push({ line: run, w: ww }))); }); }
-    const trees = (r.trees || []).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })).concat(USIM.bgiTrees(p).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })));
+    const trees = (r.trees || []).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.r })).concat(USIM.bgiTrees(p).map(t => ({ u: t.u, v: t.v, h: t.h, r: t.rw || t.r, cb: t.cb, ch: t.ch, shape: t.shape })));
     const { lums } = US.prepare(p), byId = new Map(lums.map(q => [q.id, q]));
     const ps = st.sim ? st.sim.ps : USIM.poles(p), rec = st.sim && st.sim.rec || {};
     const nbF = nearBuildingFn(p); // lampu yang menempel di dinding bangunan digambar tanpa tiang
@@ -23421,7 +23544,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       const dim = USIM.dimming(p, S, ps, mob, p.dim.preset);
       progress(0.93, tr('Kebisingan & emisi kendaraan…')); await sleep(10);
       const env = USIM.envGeom(S, p), envSum = [];
-      for (let h = 0; h < 24; h++) { const m0 = mob[0] || { veh: [0], spd: [40] }, E = USIM.envHour(S, p, env, { veh: m0.veh[h], spd: m0.spd[h] }, hourly[h]); Object.assign(hourly[h], { NOISE: E.NOISE, NOX: E.NOX, CO: E.CO, PM10: E.PM10 }); envSum.push({ L10ref: E.L10ref, em: E.em }); }
+      for (let h = 0; h < 24; h++) { const m0 = mob[0] || { veh: [0], spd: [40] }, E = USIM.envHour(S, p, env, { veh: m0.veh[h], spd: m0.spd[h] }, hourly[h]); Object.assign(hourly[h], { NOISE: E.NOISE, NOX: E.NOX, CO: E.CO, PM10: E.PM10, CO2: E.CO2 }); envSum.push({ L10ref: E.L10ref, em: E.em }); }
       const hot = []; for (let h = 0; h < 24; h++) hot.push(USIM.hotspots(ps, mob, h, 8));
       st.bgiImpact = USIM.bgiImpact(S, p); bgiNote();
       st.sim = { S, hourly, ps, mob, dim, hot, env, envSum, rec: st.sim && st.sim.rec || null, recN: st.sim && st.sim.recN || 0, luxGrid: G, cal: USIM.calibration(p, p.mob), t: performance.now() - t0 };
@@ -23445,7 +23568,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     if (k === 'SVF') { lo = 0; hi = 1; }
     if (k === 'NDVI') { lo = -0.1; hi = 0.8; }
     if (k === 'LSTSAT') { const all = []; for (const x of vals) if (isFinite(x)) all.push(x); all.sort((a, b) => a - b); if (all.length) { lo = all[Math.floor(all.length * 0.02)]; hi = all[Math.floor(all.length * 0.98)]; } }
-    if (k === 'NOX' || k === 'PM10' || k === 'CO') { const all = []; for (let i = 0; i < vals.length; i += 2) if (isFinite(vals[i])) all.push(vals[i]); all.sort((a, b) => a - b); lo = 0; hi = all.length ? Math.max(1, all[Math.floor(all.length * 0.98)]) : 1; }
+    if (k === 'NOX' || k === 'PM10' || k === 'CO' || k === 'CO2') { const all = []; for (let i = 0; i < vals.length; i += 2) if (isFinite(vals[i])) all.push(vals[i]); all.sort((a, b) => a - b); lo = 0; hi = all.length ? Math.max(1, all[Math.floor(all.length * 0.98)]) : 1; }
     if (!isFinite(lo) || !isFinite(hi)) return null; // tidak ada data untuk peta ini (mis. LST tanpa titik CFD)
     if (hi - lo < 0.5) hi = lo + 0.5;
     return { u0: G.u0, v0: G.v0, du: G.du, dv: G.dv, nx: G.nx, ny: G.ny, rot: G.rot || 0, values: vals, lo, hi, ramp: f.ramp, opacity: 0.45, label: tr(f.label), unit: tr(f.unit) };
@@ -23818,23 +23941,60 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     const el = $('#sBgiNote'); if (!el) return; const p = P(), n = (p.bgi || []).filter(b => b.on !== false).length, im = st.bgiImpact;
     el.innerHTML = !n ? '' : im && im.features ? `${n} ${tr('intervensi')} · LST ${tr('titik sampel')} ${fmt(im.pts.before, 2)} → <b>${fmt(im.pts.after, 2)} °C</b> (${fmt(im.pts.after - im.pts.before, 2)}) · ${tr('area')} ${fmt(im.area.after - im.area.before, 2)} °C` : `${n} ${tr('intervensi')} · ${tr('jalankan simulasi untuk melihat dampaknya')}`;
   }
+  // parameter untuk menyiapkan simulasi CFD 3D di perangkat lunak lain (Autodesk CFD, OpenFOAM, dll.) dari kajian Aini dkk. (2019, 2023, 2025)
+  function cfdParamDialog() {
+    const p = P(), b = areaBounds(); if (!b) return A().toast(tr('Area simulasi belum siap.')); const W = b.v1 - b.v0, L = b.u1 - b.u0; let Hmax = 0;
+    (p.site.buildings || []).forEach(q => { if (q.hidden || !(q.poly || []).length) return; const l = US.geoToLocal(q.poly[0][0], q.poly[0][1], p.origin); if (l.u >= b.u0 && l.u <= b.u1 && l.v >= b.v0 && l.v <= b.v1) Hmax = Math.max(Hmax, +q.h1 || 0); });
+    if (!Hmax) Hmax = 15; const D = USIM.cfdDomain(Hmax, W, L), K = USIM.KEPS, sim = st.sim, M = USIM.mobOf(p);
+    let co2 = NaN, pkH = null; if (sim && sim.envSum && sim.mob && sim.mob[0]) { const v = sim.mob[0].veh, i = v.indexOf(Math.max(...v)); pkH = i; const sh = { D: M.motorShare, A: Math.max(0, 1 - M.motorShare - (M.busShare || 0) - (M.truckShare || 0)), B: M.busShare || 0, C: M.truckShare || 0 }, vol = {}; Object.keys(sh).forEach(k => vol[k] = v[i] * sh[k]); co2 = USIM.co2Emission(vol, L / 1000).total; }
+    const c = sim && sim.S && sim.S.c, wind = c ? +c.wind : NaN, wdir = c ? +c.windDir : NaN, Ta = sim && sim.hourly && sim.hourly[13] ? avgOf(sim.hourly[13].TaF, sim.S.G, [1, 2]) : NaN;
+    const par = { sumber: 'Urban Sensor — parameter CFD eksternal', Hmax_m: Hmax, area_m: { panjang: Math.round(L), lebar: Math.round(W) }, domain_m: D, batas: { inlet: 'kecepatan angin + sumber CO2', outlet: 'tekanan statik 0', atas_dan_lateral: 'slip/symmetry' },
+      angin: { kecepatan_ms: wind, arah_derajat: wdir }, suhu_batas_C_pukul13: Ta, fluida: { udara_rho_kg_m3: 1.20473, CO2_rho_kg_m3: 1.82973, difusi_udara_CO2_m2_s: 1.6e-5, skalar: { udara: 0, CO2: 1 } }, CO2_laju_massa_kg_jam: co2, jam_puncak: pkH,
+      turbulensi: { model: 'RANS k-epsilon standar', konstanta: K }, material: { bangunan: 'bata', jalan: 'aspal', ruang_terbuka: 'rumput', pohon: 'kayu keras (hardwood)' }, pohon: { pangkal_tajuk: '1/3 tinggi pohon', tinggi_acuan_m: 9, diameter_tajuk_m: '6 (kolom 3)' } };
+    const f1 = v => isFinite(v) ? fmt(v, 1) : '–';
+    modal(`<h3>🧮 ${tr('Parameter CFD eksternal')}</h3><p class="s-note">${tr('CFD di aplikasi adalah 2D Lattice-Boltzmann pada ketinggian pejalan kaki. Untuk simulasi 3D (RANS k-ε) di Autodesk CFD, OpenFOAM, atau perangkat lain, parameter berikut disiapkan dari area simulasi proyek ini mengikuti prosedur Aini & Shen (2019) dan Aini dkk. (2023, 2025).')}</p>
+      <table class="s-tab"><tr><th>${tr('Butir')}</th><th>${tr('Nilai')}</th><th>${tr('Dasar')}</th></tr>
+        <tr><td>${tr('Bangunan tertinggi di area')} (Hmax)</td><td class="n">${f1(Hmax)} m</td><td>${tr('data bangunan proyek')}</td></tr>
+        <tr><td>${tr('Jarak inlet, lateral, dan atas dari bangunan')}</td><td class="n">≥ ${f1(D.inlet)} m (5 Hmax)</td><td>Franke ${tr('dkk.')} (2007) ${tr('dalam')} Aini ${tr('dkk.')} (2023)</td></tr>
+        <tr><td>${tr('Jarak outlet dari bangunan')}</td><td class="n">≥ ${f1(D.outlet)} m (15 Hmax)</td><td>${tr('idem')}</td></tr>
+        <tr><td>${tr('Ukuran domain minimum')} (X × Y × Z)</td><td class="n">${fmt(D.X, 0)} × ${fmt(D.Y, 0)} × ${fmt(D.Z, 0)} m</td><td>${tr('area')} ${fmt(L, 0)} × ${fmt(W, 0)} m + ${tr('jarak di atas')}</td></tr>
+        <tr><td>${tr('Batas')}</td><td colspan="2">${tr('inlet: angin dan sumber CO₂; outlet: tekanan statik 0; atas dan lateral: slip/symmetry')}</td></tr>
+        <tr><td>${tr('Angin')}</td><td class="n">${f1(wind)} m/s · ${isFinite(wdir) ? fmt(wdir, 0) + '°' : '–'}</td><td>${tr('cuaca proyek')}</td></tr>
+        <tr><td>${tr('Suhu udara batas (pukul 13)')}</td><td class="n">${f1(Ta)} °C</td><td>${tr('hasil simulasi; Aini dkk. (2025) memakai suhu BMKG')}</td></tr>
+        <tr><td>${tr('Laju massa CO₂ (jam puncak, sepanjang area)')}</td><td class="n">${isFinite(co2) ? fmt(co2, 1) + ' kg/' + tr('jam') : tr('jalankan simulasi')}</td><td>${tr('Persamaan 1, Aini & Shen (2019)')}</td></tr>
+        <tr><td>${tr('Densitas udara / CO₂')}</td><td class="n">1,20473 / 1,82973 kg/m³</td><td>Aini & Shen (2019)</td></tr>
+        <tr><td>${tr('Koefisien difusi udara–CO₂')}</td><td class="n">0,16 cm²/s</td><td>${tr('pencampuran skalar (udara = 0, CO₂ = 1); hukum Fick')} J<sub>A</sub> = −ρ D<sub>AB</sub> ∇m<sub>A</sub></td></tr>
+        <tr><td>${tr('Model turbulensi')}</td><td class="n">RANS k-ε</td><td>σ<sub>k</sub> ${K.sigmaK.toFixed(2)} · σ<sub>ε</sub> ${K.sigmaE.toFixed(2)} · C<sub>1ε</sub> ${K.C1e} · C<sub>2ε</sub> ${K.C2e} · C<sub>μ</sub> ${K.Cmu}</td></tr>
+        <tr><td>${tr('Material')}</td><td colspan="2">${tr('bangunan bata, jalan aspal, ruang terbuka rumput, pohon kayu keras (Aini dkk., 2025)')}</td></tr>
+        <tr><td>${tr('Pohon')}</td><td colspan="2">${tr('pangkal tajuk 1/3 tinggi pohon; bentuk tajuk sesuai pilihan di Intervensi biru-hijau')}</td></tr></table>
+      <p class="s-note">${tr('Asumsi aliran: tunak, tak mampat, arah angin tetap selama simulasi. Hasil CFD 3D dapat diimpor kembali (titik suhu/kecepatan) lewat Impor data untuk kalibrasi.')}</p>
+      <div class="s-row"><button class="btn sm" id="cfdJson">⬇ ${tr('Unduh parameter (JSON)')}</button></div>`);
+    $('#cfdJson').onclick = () => A().download('parameter-cfd-urban-sensor.json', JSON.stringify(par, null, 2), 'application/json');
+  }
   function bgiChanged() { st.sim = null; st.bgiImpact = null; A().persist(); syncScene(true); paintHour(true); bgiNote(); $('#sRunNote').textContent = tr('Intervensi biru-hijau berubah: jalankan simulasi lagi.'); }
   function bgiDialog() {
     const p = P(); p.bgi = p.bgi || []; const T = USIM.BGI_TYPES;
     const rows = p.bgi.map((b, i) => { const L = USIM.bgiLocal({ bgi: [Object.assign({}, b, { on: true })], origin: p.origin }), a = L[0] ? Math.abs(L[0].r.reduce((s, q, k) => { const r = L[0].r[(k + 1) % L[0].r.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0) / 2) : 0;
-      return `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${T[b.kind].color}"></span> ${esc(tr(T[b.kind].label))}</td><td class="n">${fmt(a, 0)} m²</td><td><label><input type="checkbox" data-bon="${i}" ${b.on === false ? '' : 'checked'}> ${tr('aktif')}</label></td><td><button class="btn ghost sm" data-bdel="${i}">🗑</button></td></tr>`; }).join('');
+      const CS = USIM.CROWN_SHAPES, tg = b.kind === 'tree' ? USIM.treeGeom(b.shape, b.h) : null;
+      return `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${T[b.kind].color}"></span> ${esc(tr(T[b.kind].label))}${tg ? `<div class="s-row" style="margin-top:4px"><select data-bshape="${i}" title="${tr('Bentuk tajuk')}">${Object.keys(CS).map(k => `<option value="${k}"${tg.shape === k ? ' selected' : ''}>${esc(tr(CS[k].label))}</option>`).join('')}</select><input type="number" data-bh="${i}" min="1" max="30" step="0.5" value="${tg.h}" style="width:56px" title="${tr('Tinggi pohon (m)')}"> m · ${tr('strata')} ${USIM.stratumOf(tg.h)}</div>` : ''}</td><td class="n">${fmt(a, 0)} m²</td><td><label><input type="checkbox" data-bon="${i}" ${b.on === false ? '' : 'checked'}> ${tr('aktif')}</label></td><td><button class="btn ghost sm" data-bdel="${i}">🗑</button></td></tr>`; }).join('');
     const coef = Object.keys(T).map(k => { const c = USIM.bgiCoef(p, k); return `<tr><td>${esc(tr(T[k].label))}</td><td><input type="number" step="0.1" data-cd="${k}" value="${c.dLST}" style="width:70px"> °C</td><td><input type="number" step="1" data-cr="${k}" value="${c.reach}" style="width:60px"> m</td></tr>`; }).join('');
     modal(`<h3>🌳 ${tr('Intervensi biru-hijau (Blue-Green Infrastructure)')}</h3>
       <p class="s-note">${tr('Gambar intervensi di peta: pohon peneduh, rumput/taman, badan air (blue space), perkerasan sejuk, atau perkerasan baru. Pengaruhnya dihitung ke suhu permukaan (LST), suhu udara, bayangan (pohon), dan indeks panas, lalu dibandingkan dengan kondisi tanpa intervensi pada 40 titik sampel CFD.')}</p>
       <div class="s-row">${Object.keys(T).map(k => `<button class="btn ghost sm" data-bk="${k}"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${T[k].color}"></span> ${esc(tr(T[k].label))}</button>`).join('')}</div>
       <p class="s-note">${tr('Pilih jenis → klik titik-titik sudut di peta → klik "Selesai". Esc atau "Batal" untuk membatalkan.')}</p>
       ${rows ? `<table class="s-tab"><tr><th>${tr('Jenis')}</th><th>${tr('Luas')}</th><th></th><th></th></tr>${rows}</table>` : `<p class="s-note">${tr('Belum ada intervensi.')}</p>`}
+      <details><summary>${tr('Jenis vegetasi: bentuk tajuk dan strata')}</summary>
+        <table class="s-tab"><tr><th>${tr('Bentuk tajuk')}</th><th>${tr('Diameter tajuk')}</th><th>${tr('Sebaran CO₂ tepi jalan')}</th><th>${tr('Contoh jenis')}</th></tr>${Object.keys(USIM.CROWN_SHAPES).map(k => { const c = USIM.CROWN_SHAPES[k]; return `<tr><td>${esc(tr(c.label))}</td><td class="n">${c.d} m</td><td>${c.co2 === 'rendah' ? '<b style="color:#047857">' + tr('lebih rendah') + '</b>' : '<b style="color:#b45309">' + tr('lebih tinggi') + '</b>'}</td><td><small>${esc(c.ex)}</small></td></tr>`; }).join('')}</table>
+        <p class="s-note">${tr('Aini dkk. (2023), CFD Jl. Panglima Sudirman Surabaya, pohon 9 m: pada ketinggian 1,8 m dan angin 0°, sebaran CO₂ tertinggi pada tajuk bulat (47,1 %) dan terendah pada tajuk oval (38,8 %); pada angin 90° terendah tajuk kerucut (21 %). Tajuk bulat dan payung cenderung menaikkan sebaran CO₂ di tepi jalan, sedangkan oval, kerucut, dan kolom menurunkannya. Pangkal tajuk = 1/3 tinggi pohon (Aini & Shen, 2019). Aini & Shen (2019): penanaman pohon menurunkan kecepatan angin 4,3 % pada rentang 0,9–1 m/s, menaikkan CO₂ di tepi jalan (+10 % sampai +25 %), dan menurunkan CO₂ di badan jalan (skalar 0,8 → 0,7).')}</p>
+        <p class="s-note">${tr('Strata vegetasi (Aini dkk., 2025): C = pohon 4–20 m, D = pohon/perdu 1–4 m, E = penutup tanah (pakai jenis Rumput/taman). Kajian CFD RTH Malang tersebut mencatat pohon menurunkan suhu udara 0,4–3,4 °C, rerata 1,6 °C di 20 titik.')}</p></details>
       <details><summary>${tr('Koefisien pengaruh (asumsi, dapat dikalibrasi)')}</summary><table class="s-tab"><tr><th>${tr('Jenis')}</th><th>ΔLST ${tr('di dalam')}</th><th>${tr('Jangkauan')}</th></tr>${coef}</table>
         <p class="s-note">${tr('Nilai bawaan adalah asumsi awal berbasis kajian (pohon dan badan air mendinginkan, perkerasan menambah panas). Sesuaikan dengan hasil CFD/ENVI-met atau data ukur melalui modul Validasi.')}</p>
         <label class="s-fld">${tr('Jarak tanam pohon (m)')}<input type="number" id="bgiSp" min="4" max="20" value="${p.bgiTreeSpacing || 8}"></label></details>`);
     $$('[data-bk]').forEach(b => b.onclick = () => { closeModal(); bgiStartDraw(b.dataset.bk); });
     $$('[data-bdel]').forEach(b => b.onclick = () => { p.bgi.splice(+b.dataset.bdel, 1); bgiChanged(); bgiDialog(); });
     $$('[data-bon]').forEach(c => c.onchange = () => { p.bgi[+c.dataset.bon].on = c.checked; bgiChanged(); });
+    $$('[data-bshape]').forEach(c => c.onchange = () => { p.bgi[+c.dataset.bshape].shape = c.value; bgiChanged(); bgiDialog(); });
+    $$('[data-bh]').forEach(c => c.onchange = () => { p.bgi[+c.dataset.bh].h = Math.max(1, Math.min(30, +c.value || 9)); bgiChanged(); bgiDialog(); });
     const sc = () => { p.bgiCoef = p.bgiCoef || {}; $$('[data-cd]').forEach(i => { const k = i.dataset.cd; p.bgiCoef[k] = Object.assign(p.bgiCoef[k] || {}, { dLST: +i.value }); }); $$('[data-cr]').forEach(i => { const k = i.dataset.cr; p.bgiCoef[k] = Object.assign(p.bgiCoef[k] || {}, { reach: Math.max(1, +i.value) }); }); bgiChanged(); };
     $$('[data-cd],[data-cr]').forEach(i => i.onchange = sc); $('#bgiSp').onchange = e => { p.bgiTreeSpacing = Math.max(4, +e.target.value || 8); bgiChanged(); };
   }
@@ -24323,12 +24483,19 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
         .map(x => `<div class="s-kpi"><div><small>${esc(x[0])}</small><b>${x[1]}</b><em>${x[2]}</em></div></div>`).join('')}</div>
       <table class="s-tab"><tr><th>${tr('Jam')}</th><th>${tr('Kendaraan/jam')}</th><th>km/${tr('jam')}</th><th>LAeq ${tr('tepi jalan')}</th><th>LAeq ${tr('trotoar')}</th><th>NOx +</th><th>PM10 +</th><th>CO +</th></tr>
         ${rows.filter(r => r.h % 2 === 0).map(r => `<tr><td>${hh(r.h)}</td><td class="n">${fmt(r.veh, 0)}</td><td class="n">${fmt(r.spd, 0)}</td><td class="n">${fmt(r.Lk, 0)}</td><td class="n"${r.Lw > std[1] ? ' style="color:#dc2626;font-weight:600"' : ''}>${fmt(r.Lw, 1)}</td><td class="n">${fmt(r.nox, 0)}</td><td class="n">${fmt(r.pm, 1)}</td><td class="n">${fmt(r.co, 0)}</td></tr>`).join('')}</table>
+      ${(() => { const pk = rows.reduce((a, r) => (!a || r.veh > a.veh) ? r : a, null), sh = { D: M.motorShare, A: Math.max(0, 1 - M.motorShare - (M.busShare || 0) - (M.truckShare || 0)), B: M.busShare || 0, C: M.truckShare || 0 }, vol = {}; Object.keys(sh).forEach(k => vol[k] = pk ? pk.veh * sh[k] : 0);
+        const Lkm = +(st.co2L || 1), R = USIM.co2Emission(vol, Lkm), day = rows.reduce((a, r) => a + (r.em ? r.em.CO2_gkmh : 0), 0) / 1000 * Lkm, NM = { A: tr('A · mobil kecil bensin'), B: tr('B · diesel sedang (bus/minibus)'), C: tr('C · diesel besar (truk)'), D: tr('D · sepeda motor') };
+        return `<h4>CO₂ ${tr('dari kendaraan')} (${tr('Persamaan 1, Aini & Shen 2019')})</h4><p class="s-note">CO₂ (kg/${tr('jam')}) = Σ ${tr('volume')} (${tr('kend/jam')}) × ${tr('panjang ruas')} (km) × ${tr('faktor emisi')} (kgCO₂/km). ${tr('Jam puncak')}: ${pk ? hh(pk.h) : '–'}.</p>
+        <label class="s-fld">${tr('Panjang ruas (km)')}<input type="number" id="co2L" min="0.01" step="0.1" value="${Lkm}" style="width:90px"></label>
+        <table class="s-tab"><tr><th>${tr('Kelas')}</th><th>${tr('Kend/jam')}</th><th>${tr('Faktor emisi')} (kgCO₂/km)</th><th>CO₂ (kg/${tr('jam')})</th></tr>${R.rows.map(r => `<tr><td>${NM[r.cls]}</td><td class="n">${fmt(r.vol, 0)}</td><td class="n">${r.ef}</td><td class="n">${fmt(r.kg, 1)}</td></tr>`).join('')}<tr><td><b>${tr('Total')}</b></td><td></td><td></td><td class="n"><b>${fmt(R.total, 1)}</b></td></tr></table>
+        <p class="s-note">${tr('Total sehari (24 jam, profil arus aplikasi)')}: <b>${fmt(day, 0)} kg CO₂</b>. ${tr('Peta tambahan CO₂ (ppm) ada di tombol Peta CO₂. Pembagian kelas: motor → D, mobil → A, bus → B, truk → C (asumsi; kajian asli memasukkan minibus, pick-up, dan truk sedang ke B serta bus dan truk besar ke C).')}</p>`; })()}
       <details class="s-adv"><summary>${tr('Metode, asumsi, dan rujukan')}</summary><ul class="r-ul">
         <li>${tr('Kebisingan: CRTN 1988 — L10 per jam = 42,2 + 10 log q + 33 log(V + 40 + 500/V) + 10 log(1 + 5p/V) − 68,8; koreksi jarak −10 log(d′/13,5); LAeq,1h = 0,94·L10 + 0,77 (TRL). Bangunan penghalang dihitung −10 dB (pendekatan). Sepeda motor diperlakukan sebagai kendaraan ringan; p = % bus + truk.')}</li>
         <li>${M.ef === 'JP' ? tr('Emisi (lokasi di Jepang): faktor emisi NILIM Technical Note No. 671 Tabel 9.1, tahun 2030, kendaraan kecil dan besar, diinterpolasi menurut kecepatan rata-rata (20–60 km/jam); sepeda motor dihitung sebagai kendaraan kecil, bus dan truk sebagai kendaraan besar; SPM dipakai sebagai pendekatan PM10.') : tr('Emisi: faktor emisi kota metropolitan/besar PermenLH 12/2010 (g/km per kendaraan) × arus per jam × komposisi kendaraan.')}</li>
         <li>${tr('Sebaran: garis sumber tak hingga Gaussian di permukaan, C = 2q/(√(2π)·σz·u·sin φ), sisi hilir angin, φ ≥ 45° (Turner 1970); σz kota Briggs (1973): siang kelas C, malam kelas D. Hasil adalah tambahan di atas latar, bukan konsentrasi total.')}</li>
         <li>${tr('Baku: kebisingan KepMenLH 48/1996; udara ambien PP 22/2021 Lampiran VII (NOx dibandingkan dengan baku NO₂ sebagai batas atas konservatif).')}</li></ul></details>
-      <div class="s-row"><button class="btn sm" data-go="mobilitas!field:NOISE">${tr('Peta kebisingan')}</button><button class="btn ghost sm" data-go="mobilitas!field:NOX">${tr('Peta NOx')}</button><button class="btn ghost sm" data-go="mobilitas!field:PM10">${tr('Peta PM10')}</button><button class="btn ghost sm" data-go="mobilitas!cctv">${tr('Kalibrasi arus dari CCTV')}</button></div>`);
+      <div class="s-row"><button class="btn sm" data-go="mobilitas!field:NOISE">${tr('Peta kebisingan')}</button><button class="btn ghost sm" data-go="mobilitas!field:NOX">${tr('Peta NOx')}</button><button class="btn ghost sm" data-go="mobilitas!field:PM10">${tr('Peta PM10')}</button><button class="btn ghost sm" data-go="mobilitas!field:CO2">${tr('Peta CO₂')}</button><button class="btn ghost sm" data-go="mobilitas!cctv">${tr('Kalibrasi arus dari CCTV')}</button></div>`);
+    const cl = $('#co2L'); if (cl) cl.onchange = e => { st.co2L = Math.max(0.01, +e.target.value || 1); envDialog(); };
   }
   // token Cesium ion: token pengguna (disimpan di perangkat) mengalahkan token bawaan aplikasi (config-token.js)
   const ionDefault = () => (window.US_ION_DEFAULT || '').trim();
@@ -24372,7 +24539,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('.s-wrap.s-full')) fullMode(false); });
     document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey && $('#sModal').hidden && !document.body.classList.contains('mode-adv')) fullMode(); else if (e.key === 'Escape' && $('.s-wrap.s-full') && !document.fullscreenElement) fullMode(false); });
     if (window.usDesktop && window.usDesktop.update) { const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'sUpd'; b.textContent = '⟳ ' + tr('Pembaruan') + ' (v' + (window.usDesktop.version || '') + ')'; b.onclick = updateDialog; const row = $('#sRep') && $('#sRep').parentElement; if (row) row.appendChild(b); }
-    $('#sB3d').onclick = build3D; $('#sBgi').onclick = bgiDialog; $('#sVal').onclick = valDialog; $('#sIot').onclick = iotDialog; $('#sBom').onclick = bomDialog; $('#sCrit').onclick = critDialog; setTimeout(() => iotPoll(), 1500); setTimeout(bgiNote, 0);
+    $('#sB3d').onclick = build3D; $('#sBgi').onclick = bgiDialog; $('#sCfdP').onclick = cfdParamDialog; $('#sVal').onclick = valDialog; $('#sIot').onclick = iotDialog; $('#sBom').onclick = bomDialog; $('#sCrit').onclick = critDialog; setTimeout(() => iotPoll(), 1500); setTimeout(bgiNote, 0);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.bgiDraw) bgiStop(); }); $('#sCctv').onclick = cctvDialog; $('#sEnv').onclick = envDialog; ['#sVeh', '#sLanes', '#sMotor', '#sBus', '#sTruck'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', () => { const p = P(); p.mob = Object.assign({}, USIM.MOBILITY_DEFAULT, p.mob || {}, { auto: false }); readInputs(); mobNote(p); }); });
     if ($('#sMobReset')) $('#sMobReset').onclick = () => { const p = P(); p.mob = Object.assign({}, p.mob || {}, { auto: true }); writeInputs(); A().persist(); st.sim = null; }; setTimeout(() => { if ($('#sRealNote')) $('#sRealNote').textContent = (P().site.buildings || []).length ? bStatText() : ''; }, 0);
     $$('#sFields input').forEach(r => r.onchange = () => { st.field = r.value; paintHour(); });
@@ -24473,6 +24640,9 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     { k: 'usgsc2st', c: 'U.S. Geological Survey. (n.d.). Landsat Collection 2 Surface Temperature. Diakses 29 November 2026.', u: 'https://www.usgs.gov/landsat-missions/landsat-collection-2-surface-temperature' },
     { k: 'turner1970', c: 'Turner, D. B. (1970). Workbook of atmospheric dispersion estimates (Public Health Service Publication No. 999-AP-26). U.S. Environmental Protection Agency.', u: 'https://archive.org/details/in.ernet.dli.2015.165670' },
     { k: 'alduchov1996', c: 'Alduchov, O. A., & Eskridge, R. E. (1996). Improved Magnus form approximation of saturation vapor pressure. Journal of Applied Meteorology, 35(4), 601–609.', u: 'https://doi.org/10.1175/1520-0450(1996)035%3C0601:IMFAOS%3E2.0.CO;2' },
+    { k: 'aini2019', c: 'Aini, N., & Shen, Z. (2019). The effect of tree planting within roadside green space on dispersion of CO2 from transportation. International Review for Spatial Planning and Sustainable Development, 7(4), 97–112.', u: 'https://doi.org/10.14246/irspsd.7.4_97' },
+    { k: 'aini2023', c: 'Aini, N., Shen, Z., Wikantiyoso, R., Tutuko, P., & Gai, A. M. (2023). Evaluation of the shape of tree crowns to protect air quality on the roadside from the CO2 dispersion produced by transportation. International Review for Spatial Planning and Sustainable Development, 11(2), 26–41.', u: 'https://doi.org/10.14246/irspsd.11.2_26' },
+    { k: 'tutuko2022', c: 'Tutuko, P., Bonifacius, N., Yuniawan, D., Aini, N., Shen, Z., Mohamad, E. b., Yamato, Y., & Sulaksono, A. G. (2022). The pattern of land use integration in historic areas in the CBD zone: Comparative study of space syntax attributes of Malang, Melaka, and Kanazawa. International Review for Spatial Planning and Sustainable Development B, 10(3), 148–169.', u: 'https://doi.org/10.14246/irspsd.10.3_148' },
     { k: 'aini2025', c: 'Aini, N., Wikantiyoso, R., Cahyani, S. D., Tutuko, P., & Wulandari, C. D. (2025). Monitoring urban microclimates using Computational Fluid Dynamics (CFD) simulations. International Review for Spatial Planning and Sustainable Development, 13(2), 219–234.', u: 'https://doi.org/10.14246/irspsd.13.2_219' },
     { k: 'blondel2008', c: 'Blondel, V. D., Guillaume, J.-L., Lambiotte, R., & Lefebvre, E. (2008). Fast unfolding of communities in large networks. Journal of Statistical Mechanics: Theory and Experiment, 2008(10), P10008.', u: 'https://doi.org/10.1088/1742-5468/2008/10/P10008' },
     { k: 'brode2012', c: 'Bröde, P., Fiala, D., Błażejczyk, K., Holmér, I., Jendritzky, G., Kampmann, B., Tinz, B., & Havenith, G. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). International Journal of Biometeorology, 56(3), 481–494.', u: 'https://doi.org/10.1007/s00484-011-0454-1' },
@@ -24551,7 +24721,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     'Gaussian': { t: 'Model sebaran garis sumber Gaussian', d: 'Jalan dianggap garis sumber tak hingga di permukaan; konsentrasi di hilir C = 2q/(√(2π)·σz·u·sin φ). σz (penyebaran vertikal) memakai kurva kota Briggs: siang 0,20x, malam 0,14x(1+0,0003x)^−0,5.', r: 'turner1970', u: 'https://digital.library.unt.edu/ark:/67531/metadc1057441/' },
     'UHI': { t: 'Pulau bahang kota (Urban Heat Island)', d: 'Kawasan kota yang lebih panas daripada sekitarnya karena permukaan keras, sedikit vegetasi, dan panas buangan. Di aplikasi diukur lewat suhu permukaan (LST) dan suhu udara.', r: 'wikantiyoso2026' },
     'LST': { t: 'Suhu permukaan (Land Surface Temperature)', d: 'Suhu kulit permukaan tanah/perkerasan/atap. Dihitung dari 40 titik CFD (IDW) lalu diskalakan dengan radiasi matahari per jam dan bayangan.', r: 'wikantiyoso2026' },
-    'CFD': { t: 'Computational Fluid Dynamics', d: 'Simulasi numerik aliran udara dan panas. 40 titik CFD acuan berasal dari penelitian zona penyangga Brantas–Kayutangan; angin di aplikasi memakai CFD 2D Lattice-Boltzmann.', r: 'aini2025' },
+    'CFD': { t: 'Computational Fluid Dynamics', d: 'Simulasi numerik aliran udara dan panas. 40 titik CFD acuan berasal dari penelitian zona penyangga Brantas–Kayutangan; angin di aplikasi memakai CFD 2D Lattice-Boltzmann. Parameter untuk CFD 3D eksternal (RANS k-ε, domain, pencampuran skalar CO₂) ada di menu Iklim & UHI.', r: ['aini2025', 'aini2019', 'aini2023'] },
     'LBM': { t: 'Lattice-Boltzmann (D2Q9-BGK)', d: 'Metode CFD kisi: distribusi partikel pada 9 arah diperbarui dengan relaksasi BGK; bangunan sebagai dinding pantul.', r: 'qian1992' },
     'UTCI': { t: 'Universal Thermal Climate Index', d: 'Suhu setara (°C) yang menggambarkan tekanan termal orang di luar ruang dari suhu udara, Tmrt, angin, dan kelembapan. Kelas: 26–32 sedang, 32–38 kuat, 38–46 sangat kuat, > 46 ekstrem.', r: 'brode2012', u: 'https://doi.org/10.1016/j.softx.2020.100578' },
     'Tmrt': { t: 'Suhu radiasi rata-rata', d: 'Suhu permukaan hitam seragam yang memberi pertukaran radiasi sama dengan lingkungan nyata. Di aplikasi didekati dari radiasi matahari langsung/baur, pantulan, dan gelombang panjang langit serta permukaan.' },
@@ -24611,7 +24781,12 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     'Jarak paruh': { t: 'Jarak paruh (gravitasi)', d: 'Jarak ketika bobot tujuan tinggal setengah; β = ln2/jarak paruh pada fungsi e^(−β·d). Makin kecil jarak paruh, makin peka indikator terhadap jarak.', r: ['sevtsuk2012'] },
     'Gate count': { t: 'Gate count (validasi empiris)', d: 'Menghitung orang yang melintasi garis pengamatan selama 5 menit pada 10–20 titik yang tersebar pada seluruh rentang nilai Integration, pada beberapa periode dan minimal 3 hari; rata-rata per jam dikorelasikan dengan nilai sintaksis. r 0,70–1,00 sangat menentukan; 0,50–0,69 sebagian besar; 0,30–0,49 terbatas; < 0,30 bukan penentu utama (Tabel 5.3).', r: ['tutuko2027', 'tutukoshen2014'] },
     'Studi rasio': { t: 'Studi rasio (ratio study)', d: 'Rasio = nilai kawasan yang dikaji ÷ nilai kawasan rujukan (mis. Depth dan Connectivity kota kolonial terhadap Amsterdam/Delft). Mendekati 1,0 = pola spasial berdekatan. Syarat: skala peta, luas cakupan, kaidah penggambaran, dan tahun peta yang sebanding.', r: ['tutuko2021ratio', 'bonifacius2021'] },
-    'POI per ruas': { t: 'Jumlah POI per ruas', d: 'Banyaknya titik kegiatan (POI OSM) dalam jarak penyangga dari ruas; dikorelasikan dengan Integration untuk membaca integrasi tata guna lahan di kawasan CBD.', r: ['tutuko2027'] }
+    'POI per ruas': { t: 'Jumlah POI per ruas', d: 'Banyaknya titik kegiatan (POI OSM) dalam jarak penyangga dari ruas; dikorelasikan dengan Integration untuk membaca integrasi tata guna lahan di kawasan CBD.', r: ['tutuko2027'] },
+    'Rasio zona CBD': { t: 'Rasio zona CBD/kawasan historis', d: 'Konektivitas maksimum ruas di zona CBD ÷ konektivitas maksimum seluruh peta aksial, dan Integration [HH] maksimum zona ÷ maksimum seluruh peta. Contoh: Malang 12/36 = 0,33 dan 1,41/2,11 = 0,67; Melaka 0,44 dan 0,95; Kanazawa 0,45 dan 0,53.', r: 'tutuko2022' },
+    'Bentuk tajuk': { t: 'Bentuk tajuk pohon', d: 'Lima bentuk tajuk pohon tepi jalan: bulat, payung, oval, kerucut, kolom. Dalam simulasi CFD, tajuk bulat dan payung cenderung menaikkan sebaran CO₂ di tepi jalan; oval, kerucut, dan kolom menurunkannya.', r: ['aini2023', 'aini2019'] },
+    'Strata vegetasi': { t: 'Strata vegetasi', d: 'Strata C: pohon 4–20 m; strata D: pohon/perdu 1–4 m; strata E: penutup tanah. Pohon di RTH menurunkan suhu udara 0,4–3,4 °C (rerata 1,6 °C) pada kajian CFD di Malang.', r: 'aini2025' },
+    'Emisi CO₂ kendaraan': { t: 'Emisi CO₂ kendaraan', d: 'CO₂ (kg/jam) = volume kendaraan (unit/jam) × panjang ruas (km) × faktor emisi (kgCO₂/km). Faktor AEA 2012: A mobil kecil bensin 0,16442; B diesel sedang 0,17573; C diesel besar 0,23381; D sepeda motor 0,08499.', r: ['aini2019', 'aini2023'] },
+    'Domain CFD': { t: 'Ukuran domain CFD perkotaan', d: 'Inlet, lateral, dan batas atas ≥ 5 Hmax dari bangunan; outlet ≥ 15 Hmax (Hmax = bangunan tertinggi). Batas atas dan lateral slip/symmetry, outlet tekanan statik 0. Model RANS k-ε dengan σk 1,00, σε 1,30, C1ε 1,44, C2ε 1,92, Cμ 0,09.', r: ['aini2023', 'aini2025'] },
   };
   const ref = k => REFS.find(r => r.k === k);
   root.UREFS = { REFS, DATA, LIBS, GLOSS, ref };
@@ -25117,7 +25292,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     [19, 'Aksesibilitas', 'mobilitas', 'cakupan ≤ 400 m (%), jarak (m)', 'E/P', 'DER jarak jaringan jalan OSM (Dijkstra)', 'indikator/ruang'], [20, 'Parkir', 'mobilitas', 'kapasitas, okupansi', 'B', '—', null], [21, 'Kepadatan', 'spasial', 'bangunan/ha', 'P', 'GIS', 'indikator/ruang'],
     [22, 'Morfologi', 'spasial', 'KDB/BCR (%), KLB/FAR, H/W, tinggi', 'P', 'DER; tinggi OSM sebagian perkiraan', 'indikator/ruang'], [23, 'Visibilitas', 'spasial', 'SVF (0–1)', 'E/P', 'DER horizon bangunan + tajuk pohon', 'iklim!field:SVF'], [24, 'Konektivitas', 'spasial', 'integration, choice', 'P', 'GIS impor DepthmapX/UNA', 'koridor'],
     [25, 'Biodiversitas', 'hijau', 'kekayaan spesies', 'B', '—', null], [26, 'Sampah', 'keberlanjutan', 'kg/hari, tingkat isi', 'B', '—', null], [27, 'Energi', 'keberlanjutan', 'kWh lampu, hemat (%)', 'E/P', 'MOD', 'cahaya'],
-    [28, 'Karbon', 'keberlanjutan', 'kgCO₂e', 'B', 'belum (faktor emisi CO₂ belum diverifikasi)', null], [29, 'Permeabilitas', 'air', 'permukaan kedap (%)', 'P', 'DER kelas grid', 'indikator/ruang'], [30, 'Getaran', 'lingkungan', 'PPV (mm/s)', 'B/P', 'OBS impor (vibration_ppv)', 'indikator/data']
+    [28, 'Karbon', 'keberlanjutan', 'kgCO₂e', 'P', 'emisi CO₂ kendaraan: Persamaan 1 Aini & Shen (2019), faktor AEA 2012', 'mobilitas!env'], [29, 'Permeabilitas', 'air', 'permukaan kedap (%)', 'P', 'DER kelas grid', 'indikator/ruang'], [30, 'Getaran', 'lingkungan', 'PPV (mm/s)', 'B/P', 'OBS impor (vibration_ppv)', 'indikator/data']
   ];
 
   // ------------------------------------------------------------------ tampilan
@@ -25784,7 +25959,24 @@ window.US_DMX_WASM="AGFzbQEAAAABxQVdYAJ/fwF/YAN/f38Bf2ADf35/AX5gAABgBH9/f38AYAZ/
       return n; });
   }
 
-  root.NETX = { intelCat, corrCat, INTEL, CORR, pearson, spearman, describe, gini, lorenz, parseGates, suggestGates, gateStats, ratioTable, linesFromFC, isDegFC, centre, UNIT_M, CATS, catLabel, LEVEL, facCat, statusOf, tagsOf, dedupe, facilitiesOf, parseFacilities, snapper, access, suggestSites, countNear };
+  // ------------------------------------------------------------ rasio zona CBD/kawasan historis (Tutuko dkk., 2022, IRSPSD 10(3):148–169, Tabel 2)
+  // rasio konektivitas = konektivitas maks. zona ÷ konektivitas maks. sistem; rasio integrasi = Integration [HH] maks. zona ÷ maks. sistem;
+  // ditambah rerata Mean Depth sistem dan R² panjang garis–konektivitas (Gambar 15)
+  const CBD_REF = [
+    { city: 'Malang (Kayutangan / Jl. Basuki Rahmat)', conn: 36, int: 2.11, md: 16.72, zConn: 12, zInt: 1.41, rConn: 0.33, rInt: 0.67, r2: 0.656894 },
+    { city: 'Melaka (jalan Museum Cheng Ho, seberang Red Building)', conn: 36, int: 1.48, md: 17.16, zConn: 16, zInt: 1.40, rConn: 0.44, rInt: 0.95, r2: 0.668234 },
+    { city: 'Kanazawa (jalan Kohrinbo dan Hirosaka)', conn: 53, int: 3.49, md: 23.12, zConn: 24, zInt: 1.85, rConn: 0.45, rInt: 0.53, r2: 0.617049 }];
+  function zoneRatio(rows, h, inZone) {
+    const ks = Object.keys(h), fm = (...res) => { for (const re of res) { const k = ks.find(x => re.test(x)); if (k) return k; } return null; };
+    const kc = fm(/^Connectivity$/, /^Connectivity/), ki = fm(/^Integration \[HH\]$/, /^Integration \[HH\] Rn$/, /^Integration \[HH\]/, /^T1024 Integration$/, /^NAIN$/), kd = fm(/^Mean Depth$/, /^Mean Depth Rn$/, /^Mean Depth/), kl = fm(/^Line Length$/, /Length/);
+    const all = rows.map((_, i) => i), Z = all.filter(inZone), ok = v => isFinite(v) && v !== -1;
+    const col = (k, idx) => k ? idx.map(i => rows[i][h[k]]).filter(ok) : [], mx = a => a.length ? Math.max(...a) : NaN, mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+    const sys = { conn: mx(col(kc, all)), int: mx(col(ki, all)), md: mean(col(kd, all)), n: rows.length }, zon = { conn: mx(col(kc, Z)), int: mx(col(ki, Z)), md: mean(col(kd, Z)), n: Z.length };
+    let r2 = NaN; if (kc && kl) { const X = [], Y = []; rows.forEach(r => { if (ok(r[h[kl]]) && ok(r[h[kc]])) { X.push(r[h[kl]]); Y.push(r[h[kc]]); } }); const r = pearson(X, Y).r; r2 = r * r; }
+    return { keys: { kc, ki, kd, kl }, sys, zon, idx: Z, rConn: zon.conn / sys.conn, rInt: zon.int / sys.int, r2 };
+  }
+
+  root.NETX = { CBD_REF, zoneRatio, intelCat, corrCat, INTEL, CORR, pearson, spearman, describe, gini, lorenz, parseGates, suggestGates, gateStats, ratioTable, linesFromFC, isDegFC, centre, UNIT_M, CATS, catLabel, LEVEL, facCat, statusOf, tagsOf, dedupe, facilitiesOf, parseFacilities, snapper, access, suggestSites, countNear };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -26211,7 +26403,7 @@ function analyse(msg) {
   ];
 
   const st = { roadNames: true, vw: 'map', ssRep: 'segment', axRadii: '3,n', axStraight: false, exag: 1, groups: { main: 1, local: 1, service: 1, foot: 1, steps: 0, track: 0 }, ssType: 'tulip', ssRadii: '400,800,1200,n', ssRT: 'metric', angRadii: 'n,1,2',
-    unaSrc: 'seg', unaRadii: '400,800', unaHalf: 400, unaBetw: true, unaTol: 0.05, bldR: 600, bldW: 'floor', metric: { syntax: '', una: '', akses: '' }, src: 'osm', imp: null, gateTxt: '', gates: [], gateRes: null, gateN: 15, ratioRef: '', poiBuf: 50,
+    unaSrc: 'seg', unaRadii: '400,800', unaHalf: 400, unaBetw: true, unaTol: 0.05, bldR: 600, bldW: 'floor', metric: { syntax: '', una: '', akses: '' }, src: 'osm', imp: null, gateTxt: '', gates: [], gateRes: null, gateN: 15, ratioRef: '', poiBuf: 50, zR: 300, zNm: '', zRes: null, zRun: null,
     aCat: 'sd', aLines: true, aImp: null, aOrig: 'res', aRadii: '400,800,2500', aHalf: 400, aCap: 300, aCatch: 2500, aW: 'one', aSpoke: 1, aK: 1, aSites: [],
     style: { pal: 'depthmap', cls: 'cont', inv: false, width: true, top: false, manual: false, mn: NaN, mx: NaN }, view: { k: 1, x: 0, y: 0 } };
   const PAL = { depthmap: ['#3333dd', '#3388ff', '#22c4c4', '#55cc44', '#eedd22', '#ff8822', '#dd2222'], viridis: ['#440154', '#46327e', '#365c8d', '#277f8e', '#1fa187', '#4ac16d', '#a0da39', '#fde725'],
@@ -26529,6 +26721,7 @@ function analyse(msg) {
       g.lineCap = 'round';
       idx.forEach(i => { const r = run.rows[i], v = r[mi], ok = valid(v); g.strokeStyle = ok ? colorFor(v) : '#cbd5e1'; g.lineWidth = ok && st.style.width ? base0 * (0.45 + 1.8 * tOf(v)) : base0;
         g.beginPath(); g.moveTo(V.X(r[h.x1]), V.Y(r[h.y1])); g.lineTo(V.X(r[h.x2]), V.Y(r[h.y2])); g.stroke(); });
+      if (st.zRes && st.zRun === run && st.zRes.idx) { g.strokeStyle = 'rgba(17,24,39,.85)'; g.lineWidth = 1.4; g.setLineDash([5, 3]); st.zRes.idx.forEach(i => { const r = run.rows[i]; g.beginPath(); g.moveTo(V.X(r[h.x1]), V.Y(r[h.y1])); g.lineTo(V.X(r[h.x2]), V.Y(r[h.y2])); g.stroke(); }); g.setLineDash([]); }
       if (sel != null && run.rows[sel]) { const r = run.rows[sel]; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = base0 + 5; g.beginPath(); g.moveTo(V.X(r[h.x1]), V.Y(r[h.y1])); g.lineTo(V.X(r[h.x2]), V.Y(r[h.y2])); g.stroke(); }
     } else curLines(p).forEach(l => { g.strokeStyle = '#64748b'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(V.X(l[0]), V.Y(l[1])); g.lineTo(V.X(l[2]), V.Y(l[3])); g.stroke(); });
     overlay(g, V, run);
@@ -26709,6 +26902,10 @@ function analyse(msg) {
       <div class="s-row"><input type="file" id="gFile" accept=".csv,.txt" style="flex:1"><button class="btn sm" id="gRun">${tr('Hitung korelasi')}</button></div><div id="gOut">${gateHtml()}</div></details>
       ${others.length ? `<details class="net-sty" data-k="ratio"${st.ratioRef ? ' open' : ''}><summary>${tr('Studi rasio (banding hasil lain)')}</summary><p class="s-note">${tr('Rasio = nilai kawasan yang dikaji ÷ nilai kawasan rujukan; mendekati 1,0 berarti pola spasial keduanya berdekatan (buku Perhitungan Sintaksis Ruang §11.6).')}</p>
         <label class="s-fld">${tr('Hasil rujukan')}<select id="rRef"><option value="">—</option>${others.map(r => `<option value="${r.id}"${st.ratioRef === r.id ? ' selected' : ''}>${esc((r.src || 'OSM') + ' · ' + r.id)}</option>`).join('')}</select></label><div id="rOut">${ratioHtml(run)}</div></details>` : ''}
+      ${seg ? `<details class="net-sty" data-k="cbd"${st.zRes ? ' open' : ''}><summary>${tr('Rasio zona CBD/kawasan historis')}</summary>
+        <p class="s-note">${tr('Tutuko dkk. (2022): rasio konektivitas = konektivitas maksimum ruas di zona CBD ÷ konektivitas maksimum seluruh peta aksial; rasio integrasi = Integration [HH] maksimum zona ÷ maksimum seluruh peta. Dilengkapi rerata Mean Depth dan R² panjang garis–konektivitas, lalu dibandingkan dengan Malang, Melaka, dan Kanazawa. Pakai peta aksial (garis paling sedikit) seperti kajian aslinya.')}</p>
+        <div class="s-row"><label class="s-fld">${tr('Radius zona dari titik lokasi (m)')}<input type="number" id="zR" min="0" step="50" value="${st.zR}"></label><label class="s-fld" style="flex:1">${tr('Nama jalan zona (opsional, pisahkan dengan koma)')}<input id="zNm" value="${esc(st.zNm)}" placeholder="Basuki Rahmat, Kayutangan"></label><button class="btn sm" id="zRun" style="align-self:end">${tr('Hitung rasio')}</button></div>
+        <div id="zOut">${zoneHtml(run)}</div></details>` : ''}
       ${seg ? `<details class="net-sty" data-k="attr"><summary>${tr('Atribut tambahan per ruas')}</summary><p class="s-note">${tr('Tambahkan kolom untuk dikorelasikan dengan nilai sintaksis di tab Grafik (kajian tata guna lahan CBD dan RTH/NDVI, buku Perhitungan Sintaksis Ruang Bab 15–16).')}</p>
         <div class="s-row"><label class="s-fld" style="flex:1">${tr('Jarak penyangga POI (m)')}<input type="number" id="xBuf" min="5" value="${st.poiBuf}"></label><button class="btn ghost sm" id="xPoi" style="align-self:end">+ ${tr('Jumlah POI')}</button>
         <button class="btn ghost sm" id="xNdvi" style="align-self:end"${hasL ? '' : ` disabled title="${tr('Muat citra Landsat di menu Indikator & UQI › Satelit')}"`}>+ NDVI</button></div></details>` : ''}`;
@@ -26730,6 +26927,7 @@ function analyse(msg) {
     on('#gFile', 'change', async e => { const f = e.target.files[0]; if (!f) return; st.gateTxt = await f.text(); $('#gTxt').value = st.gateTxt; gateCalc(true); });
     on('#gRun', 'click', () => { st.gateTxt = $('#gTxt').value; gateCalc(true); }); on('#gSug', 'click', gateSuggest); on('#gSheet', 'click', gateSheet);
     on('#rRef', 'change', e => { st.ratioRef = e.target.value; $('#rOut').innerHTML = ratioHtml(RUN[tab]); });
+    on('#zR', 'change', e => st.zR = Math.max(0, +e.target.value || 0)); on('#zNm', 'change', e => st.zNm = e.target.value); on('#zRun', 'click', () => { st.zR = Math.max(0, +$('#zR').value || 0); st.zNm = $('#zNm').value; zoneCalc(); });
     on('#xBuf', 'change', e => st.poiBuf = +e.target.value || 50); on('#xPoi', 'click', () => addAttr('poi')); on('#xNdvi', 'click', () => addAttr('ndvi'));
     if (RUN[tab] && RUN[tab].mode === 'AKSES') setTimeout(drawLorenz, 0);
   }
@@ -26757,6 +26955,25 @@ function analyse(msg) {
   }
   function gateSheet() { const R = st.gateRes, M = R ? R.M : ''; const rows = st.gates.map((g, k) => [k + 1, '"' + (g.name || '').replace(/"/g, '""') + '"', g.lat, g.lng, R && isFinite(R.vals[k]) ? +R.vals[k].toPrecision(6) : '', '', '', '', '', '', isFinite(g.count) ? g.count : ''].join(','));
     dl('lembar-gate-count.csv', '﻿' + ['No', 'Nama', 'lat', 'lng', '"' + M + '"', 'Hari kerja pagi (5 mnt)', 'Hari kerja siang (5 mnt)', 'Hari kerja sore (5 mnt)', 'Akhir pekan pagi (5 mnt)', 'Akhir pekan sore (5 mnt)', 'Rata-rata per jam'].join(',') + '\r\n' + rows.join('\r\n') + '\r\n', 'text/csv'); }
+  // zona CBD/historis: ruas yang titik tengahnya dalam radius dari titik lokasi dan/atau ≤ 20 m dari jalan OSM bernama
+  function zoneCalc() {
+    const run = RUN[tab], p = P(); if (!run || !p || run.h.x1 === undefined) return; const names = st.zNm.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+    const segs = []; if (names.length) ((p.site && p.site.roads) || []).filter(r => r.name && names.some(n => r.name.toLowerCase().includes(n))).forEach(r => { const L = r.line.map(q => { const l = G2L(q[0], q[1], p.origin); return [l.u, l.v]; }); for (let i = 1; i < L.length; i++) segs.push([L[i - 1], L[i]]); });
+    if (names.length && !segs.length) { st.zRes = { err: tr('Nama jalan tidak ditemukan di data jalan OSM proyek ini.') }; $('#zOut').innerHTML = zoneHtml(run); return; }
+    const dseg = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); };
+    const inZ = i => { const [u, v] = unitXY(run, i); if (st.zR > 0 && Math.hypot(u, v) > st.zR) return false; if (segs.length) return segs.some(s2 => dseg(u, v, s2[0], s2[1]) <= 20); return st.zR > 0; };
+    const R = NX().zoneRatio(run.rows, run.h, inZ); st.zRes = R; st.zRun = run; $('#zOut').innerHTML = zoneHtml(run); drawSoon();
+  }
+  function zoneHtml(run) {
+    const R = st.zRes; if (!R || st.zRun !== run) return ''; if (R.err) return `<p class="s-note" style="color:#b91c1c">${esc(R.err)}</p>`;
+    if (!R.zon.n) return `<p class="s-note" style="color:#b91c1c">${tr('Tidak ada ruas di zona. Perbesar radius atau periksa nama jalan.')}</p>`;
+    const k = R.keys, f2 = v => isFinite(v) ? fmt(v, 2) : '–', row = (c, a, b) => `<tr><td>${c}</td>${a.map(x => `<td class="n">${x}</td>`).join('')}${b ? `<td class="n">${b}</td>` : ''}</tr>`;
+    return `<div class="net-scroll"><table class="ix-t"><tr><th>${tr('Kota/kawasan')}</th><th>${tr('Konektivitas maks.')}</th><th>Integration [HH] ${tr('maks.')}</th><th>Mean Depth</th><th>${tr('Konektivitas zona')}</th><th>${tr('Integrasi zona')}</th><th>${tr('Rasio konektivitas')}</th><th>${tr('Rasio integrasi')}</th><th>R² ${tr('panjang–konektivitas')}</th></tr>
+      <tr style="background:#ecfdf5"><td><b>${tr('Proyek ini')}</b> (${R.zon.n} ${tr('ruas zona')})</td><td class="n">${fmt(R.sys.conn, 0)}</td><td class="n">${f2(R.sys.int)}</td><td class="n">${f2(R.sys.md)}</td><td class="n">${fmt(R.zon.conn, 0)}</td><td class="n">${f2(R.zon.int)}</td><td class="n"><b>${f2(R.rConn)}</b></td><td class="n"><b>${f2(R.rInt)}</b></td><td class="n">${isFinite(R.r2) ? fmt(R.r2, 3) : '–'}</td></tr>
+      ${NX().CBD_REF.map(c => `<tr><td>${esc(tr(c.city))}</td><td class="n">${c.conn}</td><td class="n">${f2(c.int)}</td><td class="n">${f2(c.md)}</td><td class="n">${c.zConn}</td><td class="n">${f2(c.zInt)}</td><td class="n">${f2(c.rConn)}</td><td class="n">${f2(c.rInt)}</td><td class="n">${fmt(c.r2, 3)}</td></tr>`).join('')}</table></div>
+      ${run.mode !== 'AXIAL' ? `<p class="s-note" style="color:#b45309">${tr('Hasil ini dari analisis segmen (angular). Kajian asli memakai peta aksial dengan Integration [HH]; pilih Representasi = Axial lalu jalankan ulang agar angka dapat dibandingkan.')}</p>` : ''}
+      <p class="s-note">${tr('Kolom yang dipakai')}: ${[k.kc, k.ki, k.kd, k.kl].filter(Boolean).map(esc).join(' · ')}. ${tr('Ruas zona ditandai garis hitam di peta. Baris Malang, Melaka, dan Kanazawa dari Tutuko dkk. (2022) Tabel 2 dan Gambar 15 (peta aksial resolusi rendah, DepthMapX 0.8). Bandingkan hanya bila jenis peta, skala, dan cakupan sebanding; peta jalan OSM (segmen) memberi angka yang berbeda dari peta aksial.')}</p>`;
+  }
   function ratioHtml(run) {
     const ref = RUNS.find(r => r.id === st.ratioRef); if (!run || !ref) return ''; const T = NX().ratioTable(run, ref), want = /^(Connectivity|Mean Depth|Integration \[HH\]|NAIN|NACH|T1024 Integration|T1024 Choice|Choice)( R?\w+)?$/;
     const rows = T.filter(t => want.test(t.m)).concat(T.filter(t => !want.test(t.m))).slice(0, 14);
@@ -27028,7 +27245,7 @@ function analyse(msg) {
   }
   function relStrips() { $$('.x-rel[data-rel]').forEach(el => { el.innerHTML = relHtml(el.dataset.rel === 'cat' ? S.menu : el.dataset.rel); }); }
   // peta warna ringkas per kategori; semua pilihan tampil bila Opsi lanjutan aktif
-  const FIELD_CAT = { koridor: ['none', 'LST', 'lux', 'ped'], iklim: ['LST', 'TaF', 'UTCIF', 'HIF', 'SVF', 'NDVI', 'LSTSAT'], cahaya: ['lux', 'none'], mobilitas: ['ped', 'NOISE', 'NOX', 'PM10', 'none'], sensor: ['TaF', 'LST', 'lux', 'ped', 'NOISE', 'NOX'], laporan: [] };
+  const FIELD_CAT = { koridor: ['none', 'LST', 'lux', 'ped'], iklim: ['LST', 'TaF', 'UTCIF', 'HIF', 'SVF', 'NDVI', 'LSTSAT'], cahaya: ['lux', 'none'], mobilitas: ['ped', 'NOISE', 'NOX', 'PM10', 'CO2', 'none'], sensor: ['TaF', 'LST', 'lux', 'ped', 'NOISE', 'NOX'], laporan: [] };
   function fieldFilter(cat) {
     const keep = FIELD_CAT[cat] || null;
     $$('#sFields .s-fopt').forEach(l => { const v = l.querySelector('input').value; l.classList.toggle('adv-only', !!keep && keep.indexOf(v) < 0 && !l.querySelector('input').checked); });
