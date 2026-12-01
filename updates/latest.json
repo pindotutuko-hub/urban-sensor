@@ -1,7 +1,7 @@
 {
-  "version": "2.5.55",
+  "version": "2.5.56",
   "electron": 38,
-  "asar": "app-e38-2.5.55.asar.bin",
-  "size": 36738748,
-  "notes": "Menu aplikasi Berkas/Sunting/Tampilan/Bantuan: Baru, Buka, Simpan, Simpan sebagai, Impor, Ekspor, Urungkan/Ulangi, Salin/Tempel, Cari, Cari & ganti."
+  "asar": "app-e38-2.5.56.asar.bin",
+  "size": 36743762,
+  "notes": "Pembaruan OTA kini juga untuk Windows (versi zip); panduan pemasangan Windows."
 }
