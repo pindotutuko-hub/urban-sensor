@@ -1194,6 +1194,7 @@ body[data-view="jaringan"] #vNet{display:block}
 .net-zoom button.on{background:#0f766e;color:#fff;border-color:#0f766e}.net-zoom button[data-z="names"]{font-size:12px;font-weight:700}
 .net-stat-t{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;background:#e0f2fe;color:#075985;font-size:11px;text-decoration:none}
 .brand .mark.mark-logo{background:none;padding:0}.brand .mark.mark-logo svg{display:block;border-radius:9px}
+.r-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:12px;line-height:1.5}
 
 </style>
 <style id="usSplashCss">
@@ -14867,17 +14868,26 @@ return a / b;`,fee=`
   }
   function polyCentroid(poly) { const o = poly[0]; let a = 0, x = 0, y = 0; for (let i = 0; i < poly.length; i++) { const p = [poly[i][0] - o[0], poly[i][1] - o[1]], qq = poly[(i + 1) % poly.length], q = [qq[0] - o[0], qq[1] - o[1]], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; } return a ? [o[0] + x / (3 * a), o[1] + y / (3 * a)] : poly[0]; }
   function inPolyLL(lat, lng, poly) { return US.inPoly(lat, lng, poly); }
+  function greenKind(t) {
+    if (t.natural === 'water') return 'water'; if (t.natural === 'wetland') return 'grass';
+    if (/^(forest|orchard)$/.test(t.landuse || '') || t.natural === 'wood') return 'tree';
+    if (t.leisure === 'pitch' && /^(asphalt|concrete|paved|paving_stones|tartan|clay|artificial_turf)$/.test(t.surface || '')) return null;
+    if (/^(grass|meadow|village_green|recreation_ground|cemetery|allotments|plant_nursery)$/.test(t.landuse || '') || /^(park|garden|pitch|golf_course|playground|nature_reserve|common)$/.test(t.leisure || '') || /^(scrub|grassland|heath)$/.test(t.natural || '')) return 'grass';
+    return null;
+  }
   async function buildings(lat, lng, radius) {
     const A = `(around:${radius | 0},${lat},${lng})`;
-    const j = await overpass(`[out:json][timeout:50];(way["building"]${A};way["building:part"]${A};relation["building"]${A};relation["building:part"]${A};node["natural"="tree"]${A};way["natural"="tree_row"]${A};way["footway"="sidewalk"]${A};way["highway"="footway"]${A};way["highway"="pedestrian"]${A};);out tags geom;`);
-    const outl = [], parts = [], trees = [], walks = [];
+    const j = await overpass(`[out:json][timeout:50];(way["building"]${A};way["building:part"]${A};relation["building"]${A};relation["building:part"]${A};node["natural"="tree"]${A};way["natural"="tree_row"]${A};way["footway"="sidewalk"]${A};way["highway"="footway"]${A};way["highway"="pedestrian"]${A};way["landuse"~"^(grass|forest|meadow|village_green|recreation_ground|orchard|cemetery|allotments|plant_nursery)$"]${A};relation["landuse"~"^(grass|forest|meadow)$"]${A};way["leisure"~"^(park|garden|pitch|golf_course|playground|nature_reserve|common)$"]${A};relation["leisure"~"^(park|garden)$"]${A};way["natural"~"^(wood|scrub|grassland|heath|water|wetland)$"]${A};relation["natural"~"^(wood|water)$"]${A};);out tags geom;`);
+    const outl = [], parts = [], trees = [], walks = [], greens = [];
     const num = (v, d) => { const x = parseH(v); return x == null || !isFinite(x) ? d : x; };
     j.elements.forEach(e => {
       const t = e.tags || {};
       if (t.natural === 'tree' && e.type === 'node') { trees.push({ lat: +e.lat.toFixed(7), lng: +e.lon.toFixed(7), h: num(t.height, 8), r: num(t.diameter_crown, 6) / 2, est: t.height == null, sp: t.species || t['species:id'] || t.genus || '' }); return; }
       if (t.natural === 'tree_row' && e.geometry) { const g = e.geometry; for (let i = 1; i < g.length; i++) { const d = US.haversine(g[i - 1].lat, g[i - 1].lon, g[i].lat, g[i].lon), n = Math.max(1, Math.round(d / 7)); for (let k = 0; k < n; k++) { const f = k / n; trees.push({ lat: +(g[i - 1].lat + (g[i].lat - g[i - 1].lat) * f).toFixed(7), lng: +(g[i - 1].lon + (g[i].lon - g[i - 1].lon) * f).toFixed(7), h: num(t.height, 8), r: 3, est: true, sp: 'deret pohon' }); } } return; }
       if ((t.footway === 'sidewalk' || t.highway === 'footway' || t.highway === 'pedestrian') && e.type === 'way' && e.geometry && !t.building) { walks.push({ line: e.geometry.map(p => [+p.lat.toFixed(7), +p.lon.toFixed(7)]), w: num(t.width, t.footway === 'sidewalk' ? 2 : 1.8), sidewalk: t.footway === 'sidewalk', est: t.width == null }); return; }
-      if (!t.building && !t['building:part']) return;
+      // tutupan hijau/biru OSM (hutan, taman, rumput, lapangan, air) — untuk tutupan RTH, perkiraan LST, dan pohon di kawasan berhutan
+      if (!t.building && !t['building:part']) { const gk = greenKind(t); if (gk) { const addG = g => { if (g && g.length >= 4) greens.push({ kind: gk, tag: t.landuse || t.leisure || t.natural, name: t.name || '', poly: g.map(p => [+p.lat.toFixed(7), +p.lon.toFixed(7)]) }); };
+          if (e.type === 'way') addG(e.geometry); else if (e.type === 'relation' && e.members) e.members.filter(m => m.role === 'outer' && m.geometry).forEach(m => addG(m.geometry)); } return; }
       const isPart = !!t['building:part'] && !t.building;
       const add = (geom, id) => {
         if (!geom || geom.length < 4) return; const poly = geom.map(p => [p.lat, p.lon]);
@@ -14892,7 +14902,10 @@ return a / b;`,fee=`
       o.parts = parts.filter(p => { const c = polyCentroid(p.poly); return inPolyLL(c[0], c[1], o.poly); }).map(p => p.id);
       parts.forEach(p => { if (o.parts.includes(p.id)) p.parent = o.id; });
     });
-    return { outlines: outl, parts, all: outl.concat(parts), trees, walks, count: j.elements.length };
+    // pohon perkiraan di poligon hutan/kebun (jarak 10 m, maks. 3.000) — OSM jarang memetakan pohon satu per satu
+    let nGen = 0; greens.filter(g => g.kind === 'tree').forEach(g => { const la = g.poly.map(q => q[0]), ln = g.poly.map(q => q[1]), lat0 = Math.min(...la), lat1 = Math.max(...la), lng0 = Math.min(...ln), lng1 = Math.max(...ln), dla = 10 / 111320, dln = 10 / (111320 * Math.cos(lat0 * Math.PI / 180));
+      for (let a = lat0 + dla / 2; a < lat1 && nGen < 3000; a += dla) for (let b = lng0 + dln / 2; b < lng1 && nGen < 3000; b += dln) if (inPolyLL(a, b, g.poly) && Math.hypot((a - lat) * 111320, (b - lng) * 111320 * Math.cos(lat * Math.PI / 180)) <= radius) { trees.push({ lat: +a.toFixed(7), lng: +b.toFixed(7), h: 10, r: 3.5, est: true, gen: true, sp: '' }); nGen++; } });
+    return { outlines: outl, parts, all: outl.concat(parts), trees, walks, greens, count: j.elements.length };
   }
   // daftar prisma untuk perhitungan: outline tanpa part, plus semua part
   function flatten(B) {
@@ -16160,6 +16173,8 @@ return a / b;`,fee=`
     if (!src.length) {
       const EXC = [8, 15, 12, 0];
       for (let k = 0; k < out.length; k++) out[k] = G.cls[k] === 3 ? NaN : TaR + EXC[G.cls[k]];
+      // tutupan hijau/biru OSM eksisting (asumsi kasar sejenis): rumput/taman +4 °C, pohon/hutan +2 °C, air +0 °C di atas suhu udara
+      const GL = greenLocal(P); if (GL.length) { const GEX = { grass: 4, tree: 2, water: 0 }; for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const k = j * G.nx + i; if (G.cls[k] === 3 || G.cls[k] === 1) continue; const [u, v] = cellUV(G, i, j), gk = greenAt(GL, u, v); if (gk) out[k] = TaR + GEX[gk]; } }
       const base0 = out.slice(), L0 = bgiLocal(P);
       if (L0.length) for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) { const k = j * G.nx + i; if (G.cls[k] === 3) continue; const [u, v] = cellUV(G, i, j); out[k] += bgiDelta(L0, u, v); }
       return { field: out, base: base0, bgi: L0.length, n: 0, est: true, src: 'perkiraan material (tanpa titik CFD)' + (L0.length ? ' + ' + L0.length + ' intervensi biru-hijau' : '') };
@@ -16222,6 +16237,14 @@ return a / b;`,fee=`
     pave: { label: 'Perkerasan / bangunan baru (beban panas)', dLST: 2.0, reach: 8, color: '#8D6E63' },
   };
   function bgiCoef(P, k) { const c = (P.bgiCoef || {})[k] || {}, d = BGI_TYPES[k]; return { dLST: isFinite(+c.dLST) ? +c.dLST : d.dLST, reach: isFinite(+c.reach) ? +c.reach : d.reach }; }
+  // tutupan hijau/biru eksisting dari OSM (P.site.greens): { kind: 'tree'|'grass'|'water', r, u0..v1 } — disimpan sementara per array
+  let GC = null;
+  function greenLocal(P) {
+    const G = (P.site && P.site.greens) || []; if (GC && GC.g === G && GC.o === P.origin) return GC.L; const E = US();
+    const L = G.filter(g => (g.poly || []).length >= 3).map(g => { const r = g.poly.map(q => { const l = E.geoToLocal(q[0], q[1], P.origin); return [l.u, l.v]; }); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; r.forEach(p => { u0 = Math.min(u0, p[0]); u1 = Math.max(u1, p[0]); v0 = Math.min(v0, p[1]); v1 = Math.max(v1, p[1]); }); return { kind: g.kind, tag: g.tag, r, u0, u1, v0, v1 }; });
+    GC = { g: G, o: P.origin, L }; return L;
+  }
+  function greenAt(L, u, v) { for (const f of L) if (u >= f.u0 && u <= f.u1 && v >= f.v0 && v <= f.v1 && pip(u, v, f.r)) return f.kind; return null; }
   function bgiLocal(P) {
     const E = US();
     return (P.bgi || []).filter(b => b.on !== false && BGI_TYPES[b.kind] && (b.poly || []).length >= 3).map(b => {
@@ -16567,7 +16590,7 @@ return a / b;`,fee=`
 
   const USIM = { solarPos, clearSkyGHI, sunDirLocal, airTemp, rhFromTd, dewPoint, heatIndex, hiClass, HI_CLASSES, windAt, makeGrid, sampleGrid, shadeGrid, lstRefField, lbm, airHeat,
     PROFILES, MOBILITY_DEFAULT, attractiveness, comfortFactor, LOS, losOf, bprSpeed, poles, DIM_PRESETS, isDark, prepare, windField, hourFields, mobility, calibration, hotspots, dimming,
-    SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, wxUrls, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
+    greenLocal, greenAt, SENSOR_TYPES, recommendSensors, NOISE_STD, EF, AIR_STD, crtnL10, crtnDist, laeqFromL10, sigmaZ, lineEmission, envGeom, envHour, fetchWeather, wxUrls, CLIMATE_PRESETS, lumUV, cellUV, fromGrid, toGrid, BGI_TYPES, bgiCoef, bgiLocal, bgiDelta, bgiTrees, bgiImpact, OBS_VARS, parseObs, validate, calOff };
   if (typeof module !== 'undefined' && module.exports) module.exports = USIM; else root.USIM = USIM;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -21299,7 +21322,14 @@ window.US_EN = {
   "Kawasan besar: data OSM tidak diambil otomatis saat membuka aplikasi. Tekan Ambil data OSM bila diperlukan.": "Large area: OSM data is not fetched automatically when the app opens. Press Fetch OSM data when needed.",
   "Batalkan kawasan yang terlalu besar: hapus proyek tersimpan dan buka kembali contoh awal": "Undo an area that is too large: delete the saved project and reopen the starting example",
   "Reset ke awal": "Reset to start",
-  "Reset ke awal? Proyek tersimpan di peramban ini dihapus dan aplikasi dibuka kembali dengan contoh awal. Simpan proyek lebih dulu (Berkas › Simpan proyek) bila masih diperlukan.": "Reset to start? The project saved in this browser is deleted and the app reopens with the starting example. Save the project first (File › Save project) if you still need it."
+  "Reset ke awal? Proyek tersimpan di peramban ini dihapus dan aplikasi dibuka kembali dengan contoh awal. Simpan proyek lebih dulu (Berkas › Simpan proyek) bila masih diperlukan.": "Reset to start? The project saved in this browser is deleted and the app reopens with the starting example. Save the project first (File › Save project) if you still need it.",
+  "Angka ini dihitung dari data OpenStreetMap (OSM)": "These figures are computed from OpenStreetMap (OSM) data",
+  "pohon terpetakan": "mapped trees",
+  "pohon perkiraan di poligon hutan/kebun": "estimated trees in wood/orchard polygons",
+  "poligon hijau/biru (taman, rumput, lapangan, hutan, air)": "green/blue polygons (parks, grass, pitches, woods, water)",
+  "Kelengkapan OSM berbeda antarkota; pohon, rumput, dan halaman yang belum dipetakan tidak terhitung, sehingga tutupan hijau bisa lebih rendah daripada kenyataan. Bandingkan dengan citra (NDVI Landsat di menu Indikator & UQI › Satelit) atau tambahkan poligon lewat Intervensi biru-hijau.": "OSM completeness differs between cities; trees, grass and yards that are not mapped are not counted, so green cover may be lower than in reality. Compare with imagery (Landsat NDVI in Indicators & UQI › Satellite) or add polygons via Blue-green interventions.",
+  "Data OSM proyek ini diambil sebelum versi 2.5.44: tekan Ambil data OSM di menu Koridor agar taman, rumput, lapangan, dan hutan ikut terhitung.": "This project's OSM data was fetched before version 2.5.44: press Fetch OSM data in the Corridor menu so that parks, grass, pitches and woods are counted.",
+  "Data peta dari OpenStreetMap dan sumber terbuka lain belum tentu lengkap atau mutakhir, misalnya pohon, rumput, taman, fasilitas, dan tinggi bangunan. Hasil yang bergantung pada data tersebut (tutupan hijau, suhu, aksesibilitas, space syntax) dapat berbeda dari kenyataan; periksa dan lengkapi data sebelum menarik kesimpulan.": "Map data from OpenStreetMap and other open sources are not necessarily complete or up to date, e.g. trees, grass, parks, facilities and building heights. Results that depend on these data (green cover, temperature, accessibility, space syntax) may differ from reality; check and complete the data before drawing conclusions."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23614,7 +23644,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       if (rb.status !== 'fulfilled') throw rb.reason; const B = rb.value, X = rx.status === 'fulfilled' ? rx.value : { roads: [], pois: [], lamps: [] };
       if (seq !== st.osmSeq || P() !== pid) return; // permintaan lama (lokasi sudah berganti)
       const flat = USITE.flatten(B).map(b => ({ id: b.id, poly: b.poly.map(q => [+q[0].toFixed(7), +q[1].toFixed(7)]), h0: Math.round(b.h0 * 10) / 10, h1: Math.round(b.h1 * 10) / 10, est: b.est, name: b.name, kind: b.kind, heritage: b.heritage, hidden: !!b.hidden, ...(b.tags ? { tags: b.tags } : {}) }));
-      p.site.buildings = flat; p.site.trees = B.trees; p.site.walks = B.walks;
+      p.site.buildings = flat; p.site.trees = B.trees; p.site.walks = B.walks; p.site.greens = B.greens || [];
       if (X.roads.length) { p.site.roads = X.roads; p.site.roadGeo = X.roads.filter(r => /trunk|primary|secondary|tertiary/.test(r.hw)).map(r => r.line); if (!p.site.roadGeo.length) p.site.roadGeo = X.roads.map(r => r.line); } const main = X.roads.find(r => /trunk|primary|secondary/.test(r.hw)); if (main) p.site.roadHalf = main.w / 2;
       if (rx.status === 'fulfilled') { p.site.pois = X.pois; p.site.osmLamps = X.lamps; } if (p.site.mode === 'param') p.site.mode = 'param+ctx'; p.site.fetched = new Date().toISOString();
       $('#sOsmNote').textContent = `${flat.filter(b => !b.hidden).length} ${tr('bangunan')}, ${X.roads.length} ${tr('ruas jalan')}, ${B.trees.length} ${tr('pohon')}, ${X.pois.length} POI · © OpenStreetMap` + (rad > radB ? ' · ' + tr('bangunan dibatasi radius 1,5 km') : '');
@@ -24329,12 +24359,12 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
   function cover(p, R, ui) {
     const b = ui.areaBounds(); if (!b) return null; const C = ui.areaCorners(b);
     const xs = C.map(c => c[0]), ys = C.map(c => c[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const L = USIM.bgiLocal(p) || [], trees = ((R && R.trees) || []).concat(USIM.bgiTrees(p) || []);
+    const GL = USIM.greenLocal ? USIM.greenLocal(p) : [], L = (USIM.bgiLocal(p) || []).map(q => q.kind ? q : Object.assign({}, q, { kind: q.b && q.b.kind })), trees = ((R && R.trees) || []).concat(USIM.bgiTrees(p) || []);
     const step = Math.max(2, Math.sqrt((x1 - x0) * (y1 - y0) / 60000));
     let n = 0, g = 0, w = 0, t = 0, gr = 0, pave = 0;
     for (let y = y0 + step / 2; y < y1; y += step) for (let x = x0 + step / 2; x < x1; x += step) {
       if (!pip(x, y, C)) continue; n++;
-      const k = (L.find(q => pip(x, y, q.r)) || {}).kind;
+      const k = (L.find(q => x >= q.u0 && x <= q.u1 && y >= q.v0 && y <= q.v1 && pip(x, y, q.r)) || {}).kind || (GL.length ? USIM.greenAt(GL, x, y) : null);
       if (k === 'water') { w++; continue; }
       if (k === 'grass' || k === 'tree') { g++; if (k === 'grass') gr++; else t++; continue; }
       if (trees.some(q => (q.u - x) ** 2 + (q.v - y) ** 2 <= (q.r || 3) ** 2)) { g++; t++; continue; }
@@ -27021,6 +27051,9 @@ function analyse(msg) {
   }
   function rthArea() {
     const A = window.US_APP, U = window.US_SIMPLE, nat = $('#rthNative'); if (!A || !U || !window.URTH) { nat.innerHTML = '<p>…</p>'; return; }
+    // catatan sumber data: tutupan dihitung dari data OSM yang kelengkapannya berbeda antarkota
+    const dataNote = p => { const S = p.site || {}, T = S.trees || [], gen = T.filter(t => t.gen).length, G = S.greens;
+      return `<div class="r-warn"><b>ⓘ ${tr('Catatan data')}</b> ${tr('Angka ini dihitung dari data OpenStreetMap (OSM)')}: ${T.length - gen} ${tr('pohon terpetakan')}${gen ? `, ${gen} ${tr('pohon perkiraan di poligon hutan/kebun')}` : ''}, ${Array.isArray(G) ? G.length : 0} ${tr('poligon hijau/biru (taman, rumput, lapangan, hutan, air)')}. ${tr('Kelengkapan OSM berbeda antarkota; pohon, rumput, dan halaman yang belum dipetakan tidak terhitung, sehingga tutupan hijau bisa lebih rendah daripada kenyataan. Bandingkan dengan citra (NDVI Landsat di menu Indikator & UQI › Satelit) atau tambahkan poligon lewat Intervensi biru-hijau.')}${Array.isArray(G) ? '' : ` <b>${tr('Data OSM proyek ini diambil sebelum versi 2.5.44: tekan Ambil data OSM di menu Koridor agar taman, rumput, lapangan, dan hutan ikut terhitung.')}</b>`}</div>`; };
     const p = A.P, o = p.origin || {}, b = URTH.bwpAt(+o.lat, +o.lng), c = URTH.cover(p, A.R, U);
     const pct = c && c.area ? 100 * c.green / c.area : NaN, need20 = c ? 0.2 * c.area : 0, gap = c ? Math.max(0, need20 - c.green) : 0;
     const bw = b ? (() => { const need = b.luas_km2 * 100 * 0.3, pub = b.luas_km2 * 100 * 0.2, t = URTH.D.taman[b.id] || { n: 0, m2: 0 }, mp = URTH.D.mp2012[b.id];
@@ -27042,7 +27075,7 @@ function analyse(msg) {
           <tr><td>💧 ${tr('Badan air (ruang biru)')}</td><td class="n">${fmt(c.water, 0)} m²</td></tr></table>
         ${gap > 0 ? `<p>${tr('Kekurangan terhadap 20 %')}: <b>${fmt(gap, 0)} m²</b> ≈ <b>${Math.ceil(gap / 50)}</b> ${tr('pohon peneduh (tajuk ±50 m²)')}.</p>` : `<p>${tr('Area ini sudah memenuhi 20 % tutupan hijau publik.')}</p>`}
         <div class="s-row"><button class="btn sm" data-go="iklim!bgi">🌳 ${tr('Tambah RTH (intervensi biru-hijau)')}</button><button class="btn ghost sm" data-go="iklim!field:LST">▶ ${tr('Lihat pengaruh ke suhu')}</button><button class="btn ghost sm" id="rthRef">↻ ${tr('Hitung ulang')}</button></div>
-        <p class="s-note">${tr('Pendekatan: sampel grid di area simulasi; hijau = poligon pohon/rumput dari Intervensi biru-hijau + tajuk pohon OSM/model. RTH privat (pekarangan) dan atap hijau belum terhitung. Indikatif.')}</p>`
+        <p class="s-note">${tr('Pendekatan: sampel grid di area simulasi; hijau = poligon pohon/rumput dari Intervensi biru-hijau + tajuk pohon OSM/model. RTH privat (pekarangan) dan atap hijau belum terhitung. Indikatif.')}</p>${dataNote(p)}`
         : `<p class="s-note">${tr('Area simulasi belum tersedia.')} <button class="lnk" data-go="koridor">${tr('Pilih lokasi di menu Koridor')} ›</button></p>`}</div>
       ${bw}
       <div class="r-card"><div class="r-h">${tr('Ketentuan RTH privat (pekarangan)')}</div>
@@ -27106,6 +27139,7 @@ function analyse(msg) {
     'Data dan layanan pihak ketiga (OpenStreetMap, Overture Maps, Google Maps/Map Tiles, Cesium ion, Open-Meteo, portal CCTV Pemerintah Kota Malang, ThingSpeak) tunduk pada lisensi dan ketentuan pemiliknya. Pengguna bertanggung jawab mematuhi ketentuan tersebut, termasuk kunci API yang dimasukkan sendiri.',
     'Penghitung CCTV memproses bingkai video di perangkat pengguna untuk hitungan anonim; video tidak direkam atau dikirim ke server oleh aplikasi. Pengguna bertanggung jawab memakai sumber video sesuai izin dan aturan privasi yang berlaku.',
     'Materi menu RTH Kota (SIM RTH Kota Malang) dan Peta Riset (Smart Heritage Urbanism Map) adalah karya Laboratorium Kota dan Permukiman UNMER / Prof. Respati Wikantiyoso dan dipakai dengan atribusi; hak cipta tetap pada pemiliknya. Rumus dan model pihak lain dicantumkan sumbernya di Daftar Pustaka.',
+    'Data peta dari OpenStreetMap dan sumber terbuka lain belum tentu lengkap atau mutakhir, misalnya pohon, rumput, taman, fasilitas, dan tinggi bangunan. Hasil yang bergantung pada data tersebut (tutupan hijau, suhu, aksesibilitas, space syntax) dapat berbeda dari kenyataan; periksa dan lengkapi data sebelum menarik kesimpulan.',
     'Harga satuan perangkat, koefisien intervensi, dan profil lalu lintas adalah asumsi yang harus disesuaikan dengan kondisi setempat.'
   ];
   async function pdfBlob() { // buku tersemat di berkas tunggal; bila tidak ada, ambil dari folder modul/panduan

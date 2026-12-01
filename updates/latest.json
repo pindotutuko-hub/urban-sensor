@@ -1,7 +1,7 @@
 {
-  "version": "2.5.43",
+  "version": "2.5.44",
   "electron": 38,
-  "asar": "app-e38-2.5.43.asar.bin",
-  "size": 36150658,
-  "notes": "Buku panduan akademis ID/EN diperbarui: logo URB SEN di sampul, semua tangkapan layar diambil ulang, gambar layar pembuka, pemecahan masalah (macet/reset, cache versi lama, letak fasilitas), dan riwayat pembaruan penting."
+  "asar": "app-e38-2.5.44.asar.bin",
+  "size": 36164023,
+  "notes": "Tutupan hijau kini membaca poligon taman/rumput/lapangan/hutan/air OSM dan pohon perkiraan di poligon hutan/kebun; catatan data (disklamer) di kartu RTH dan daftar Disklamer; panduan diperbarui. Ambil ulang data OSM untuk proyek lama."
 }
