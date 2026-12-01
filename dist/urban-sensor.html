@@ -1196,6 +1196,12 @@ body[data-view="jaringan"] #vNet{display:block}
 .brand .mark.mark-logo{background:none;padding:0}.brand .mark.mark-logo svg{display:block;border-radius:9px}
 .r-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:12px;line-height:1.5}
 
+.s-key{position:absolute;left:10px;top:10px;z-index:500;background:rgba(244,246,249,.94);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:11.5px;max-width:330px}
+.s-key summary{cursor:pointer;font-weight:600}
+.s-key ul{margin:6px 0 4px;padding-left:2px;list-style:none}.s-key li{margin:3px 0;line-height:1.35}
+.s-key .k-w{display:inline-block;width:18px;height:2px;background:#fff;box-shadow:0 0 0 1px #64748b;vertical-align:middle;margin-right:5px}
+.s-key small{color:var(--mut,#64748b)}
+
 </style>
 <style id="usSplashCss">
 #usSplash{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 35%,#34302F 0%,#151312 72%);color:#F4F1EA;font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease}
@@ -21523,7 +21529,17 @@ window.US_EN = {
   "Informasi pencatatan hak cipta akan menyusul.": "Copyright registration information will follow.",
   "Data, layanan, dan pustaka pihak ketiga tetap menjadi hak pemiliknya dan dipakai sesuai lisensinya; daftar lengkapnya ada di Panduan › Pustaka & lisensi.": "Third-party data, services and libraries remain the property of their owners and are used under their licences; the full list is in Guide › References & licences.",
   "Disklamer penggunaan, hak cipta aplikasi, dan hak pihak ketiga": "Terms of use disclaimer, application copyright and third-party rights",
-  "Tentang & cara mengutip": "About & how to cite"
+  "Tentang & cara mengutip": "About & how to cite",
+  "Ikon kecil bergerak di jalan dan trotoar: pejalan kaki dan kendaraan; jumlahnya mengikuti hasil model per jam.": "Small moving icons on roads and sidewalks: pedestrians and vehicles; their number follows the hourly model results.",
+  "Garis putih bergerak: aliran angin setinggi 1,5 m dari CFD 2D; arah gerak = arah angin, goresan panjang dan cepat = angin kencang.": "Moving white lines: wind flow at 1.5 m height from the 2D CFD; direction of motion = wind direction, long fast streaks = strong wind.",
+  "Lingkaran merah: titik kerumunan pejalan kaki (tingkat pelayanan padat) pada jam ini.": "Red circles: pedestrian crowding hotspots (dense level of service) at this hour.",
+  "Ikon pada tiang lampu: sensor yang diusulkan atau dipasang.": "Icons on lamp poles: proposed or installed sensors.",
+  "Keterangan animasi": "Animation key",
+  "Garis putih bergerak = aliran angin setinggi 1,5 m (CFD 2D). Arah gerak = arah angin; goresan panjang dan cepat = angin kencang, pendek dan lambat = daerah terlindung.": "Moving white lines = wind flow at 1.5 m height (2D CFD). Direction of motion = wind direction; long fast streaks = strong wind, short slow ones = sheltered areas.",
+  "Ikon bergerak di jalan dan trotoar = pejalan kaki dan kendaraan; kepadatannya mengikuti model per jam.": "Moving icons on roads and sidewalks = pedestrians and vehicles; their density follows the hourly model.",
+  "Lingkaran merah = titik kerumunan pejalan kaki (padat) pada jam ini.": "Red circles = pedestrian crowding hotspots (dense) at this hour.",
+  "Ikon pada tiang = sensor usulan.": "Icons on poles = proposed sensors.",
+  "Matikan atau nyalakan di bagian Tampilkan.": "Turn them on or off under Show."
 };
 
 /* potongan kalimat (dipakai bila teks utuh tidak ada di kamus) */
@@ -23358,7 +23374,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       <div class="s-runbar" data-cat="koridor iklim cahaya mobilitas sensor"><button class="btn s-run" id="sRun">▶ ${tr('Jalankan simulasi')}</button><div class="s-prog" id="sProg"><i></i></div><div class="s-note" id="sRunNote"></div></div>
       <div class="s-card"><div class="s-h">${tr('Peta warna')}</div><div id="sFields" class="s-fields"></div>
         <div class="s-h" style="margin-top:8px">${tr('Tampilkan')}</div>
-        <div class="s-chips" id="sLayers"><label><input type="checkbox" data-l="agents" checked> 🚶🚗 ${tr('Pejalan & kendaraan')}</label><label><input type="checkbox" data-l="wind" checked> 🌬 ${tr('Aliran angin')}</label><label><input type="checkbox" data-l="hot" checked> ⭕ ${tr('Titik kerumunan')}</label><label><input type="checkbox" data-l="sensors" checked> 📡 ${tr('Sensor')}</label></div>
+        <div class="s-chips" id="sLayers"><label title="${esc(tr('Ikon kecil bergerak di jalan dan trotoar: pejalan kaki dan kendaraan; jumlahnya mengikuti hasil model per jam.'))}"><input type="checkbox" data-l="agents" checked> 🚶🚗 ${tr('Pejalan & kendaraan')}</label><label title="${esc(tr('Garis putih bergerak: aliran angin setinggi 1,5 m dari CFD 2D; arah gerak = arah angin, goresan panjang dan cepat = angin kencang.'))}"><input type="checkbox" data-l="wind" checked> 🌬 ${tr('Aliran angin')}</label><label title="${esc(tr('Lingkaran merah: titik kerumunan pejalan kaki (tingkat pelayanan padat) pada jam ini.'))}"><input type="checkbox" data-l="hot" checked> ⭕ ${tr('Titik kerumunan')}</label><label title="${esc(tr('Ikon pada tiang lampu: sensor yang diusulkan atau dipasang.'))}"><input type="checkbox" data-l="sensors" checked> 📡 ${tr('Sensor')}</label></div>
         <p class="s-note" id="sFieldHelp"></p></div>
     </aside>
         <main class="s-main">
@@ -23368,7 +23384,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
         <button class="btn ghost sm" id="sPhoto" title="${tr('3D fotorealistik Google (kunci Map Tiles) atau Cesium ion (token gratis)')}">🛰 ${tr('Fotorealistik')}</button>
         <button class="btn ghost sm s-fsonly" id="sTglL" title="${tr('Tampilkan/sembunyikan panel kontrol')}">☰ ${tr('Kontrol')}</button><button class="btn ghost sm s-fsonly" id="sTglR" title="${tr('Tampilkan/sembunyikan panel info')}">📊 ${tr('Info')}</button>
         <button class="btn sm" id="sFull" title="${tr('Layar penuh (F) — kontrol di samping')}">⛶ ${tr('Layar penuh')}</button></div>
-      <div class="s-stage"><div id="sViz" class="s-viz"></div><div id="sMap" class="s-map" hidden></div><div class="s-legend" id="sLegend"></div><div class="s-busy" id="sBusy" hidden></div></div>
+      <div class="s-stage"><div id="sViz" class="s-viz"></div><div id="sMap" class="s-map" hidden></div><details class="s-key" id="sVizKey" hidden><summary>ⓘ ${tr('Keterangan animasi')}</summary><div id="sVizKeyB"></div></details><div class="s-legend" id="sLegend"></div><div class="s-busy" id="sBusy" hidden></div></div>
       <div class="s-time"><span class="s-tlab" title="${tr('Geser untuk mengubah jam simulasi (0–24)')}">🕐 ${tr('Jam')}</span><button class="btn sm" id="sPlay" title="${tr('Putar 24 jam')}">▶</button><span class="s-clock" id="sClock">13.00</span>
         <div class="s-trk"><input type="range" id="sHour" min="0" max="23.5" step="0.5" value="13" title="${tr('Geser ke kanan untuk sore dan malam, ke kiri untuk pagi')}" aria-label="${tr('Jam simulasi')}"><div class="s-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
         <span class="s-qh"><button class="btn ghost sm" data-qh="7" title="${tr('Pagi')} 07.00">🌅</button><button class="btn ghost sm" data-qh="13" title="${tr('Siang')} 13.00">☀️</button><button class="btn ghost sm" data-qh="17" title="${tr('Sore')} 17.00">🌇</button><button class="btn ghost sm" data-qh="20" title="${tr('Malam')} 20.00">🌙</button></span><span class="s-sun" id="sSun"></span></div>
@@ -23622,7 +23638,18 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
       } else { st.viz.setField(null); st.viz.setWind(null); st.viz.setAgents(null); st.viz.setHotspots([]); }
     }
     if (st.view === 'map') drawMap();
-    legend(); kpis(); poleCard();
+    legend(); vizKey(); kpis(); poleCard();
+  }
+  // keterangan simbol bergerak di tampilan 3D (dapat diciutkan; status disimpan)
+  function vizKey() {
+    const el = $('#sVizKey'); if (!el) return; const L = st.layers, on = st.sim && st.view === '3d' && (L.wind || L.agents || L.hot || L.sensors);
+    el.hidden = !on; if (!on) return; if (!el.dataset.init) { el.dataset.init = 1; let o = '1'; try { o = localStorage.getItem('us.vizkey') || '1'; } catch (e) { } el.open = o === '1'; el.ontoggle = () => { try { localStorage.setItem('us.vizkey', el.open ? '1' : '0'); } catch (e) { } }; }
+    const W = st.sim.S && st.sim.S.wind, rows = [];
+    if (L.wind) rows.push(`<li><span class="k-w"></span>${tr('Garis putih bergerak = aliran angin setinggi 1,5 m (CFD 2D). Arah gerak = arah angin; goresan panjang dan cepat = angin kencang, pendek dan lambat = daerah terlindung.')}${W && isFinite(W.uPed) ? ` <b>${fmt(W.uPed, 2)} m/s</b>` : ''}</li>`);
+    if (L.agents) rows.push(`<li>🚶🚗 ${tr('Ikon bergerak di jalan dan trotoar = pejalan kaki dan kendaraan; kepadatannya mengikuti model per jam.')}</li>`);
+    if (L.hot) rows.push(`<li>⭕ ${tr('Lingkaran merah = titik kerumunan pejalan kaki (padat) pada jam ini.')}</li>`);
+    if (L.sensors) rows.push(`<li>📡 ${tr('Ikon pada tiang = sensor usulan.')}</li>`);
+    $('#sVizKeyB').innerHTML = `<ul>${rows.join('')}</ul><small>${tr('Matikan atau nyalakan di bagian Tampilkan.')}</small>`;
   }
   function bindLs() { const b = $('#lgLs'); if (b) b.onclick = autoLandsat; }
   // muat otomatis citra Landsat C2 L2 terbaik (awan terendah, 12 bulan terakhir) untuk area simulasi
@@ -24581,7 +24608,7 @@ padding:7px 14px 7px 10px;border-radius:999px;background:#0f172a;color:#f8fafc;f
     $$('[data-qh]').forEach(b => b.onclick = () => { const h = $('#sHour'); h.value = b.dataset.qh; h.dispatchEvent(new Event('input')); });
     $('#sPlay').onclick = () => { st.play = !st.play; $('#sPlay').textContent = st.play ? '❚❚' : '▶'; if (st.play) tick(); else clearTimeout(st.playT); };
     $$('#sView button').forEach(b => b.onclick = () => { st.view = b.dataset.v; $$('#sView button').forEach(x => x.classList.toggle('on', x === b)); $('#sViz').hidden = st.view !== '3d'; $('#sMap').hidden = st.view !== 'map'; $('#sCam').style.visibility = st.view === '3d' ? '' : 'hidden';
-      if (st.view === 'map') { ensureMap(); setTimeout(() => { st.map.invalidateSize(); const p = P(); st.map.setView([+p.origin.lat, +p.origin.lng], 17); drawMap(); }, 30); } legend(); });
+      if (st.view === 'map') { ensureMap(); setTimeout(() => { st.map.invalidateSize(); const p = P(); st.map.setView([+p.origin.lat, +p.origin.lng], 17); drawMap(); }, 30); } legend(); vizKey(); });
     $$('#sCam button').forEach(b => b.onclick = () => st.viz && st.viz.setCamera(b.dataset.c));
     $$('#sQual button').forEach(b => b.onclick = () => { $$('#sQual button').forEach(x => x.classList.toggle('on', x === b)); st.viz && st.viz.setQuality(b.dataset.q); try { localStorage.setItem('us.q', b.dataset.q); } catch (e) { } });
     const wxNote = async () => { const p = P(); if ($('#sClim').value !== 'nyata' || !p.origin) return; const el = $('#sRunNote');

@@ -1,7 +1,7 @@
 {
-  "version": "2.5.49",
+  "version": "2.5.50",
   "electron": 38,
-  "asar": "app-e38-2.5.49.asar.bin",
-  "size": 36530195,
-  "notes": "Menu baru Disklamer & Hak Cipta di bilah kiri (isi hak cipta menyusul)."
+  "asar": "app-e38-2.5.50.asar.bin",
+  "size": 36544068,
+  "notes": "Kotak Keterangan animasi di tampilan 3D (aliran angin, pejalan & kendaraan, kerumunan, sensor) dan keterangan pada pilihan Tampilkan."
 }
