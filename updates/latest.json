@@ -1,7 +1,7 @@
 {
-  "version": "2.5.56",
+  "version": "2.5.57",
   "electron": 38,
-  "asar": "app-e38-2.5.56.asar.bin",
-  "size": 36743762,
-  "notes": "Pembaruan OTA kini juga untuk Windows (versi zip); panduan pemasangan Windows."
+  "asar": "app-e38-2.5.57.asar.bin",
+  "size": 36742790,
+  "notes": "Tautan dan pilihan menuju GitHub dihapus dari aplikasi; berkas pemasang dibagikan langsung oleh pengembang."
 }
