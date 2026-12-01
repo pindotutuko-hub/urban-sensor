@@ -1,7 +1,7 @@
 {
-  "version": "2.5.60",
+  "version": "2.5.61",
   "electron": 38,
-  "asar": "app-e38-2.5.60.asar.bin",
-  "size": 36768847,
-  "notes": "CCTV Kota Malang tanpa menggeser peta portal: daftar kamera terdekat diambil otomatis, bisa dicari, URL stream langsung diketahui, tombol Hitung membuka tayangan seketika (atau lewat pemutar resmi portal secara otomatis)."
+  "asar": "app-e38-2.5.61.asar.bin",
+  "size": 36771473,
+  "notes": "Menu Disklamer & Hak Cipta memuat data Surat Pencatatan Ciptaan DJKI (nomor pencatatan 001669788)."
 }
