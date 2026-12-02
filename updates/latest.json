@@ -1,7 +1,7 @@
 {
-  "version": "2.5.63",
+  "version": "2.5.64",
   "electron": 38,
-  "asar": "app-e38-2.5.63.asar.bin",
-  "size": 36946630,
-  "notes": "Menu baru Survei Lapangan: lintasan GPS, titik berhenti & dwell time, pemetaan perilaku, perbandingan NACH/NAIN dengan gerak teramati per ruas, basis data terpadu per Segment ID."
+  "asar": "app-e38-2.5.64.asar.bin",
+  "size": 37461571,
+  "notes": "Survei Lapangan lengkap: audit antarmuka hunian, isovist & paparan visual, data sosial & pemetaan partisipatif, klasifikasi Synergy/Coexistence/Conflict/Displacement, kerja lapangan (tim, QR, persetujuan, foto EXIF, sinkron), GeoPackage, dan proyek contoh Kampung Kayutangan."
 }
