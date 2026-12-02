@@ -1,7 +1,9 @@
 {
-  "version": "2.5.66",
+  "version": "2.5.67",
   "electron": 38,
-  "asar": "app-e38-2.5.66.asar.bin",
-  "size": 37553451,
-  "notes": "Rekam GPS langsung di HP peserta, kuesioner di dalam aplikasi, codebook kategori observasi, dan Cloud Supabase (akun, peran koordinator/anggota/pembaca, sinkronisasi)."
+  "asar": "app-e38-2.5.67.asar.bin",
+  "size": 37584254,
+  "notes": "Perbaikan hasil pemeriksaan menyeluruh: pembaruan bertanda tangan, skenario UHI D2/D3, negara & zona waktu, pemetaan sensor IoT, validasi input mobilitas, impor CSV, keamanan Survei & Cloud, tampilan ponsel, dan teks bahasa Inggris.",
+  "sha256": "69396f9f70fb61cdf2a659b3988936a2f426b71ce7be9501581de22c53a28268",
+  "sig": "qz0Z8c4uOcWTrd8JbRi9jqR9XoM95VtzPIY37Piun8rc7BmioZ1OF74dUuFBKzo+LV3BLJQhAE8VnpCHeZLaBA=="
 }
