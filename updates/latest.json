@@ -1,7 +1,7 @@
 {
-  "version": "2.5.64",
+  "version": "2.5.65",
   "electron": 38,
-  "asar": "app-e38-2.5.64.asar.bin",
-  "size": 37461571,
-  "notes": "Survei Lapangan lengkap: audit antarmuka hunian, isovist & paparan visual, data sosial & pemetaan partisipatif, klasifikasi Synergy/Coexistence/Conflict/Displacement, kerja lapangan (tim, QR, persetujuan, foto EXIF, sinkron), GeoPackage, dan proyek contoh Kampung Kayutangan."
+  "asar": "app-e38-2.5.65.asar.bin",
+  "size": 37469957,
+  "notes": "Perbaikan Survei Lapangan hasil pemeriksaan independen (keamanan, waktu kosong, simpanan otomatis, ketepatan analisis, ekspor CSV/GeoPackage, gabung paket tim) dan data hak cipta di Panduan › Disklamer & Hak Cipta."
 }
