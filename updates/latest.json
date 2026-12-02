@@ -1,7 +1,7 @@
 {
-  "version": "2.5.65",
+  "version": "2.5.66",
   "electron": 38,
-  "asar": "app-e38-2.5.65.asar.bin",
-  "size": 37469957,
-  "notes": "Perbaikan Survei Lapangan hasil pemeriksaan independen (keamanan, waktu kosong, simpanan otomatis, ketepatan analisis, ekspor CSV/GeoPackage, gabung paket tim) dan data hak cipta di Panduan › Disklamer & Hak Cipta."
+  "asar": "app-e38-2.5.66.asar.bin",
+  "size": 37553451,
+  "notes": "Rekam GPS langsung di HP peserta, kuesioner di dalam aplikasi, codebook kategori observasi, dan Cloud Supabase (akun, peran koordinator/anggota/pembaca, sinkronisasi)."
 }
