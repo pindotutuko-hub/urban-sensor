@@ -1,7 +1,7 @@
 {
-  "version": "2.5.62",
+  "version": "2.5.63",
   "electron": 38,
-  "asar": "app-e38-2.5.62.asar.bin",
-  "size": 36783953,
-  "notes": "Cara mengutip Urban Sensor dalam riset: format APA 7, IEEE, Harvard, unduh RIS dan BibTeX, serta panduan sitasi di naskah."
+  "asar": "app-e38-2.5.63.asar.bin",
+  "size": 36946630,
+  "notes": "Menu baru Survei Lapangan: lintasan GPS, titik berhenti & dwell time, pemetaan perilaku, perbandingan NACH/NAIN dengan gerak teramati per ruas, basis data terpadu per Segment ID."
 }
