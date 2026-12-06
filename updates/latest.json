@@ -1,9 +1,9 @@
 {
-  "version": "2.5.68",
+  "version": "2.5.69",
   "electron": 38,
-  "asar": "app-e38-2.5.68.asar.bin",
-  "size": 37584184,
-  "notes": "Catatan rujukan pada tafsiran korelasi gate count dihapus.",
-  "sha256": "cd14130babe41b2af4fa0f341ba24e32924e183a2f4ce933fbc4c1279931bc5b",
-  "sig": "2oSGFbWjTF2saDM2D26V8+N8yoTjFfdlHp6w3TIPKT5PrMpSsnOD3dbN3RtRsf0s6TvRRIL7gwcguNB/V79rBQ=="
+  "asar": "app-e38-2.5.69.asar.bin",
+  "size": 37278173,
+  "notes": "Panduan › Video tutorial: video tutorial ±9 menit dengan narasi dan bab per menu; tombol ▶ Video tutorial di Beranda dan menu Bantuan.",
+  "sha256": "76f11e87a0bbb54a0a5c827ebc0891c2c4f8afb26843964e86b4369a109e27a5",
+  "sig": "YP1JHrPK8fK5vnM8DBNdxoam5v3SopTc4r9hIqVLVAR5VCfx9NxLorMfPrjRhZeEKh3vg3M3AwcGl05psDpABA=="
 }
