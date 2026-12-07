@@ -1,9 +1,9 @@
 {
-  "version": "2.5.75",
+  "version": "2.5.76",
   "electron": 38,
-  "asar": "app-e38-2.5.75.asar.bin",
-  "size": 37725150,
-  "notes": "Pejalan kaki tidak lagi berjalan di median/tengah jalan berlajur ganda: sisi dalam dua ruas satu arah sejajar tidak diberi trotoar.",
-  "sha256": "ee74f9c7dc23bed77302dfc8104bc6cf60472bb310986c1a534b3c2bea6a5475",
-  "sig": "GcJCwYd2FGhgVB7jqdJOGbV4hQw0m2aRCI/VbPgx/35CrX4zSmI/+s6isl5kYC5oxDqsXvcMGgtUUoMUc4MdDA=="
+  "asar": "app-e38-2.5.76.asar.bin",
+  "size": 37817106,
+  "notes": "Menu baru VR Jalan: walkthrough pejalan kaki, mobil, dan sepeda motor (otomatis/manual, mini monitor, layar penuh, headset VR), cuaca, pemantauan kenyamanan termal, dan suara kota.",
+  "sha256": "22c35577518ec79c9422a477417f93eba88ef16bff556ff038cd2f29ab347aca",
+  "sig": "LtOyhlAcCU39uHk1I2NhUEy3vT1ivgwfjGx7teZLWXR0aLxZutMrGrqvP7jgfFiP8CpX5XaLK7fFyyfgnJTHBA=="
 }
