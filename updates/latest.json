@@ -1,9 +1,9 @@
 {
-  "version": "2.5.74",
+  "version": "2.5.75",
   "electron": 38,
-  "asar": "app-e38-2.5.74.asar.bin",
-  "size": 37722694,
-  "notes": "Kendaraan kini selalu tampil di 3D (batas agen pejalan dan kendaraan dipisah); permukaan 3D fotorealistik disamakan dengan permukaan jalan.",
-  "sha256": "5fb4cabac14c6a48eafd688fa662c83150a758b31d28085ed40e508c4e79e51c",
-  "sig": "4EO2aaLjTgLifCusL+zSymBjPecwQcqcBIGTGIQDyoFdg6OglcvOnclhARgecvhxqIkaifIL3QUsOH5OMK6VCg=="
+  "asar": "app-e38-2.5.75.asar.bin",
+  "size": 37725150,
+  "notes": "Pejalan kaki tidak lagi berjalan di median/tengah jalan berlajur ganda: sisi dalam dua ruas satu arah sejajar tidak diberi trotoar.",
+  "sha256": "ee74f9c7dc23bed77302dfc8104bc6cf60472bb310986c1a534b3c2bea6a5475",
+  "sig": "GcJCwYd2FGhgVB7jqdJOGbV4hQw0m2aRCI/VbPgx/35CrX4zSmI/+s6isl5kYC5oxDqsXvcMGgtUUoMUc4MdDA=="
 }
