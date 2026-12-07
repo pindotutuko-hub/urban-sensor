@@ -1,9 +1,9 @@
 {
-  "version": "2.5.71",
+  "version": "2.5.72",
   "electron": 38,
-  "asar": "app-e38-2.5.71.asar.bin",
-  "size": 37684183,
-  "notes": "Pengukuran fisik di HP: formulir tampil di atas peta.",
-  "sha256": "f35670ae05fe866b4fc150a505ec6a21cf32f00a9240864cf1384d554b1e97ef",
-  "sig": "0GJs1zNj669Jc/++2mt+7XsIiK87Kie7hbfg6far3Bd2mLBtKyiXJgC1wuaP2ZFum7MtKbuZE3MLMBW5lnM5Cg=="
+  "asar": "app-e38-2.5.72.asar.bin",
+  "size": 37686303,
+  "notes": "Pengukuran fisik: tombol Ukur tinggi/jarak dengan kamera di panel utama; perbaikan jendela kamera yang tidak muncul di sebagian peramban.",
+  "sha256": "bf72b81d54af86df3f0250f226ceed15ce8118bfc81341f9798b29b21eb923fc",
+  "sig": "KxR0bspeUTa492wkjh6Qvdqu8mTCCs1cU5M8GsX8kIeb7EMCWcfFlePgaJm1BVIE4MdcfY8QbpV62qgQw706Ag=="
 }
