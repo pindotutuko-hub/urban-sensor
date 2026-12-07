@@ -1,9 +1,9 @@
 {
-  "version": "2.5.69",
+  "version": "2.5.70",
   "electron": 38,
-  "asar": "app-e38-2.5.69.asar.bin",
-  "size": 37278173,
-  "notes": "Panduan › Video tutorial: video tutorial ±9 menit dengan narasi dan bab per menu; tombol ▶ Video tutorial di Beranda dan menu Bantuan.",
-  "sha256": "76f11e87a0bbb54a0a5c827ebc0891c2c4f8afb26843964e86b4369a109e27a5",
-  "sig": "YP1JHrPK8fK5vnM8DBNdxoam5v3SopTc4r9hIqVLVAR5VCfx9NxLorMfPrjRhZeEKh3vg3M3AwcGl05psDpABA=="
+  "asar": "app-e38-2.5.70.asar.bin",
+  "size": 37683675,
+  "notes": "Survei Lapangan › Pengukuran fisik: penampang jalan, tinggi bangunan/tiang, jarak/lebar dengan pita ukur, meteran laser, roda ukur, atau kamera & GPS ponsel; impor/ekspor CSV pita ukur; terapkan ke proyek.",
+  "sha256": "e5654b30515c35509211aeb37321d352c30d2c614ad5122f6425e2a36f06ce7c",
+  "sig": "BX7r9BDsAZ+mCONSNddAo1WptAB4oM+VsruOU26u7OIgzHXgEXU49hpNjOIWc2uVqGNbt07Ge5mlM3g1pThaDA=="
 }
