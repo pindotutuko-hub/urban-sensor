@@ -1,9 +1,9 @@
 {
-  "version": "2.5.70",
+  "version": "2.5.71",
   "electron": 38,
-  "asar": "app-e38-2.5.70.asar.bin",
-  "size": 37683675,
-  "notes": "Survei Lapangan › Pengukuran fisik: penampang jalan, tinggi bangunan/tiang, jarak/lebar dengan pita ukur, meteran laser, roda ukur, atau kamera & GPS ponsel; impor/ekspor CSV pita ukur; terapkan ke proyek.",
-  "sha256": "e5654b30515c35509211aeb37321d352c30d2c614ad5122f6425e2a36f06ce7c",
-  "sig": "BX7r9BDsAZ+mCONSNddAo1WptAB4oM+VsruOU26u7OIgzHXgEXU49hpNjOIWc2uVqGNbt07Ge5mlM3g1pThaDA=="
+  "asar": "app-e38-2.5.71.asar.bin",
+  "size": 37684183,
+  "notes": "Pengukuran fisik di HP: formulir tampil di atas peta.",
+  "sha256": "f35670ae05fe866b4fc150a505ec6a21cf32f00a9240864cf1384d554b1e97ef",
+  "sig": "0GJs1zNj669Jc/++2mt+7XsIiK87Kie7hbfg6far3Bd2mLBtKyiXJgC1wuaP2ZFum7MtKbuZE3MLMBW5lnM5Cg=="
 }
