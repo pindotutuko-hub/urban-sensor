@@ -1,9 +1,9 @@
 {
-  "version": "2.5.73",
+  "version": "2.5.74",
   "electron": 38,
-  "asar": "app-e38-2.5.73.asar.bin",
-  "size": 37720069,
-  "notes": "Pengukuran fisik: ukur tinggi dan jarak/lebar otomatis dengan kamera ponsel, status perlu validasi, dan ringkasan validasi (bias, MAE, RMSE, MAPE) terhadap pita/meteran laser.",
-  "sha256": "4831b729ed64467cce76030228edfca56a024e34fac142260117416a045321e1",
-  "sig": "ahnE9NaFiKZnofymNcwn2IpPlv4BbJcNAr5n0WYsi/VnnYupneGpGRWMsowXVFhcMguiwU9/Gg/tJS8xIHfjDQ=="
+  "asar": "app-e38-2.5.74.asar.bin",
+  "size": 37722694,
+  "notes": "Kendaraan kini selalu tampil di 3D (batas agen pejalan dan kendaraan dipisah); permukaan 3D fotorealistik disamakan dengan permukaan jalan.",
+  "sha256": "5fb4cabac14c6a48eafd688fa662c83150a758b31d28085ed40e508c4e79e51c",
+  "sig": "4EO2aaLjTgLifCusL+zSymBjPecwQcqcBIGTGIQDyoFdg6OglcvOnclhARgecvhxqIkaifIL3QUsOH5OMK6VCg=="
 }
